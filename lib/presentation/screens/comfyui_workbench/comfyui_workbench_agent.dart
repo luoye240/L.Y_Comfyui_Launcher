@@ -69,6 +69,8 @@ String comfyUIAgentModelError(BuildContext context, Object error) {
   return '$base\n$shortDetail';
 }
 
+final workbenchInstructionPresetsRevision = ValueNotifier<int>(0);
+
 class ComfyUIWorkbenchAgent extends StatefulWidget {
   const ComfyUIWorkbenchAgent({
     super.key,
@@ -211,6 +213,11 @@ class ComfyUIWorkbenchAgentState extends State<ComfyUIWorkbenchAgent> {
     }
     unawaited(_loadChats());
     unawaited(_loadModelBadge());
+    unawaited(_loadInstructionPresets());
+    workbenchInstructionPresetsRevision.addListener(_onPresetsChanged);
+  }
+
+  void _onPresetsChanged() {
     unawaited(_loadInstructionPresets());
   }
 
@@ -447,6 +454,7 @@ class ComfyUIWorkbenchAgentState extends State<ComfyUIWorkbenchAgent> {
 
   Future<void> reloadModel() async {
     unawaited(_loadModelBadge());
+    unawaited(_loadInstructionPresets());
     _epoch++;
     final previous = _session;
     _session = null;
@@ -823,6 +831,7 @@ class ComfyUIWorkbenchAgentState extends State<ComfyUIWorkbenchAgent> {
 
   @override
   void dispose() {
+    workbenchInstructionPresetsRevision.removeListener(_onPresetsChanged);
     _epoch++;
     unawaited(_session?.close());
     unawaited(_lookupTools.dispose());
@@ -1111,6 +1120,10 @@ class ComfyUIWorkbenchAgentState extends State<ComfyUIWorkbenchAgent> {
     }) {
       final scopeKey = global ? 'global' : 'session';
       final items = _decodeAgentInstructions(raw);
+      final presets = global ? _globalPresets : _sessionPresets;
+      final presetKeySet = {
+        for (final preset in presets) 'preset:${preset.id}',
+      };
       return Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: WorkbenchCard(
@@ -1153,22 +1166,156 @@ class ComfyUIWorkbenchAgentState extends State<ComfyUIWorkbenchAgent> {
               if (items.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 for (var i = 0; i < items.length; i++)
-                  _InstructionEntryTile(
-                    key: ValueKey('workbench-agent-$scopeKey-item-$i'),
-                    item: items[i],
-                    onToggle: (enabled) => _persistInstructions(global, [
-                      for (var j = 0; j < items.length; j++)
-                        if (j == i) items[j].copyWith(enabled: enabled) else items[j],
-                    ]),
-                    onEdit: () => _editInstructionItem(
-                      global: global,
-                      items: items,
-                      editingIndex: i,
+                  if (!presetKeySet.contains(items[i].id))
+                    _InstructionEntryTile(
+                      key: ValueKey('workbench-agent-$scopeKey-item-$i'),
+                      item: items[i],
+                      onToggle: (enabled) => _persistInstructions(global, [
+                        for (var j = 0; j < items.length; j++)
+                          if (j == i)
+                            items[j].copyWith(enabled: enabled)
+                          else
+                            items[j],
+                      ]),
+                      onEdit: () => _editInstructionItem(
+                        global: global,
+                        items: items,
+                        editingIndex: i,
+                      ),
+                      onDelete: () => _persistInstructions(global, [
+                        for (var j = 0; j < items.length; j++)
+                          if (j != i) items[j],
+                      ]),
                     ),
-                    onDelete: () => _persistInstructions(global, [
-                      for (var j = 0; j < items.length; j++)
-                        if (j != i) items[j],
-                    ]),
+              ],
+              if (presets.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                for (var pIdx = 0; pIdx < presets.length; pIdx++)
+                  Builder(
+                    builder: (context) {
+                      final preset = presets[pIdx];
+                      final presetEntryId = 'preset:${preset.id}';
+                      final existingIdx = items.indexWhere(
+                        (entry) => entry.id == presetEntryId,
+                      );
+                      final enabled =
+                          existingIdx >= 0 && items[existingIdx].enabled;
+                      final preview = preset.text.length > 160
+                          ? '${preset.text.characters.take(160)}…'
+                          : preset.text;
+                      return Container(
+                        key: ValueKey(
+                          'workbench-agent-$scopeKey-preset-$pIdx',
+                        ),
+                        margin: const EdgeInsets.only(top: 6),
+                        padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
+                        decoration: BoxDecoration(
+                          color: enabled
+                              ? const Color(0xFFEFF6FF)
+                              : WorkbenchTokens.canvas,
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(
+                            color: enabled
+                                ? const Color(0xFFBFDBFE)
+                                : WorkbenchTokens.border,
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Checkbox(
+                              value: enabled,
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              onChanged: (value) {
+                                final check = value ?? false;
+                                final next = List<_WorkbenchAgentInstruction>.of(
+                                  items,
+                                );
+                                if (existingIdx >= 0) {
+                                  if (check) {
+                                    next[existingIdx] = _WorkbenchAgentInstruction(
+                                      id: presetEntryId,
+                                      title: preset.title,
+                                      text: preset.text,
+                                      enabled: true,
+                                    );
+                                  } else {
+                                    next.removeAt(existingIdx);
+                                  }
+                                } else if (check) {
+                                  next.add(
+                                    _WorkbenchAgentInstruction(
+                                      id: presetEntryId,
+                                      title: preset.title,
+                                      text: preset.text,
+                                      enabled: true,
+                                    ),
+                                  );
+                                }
+                                unawaited(_persistInstructions(global, next));
+                              },
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 2,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            preset.title,
+                                            style: UiText.sans(
+                                              12,
+                                              weight: FontWeight.w600,
+                                              color: WorkbenchTokens.ink,
+                                            ),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 1,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: WorkbenchTokens.card,
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                            border: Border.all(
+                                              color: WorkbenchTokens.border,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '设置预设',
+                                            style: UiText.sans(
+                                              10,
+                                              color: WorkbenchTokens.accent,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Text(
+                                      preview,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: UiText.sans(
+                                        11,
+                                        color: WorkbenchTokens.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
               ],
             ],

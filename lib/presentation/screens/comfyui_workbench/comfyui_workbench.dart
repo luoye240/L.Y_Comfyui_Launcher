@@ -371,8 +371,13 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     String? presetId,
     String? presetVersion,
     bool keepAgent,
+    String? pass2InputSlotId,
   })?
   _pendingPass2;
+  final List<_QueuedGenerationRequest> _generationQueue = [];
+  int _nextQueueSeq = 1;
+  bool _queuePanelCollapsed = false;
+  _QueuedGenerationRequest? _activeQueueRequest;
   ComfyUIGenerationRecord? _pass1Record;
   ComfyUIGenerationRecord? _pass2Record;
   _DualCanvasMode _dualCanvasMode = _DualCanvasMode.split;
@@ -836,6 +841,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
             presetId: configuration.presetId,
             presetVersion: configuration.presetVersion,
             keepAgent: true,
+            pass2InputSlotId: _pass2InputSlotId,
           );
           _pass1Record = null;
           _pass2Record = null;
@@ -936,11 +942,58 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     );
   }
 
+  String _describeQueuedRequest(
+    ComfyUITextToImageParameters params,
+    ComfyUITextToImageParameters? pass2Params,
+  ) {
+    final wfName = params.importedWorkflow?.name ??
+        (params.anima != null ? 'Diffusion' : (params.checkpoint ?? 'Checkpoint'));
+    final size = params.importedWorkflow != null &&
+            !params.importedWorkflow!.parameterSlots.any((s) => s.id == 'width')
+        ? ''
+        : ' · ${params.width}×${params.height}';
+    if (pass2Params != null) {
+      final wf2 = pass2Params.importedWorkflow?.name ?? '二采';
+      return '$wfName → $wf2$size';
+    }
+    return '$wfName$size';
+  }
+
+  void _startQueuedRequest(_QueuedGenerationRequest request) {
+    if (_shuttingDown || _catalog == null) return;
+    setState(() => _activeQueueRequest = request);
+    if (request.pass2Params case final pass2?) {
+      _pendingPass2 = (
+        params: pass2,
+        presetId: request.presetId,
+        presetVersion: request.presetVersion,
+        keepAgent: false,
+        pass2InputSlotId: request.pass2InputSlotId,
+      );
+      _pass1Record = null;
+      _pass2Record = null;
+    } else {
+      _pendingPass2 = null;
+    }
+    _observe(
+      _generation.start(
+        serverUrl: _catalog!.url,
+        parameters: request.params,
+        presetId: request.presetId,
+        presetVersion: request.presetVersion,
+      ),
+      isPass2: false,
+    );
+  }
+
   void _generate() {
-    if (_shuttingDown || !_hasConnection || _active) return;
+    if (_shuttingDown || !_hasConnection) return;
     try {
+      final preset = _preset;
+      final ComfyUITextToImageParameters pass1Params;
+      ComfyUITextToImageParameters? pass2Params;
       if (_dualPassEnabled) {
-        final pass1Params = _parametersForPass(0, resolveSeed: true);
+        pass1Params = _parametersForPass(0, resolveSeed: true);
         if (pass1Params.effectivePositive.trim().isEmpty &&
             (pass1Params.importedWorkflow == null ||
                 pass1Params.importedWorkflow!.parameterSlots.any(
@@ -948,49 +1001,39 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
                 ))) {
           throw FormatException(context.l10n.wbInvalidPrompt);
         }
-        final pass2Params = _parametersForPass(
+        pass2Params = _parametersForPass(
           1,
           resolveSeed: true,
           overridePositive: _samePrompts ? pass1Params.positive : null,
           overrideNegative: _samePrompts ? pass1Params.negative : null,
         );
         ComfyUITextToImage.build(pass1Params);
-        final preset = _preset;
-        _pendingPass2 = (
-          params: pass2Params,
-          presetId: preset?.id,
-          presetVersion: preset?.revision.toString(),
-          keepAgent: false,
-        );
-        _pass1Record = null;
-        _pass2Record = null;
-        _observe(
-          _generation.start(
-            serverUrl: _catalog!.url,
-            parameters: pass1Params,
-            presetId: preset?.id,
-            presetVersion: preset?.revision.toString(),
-          ),
-          isPass2: false,
-        );
+      } else {
+        pass1Params = _parameters(resolveSeed: true);
+        if (_hasSlot('positive') && pass1Params.effectivePositive.trim().isEmpty) {
+          throw FormatException(context.l10n.wbInvalidPrompt);
+        }
+      }
+      final request = _QueuedGenerationRequest(
+        id: _nextQueueSeq++,
+        label: _describeQueuedRequest(pass1Params, pass2Params),
+        summary: pass1Params.effectivePositive.trim(),
+        params: pass1Params,
+        presetId: preset?.id,
+        presetVersion: preset?.revision.toString(),
+        pass2Params: pass2Params,
+        pass2InputSlotId: _pass2InputSlotId,
+      );
+      if (_active) {
+        setState(() {
+          _error = null;
+          _generationQueue.add(request);
+        });
         return;
       }
-      final params = _parameters(resolveSeed: true);
-      if (_hasSlot('positive') && params.effectivePositive.trim().isEmpty) {
-        throw FormatException(context.l10n.wbInvalidPrompt);
-      }
-      final preset = _preset;
-      _pendingPass2 = null;
-      _observe(
-        _generation.start(
-          serverUrl: _catalog!.url,
-          parameters: params,
-          presetId: preset?.id,
-          presetVersion: preset?.revision.toString(),
-        ),
-      );
+      _startQueuedRequest(request);
     } catch (error) {
-      _pendingPass2 = null;
+      if (!_active) _pendingPass2 = null;
       setState(() => _error = error.toString());
     }
   }
@@ -1087,6 +1130,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
           final chained = _applyPassOverrides(
             pending.params,
             injectedImagePath: result!.outputPath!,
+            targetSlotIdOverride: pending.pass2InputSlotId,
           );
           final pass2Task = _generation.start(
             serverUrl: _catalog!.url,
@@ -1098,9 +1142,21 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
             _agentKey.currentState?.appendTask(pass2Task.current!);
           }
           _observe(pass2Task, keepAgent: pending.keepAgent, isPass2: true);
+          return;
         } catch (error) {
           if (mounted) setState(() => _error = error.toString());
         }
+      }
+      if (mounted && identical(_task, null)) {
+        setState(() => _activeQueueRequest = null);
+      }
+      if (mounted &&
+          !_shuttingDown &&
+          !_active &&
+          _generationQueue.isNotEmpty &&
+          _catalog != null) {
+        final next = _generationQueue.removeAt(0);
+        _startQueuedRequest(next);
       }
     }
   }
@@ -1342,6 +1398,22 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         }
       }
     });
+  }
+
+  Future<void> _refreshLoraTriggerWords() async {
+    final names = <String>{
+      for (final draft in _loras)
+        if (draft.active) draft.name,
+      if (_imported != null)
+        for (final group in _loraGraphGroups)
+          for (final entry in group.entries)
+            if (!(_workflowLoraEdits[entry.key]?.removed ?? false) &&
+                (_workflowLoraEdits[entry.key]?.active ?? entry.active))
+              entry.key.name,
+    };
+    for (final name in names) {
+      await _syncLoraTriggerWords(name, active: true);
+    }
   }
 
   bool _isLoraCurrentlyActive(String loraName) {
@@ -1763,4 +1835,26 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
       ),
     ),
   );
+}
+
+class _QueuedGenerationRequest {
+  const _QueuedGenerationRequest({
+    required this.id,
+    required this.label,
+    required this.summary,
+    required this.params,
+    required this.presetId,
+    required this.presetVersion,
+    this.pass2Params,
+    this.pass2InputSlotId,
+  });
+
+  final int id;
+  final String label;
+  final String summary;
+  final ComfyUITextToImageParameters params;
+  final String? presetId;
+  final String? presetVersion;
+  final ComfyUITextToImageParameters? pass2Params;
+  final String? pass2InputSlotId;
 }

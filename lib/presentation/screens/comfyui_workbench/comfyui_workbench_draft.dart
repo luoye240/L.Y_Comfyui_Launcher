@@ -8,17 +8,7 @@ extension _WorkbenchGenerationDraft on ComfyUIWorkbenchState {
   void _rememberCurrentWorkflow() {
     final key = _workflowSelection;
     if (key == null || _imported == null) return;
-    try {
-      final params = _parameters(resolveSeed: false).toJson()
-        ..remove('workflow_snapshot')
-        ..['positive'] = _positive.expandedText;
-      _workflowMemory[key] = {
-        'parameters': params,
-        'random_seed': _randomSeed,
-      };
-    } on FormatException {
-      // Ignore invalid partial edits while typing.
-    }
+    _workflowMemory[key] = _captureCurrentPassSnapshot().toJson();
   }
 
   Map<String, Object?> _draftData() {

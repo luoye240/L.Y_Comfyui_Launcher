@@ -25,9 +25,12 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: preview != null
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: preview != null
                   ? _WorkbenchZoomableResult(
                       resetKey: _record?.taskId,
                       onSecondaryTapDown: (details) => unawaited(
@@ -126,9 +129,278 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
                       ),
                     )
                   : const _WorkbenchEmptyBrand(),
+                ),
+                if (_active || _generationQueue.isNotEmpty)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: _floatingQueueWidget(context),
+                  ),
+              ],
             ),
           ),
           _taskBar(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _floatingQueueWidget(BuildContext context) {
+    final runningReq = _activeQueueRequest;
+    final progress = _progress;
+    final stepText = (progress != null && progress.totalSteps > 0)
+        ? '${progress.currentStep} / ${progress.totalSteps}'
+        : null;
+    final fraction = (progress != null && progress.totalSteps > 0)
+        ? (progress.currentStep / progress.totalSteps).clamp(0.0, 1.0)
+        : null;
+    final runningLabel = runningReq?.label ??
+        (_record == null
+            ? '正在生成'
+            : _describeQueuedRequest(_record!.parameters, _pendingPass2?.params));
+    final runningPrompt = runningReq?.summary ??
+        _record?.parameters.effectivePositive.trim() ??
+        '';
+    return Container(
+      key: const ValueKey('workbench-floating-queue'),
+      width: 300,
+      decoration: BoxDecoration(
+        color: WorkbenchTokens.card.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: WorkbenchTokens.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x18111827),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+            decoration: const BoxDecoration(
+              color: WorkbenchTokens.card,
+              border: Border(
+                bottom: BorderSide(color: WorkbenchTokens.rowDivider),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: _active ? WorkbenchTokens.accent : WorkbenchTokens.faint,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  '生成队列',
+                  style: UiText.sans(
+                    12,
+                    weight: FontWeight.w600,
+                    color: WorkbenchTokens.ink,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    '${_active ? 1 : 0} 生成中 · ${_generationQueue.length} 排队',
+                    style: UiText.sans(
+                      10.5,
+                      weight: FontWeight.w600,
+                      color: WorkbenchTokens.accent,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                InkWell(
+                  key: const ValueKey('workbench-queue-toggle'),
+                  borderRadius: BorderRadius.circular(5),
+                  onTap: () => _edit(
+                    () => _queuePanelCollapsed = !_queuePanelCollapsed,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      _queuePanelCollapsed ? '展开' : '收起',
+                      style: UiText.sans(11, color: WorkbenchTokens.muted),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!_queuePanelCollapsed)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: ListView(
+                padding: const EdgeInsets.all(8),
+                shrinkWrap: true,
+                children: [
+                  if (_active)
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 4,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  stepText != null
+                                      ? (_pendingPass2 != null
+                                            ? '● 一采生成中 · $stepText'
+                                            : '● 正在生成 · $stepText')
+                                      : '● 正在生成',
+                                  style: UiText.sans(
+                                    11,
+                                    weight: FontWeight.w600,
+                                    color: WorkbenchTokens.accent,
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: _cancelling ? null : _cancel,
+                                child: Text(
+                                  _cancelling ? '取消中' : '中止',
+                                  style: UiText.sans(
+                                    11,
+                                    color: WorkbenchTokens.danger,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            runningLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: UiText.sans(
+                              12,
+                              weight: FontWeight.w600,
+                              color: WorkbenchTokens.ink,
+                            ),
+                          ),
+                          if (runningPrompt.isNotEmpty)
+                            Text(
+                              runningPrompt,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: UiText.sans(
+                                11,
+                                color: WorkbenchTokens.muted,
+                              ),
+                            ),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: fraction,
+                              minHeight: 3,
+                              backgroundColor: const Color(0xFFDBEAFE),
+                              color: WorkbenchTokens.accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  for (var i = 0; i < _generationQueue.length; i++)
+                    Builder(
+                      builder: (context) {
+                        final item = _generationQueue[i];
+                        return Container(
+                          key: ValueKey('workbench-queue-item-${item.id}'),
+                          margin: const EdgeInsets.only(top: 6),
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: WorkbenchTokens.card,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: WorkbenchTokens.border),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 3,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '排队中 · #${item.id}',
+                                      style: UiText.sans(
+                                        11,
+                                        weight: FontWeight.w500,
+                                        color: WorkbenchTokens.muted,
+                                      ),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    key: ValueKey(
+                                      'workbench-queue-remove-${item.id}',
+                                    ),
+                                    onTap: () => _edit(
+                                      () => _generationQueue.removeAt(i),
+                                    ),
+                                    child: Text(
+                                      '移除',
+                                      style: UiText.sans(
+                                        11,
+                                        color: WorkbenchTokens.danger,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: UiText.sans(
+                                  12,
+                                  weight: FontWeight.w500,
+                                  color: WorkbenchTokens.ink,
+                                ),
+                              ),
+                              if (item.summary.isNotEmpty)
+                                Text(
+                                  item.summary,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: UiText.sans(
+                                    11,
+                                    color: WorkbenchTokens.muted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );

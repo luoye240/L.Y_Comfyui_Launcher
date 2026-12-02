@@ -25,6 +25,9 @@ class _WorkbenchPassSnapshot {
     required this.loras,
     required this.workflowLoraEdits,
     required this.referenceDrafts,
+    this.triggerTokens = const [],
+    this.positiveDocument,
+    this.negativeDocument,
   });
 
   final String? presetId;
@@ -48,6 +51,9 @@ class _WorkbenchPassSnapshot {
   final List<ComfyUILora> loras;
   final Map<ComfyUIWorkflowLoraKey, ComfyUIWorkflowLoraEdit> workflowLoraEdits;
   final Map<String, Map<String, String>> referenceDrafts;
+  final List<WorkbenchTriggerToken> triggerTokens;
+  final Object? positiveDocument;
+  final Object? negativeDocument;
 
   Map<String, Object?> toJson() => {
     if (presetId != null) 'preset_id': presetId,
@@ -73,6 +79,10 @@ class _WorkbenchPassSnapshot {
       for (final e in workflowLoraEdits.values) e.toJson(),
     ],
     'reference_drafts': referenceDrafts,
+    if (triggerTokens.isNotEmpty)
+      'trigger_tokens': [for (final t in triggerTokens) t.toJson()],
+    if (positiveDocument != null) 'positive_document': positiveDocument,
+    if (negativeDocument != null) 'negative_document': negativeDocument,
   };
 
   static _WorkbenchPassSnapshot? fromJson(
@@ -97,6 +107,12 @@ class _WorkbenchPassSnapshot {
         if (entry.key is String && entry.value is Map)
           entry.key as String: (entry.value as Map).cast<String, String>(),
     };
+    final triggers = (json['trigger_tokens'] as List? ?? const [])
+        .whereType<Map>()
+        .map(
+          (e) => WorkbenchTriggerToken.fromJson(e.cast<String, dynamic>()),
+        )
+        .toList();
     return _WorkbenchPassSnapshot(
       presetId: json['preset_id'] as String?,
       imported: imported,
@@ -119,6 +135,9 @@ class _WorkbenchPassSnapshot {
       loras: loras,
       workflowLoraEdits: {for (final e in edits) e.key: e},
       referenceDrafts: refs,
+      triggerTokens: triggers,
+      positiveDocument: json['positive_document'],
+      negativeDocument: json['negative_document'],
     );
   }
 }
@@ -160,6 +179,9 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
           for (final entry in _referenceDrafts.entries)
             entry.key: Map.of(entry.value),
         },
+        triggerTokens: List.of(_triggerTokens),
+        positiveDocument: _positive.saveDraftDocument(),
+        negativeDocument: _negative.saveDraftDocument(),
       );
 
   void _restorePassSnapshot(_WorkbenchPassSnapshot snap) {
@@ -173,7 +195,13 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
     _sampler = snap.sampler;
     _scheduler = snap.scheduler;
     _positive.text = snap.positive;
+    if (snap.positiveDocument != null) {
+      _positive.restoreDraftDocument(snap.positiveDocument);
+    }
     _negative.text = snap.negative;
+    if (snap.negativeDocument != null) {
+      _negative.restoreDraftDocument(snap.negativeDocument);
+    }
     _width.text = snap.width;
     _height.text = snap.height;
     _steps.text = snap.steps;
@@ -193,7 +221,9 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       });
     _formDraftVersion++;
     _loraGraphTemplate = null;
-    _triggerTokens.clear();
+    _triggerTokens
+      ..clear()
+      ..addAll(snap.triggerTokens);
   }
 
   void _toggleDualPass(bool enabled) {
@@ -217,6 +247,7 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       }
     });
     unawaited(_refreshWorkflowDefinitions());
+    unawaited(_refreshLoraTriggerWords());
   }
 
   void _switchActivePass(int nextPass) {
@@ -227,12 +258,9 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       _passSnapshots[_activePass] = currentSnap;
       _activePass = nextPass;
       _restorePassSnapshot(targetSnap);
-      if (_samePrompts) {
-        _positive.text = currentSnap.positive;
-        _negative.text = currentSnap.negative;
-      }
     });
     unawaited(_refreshWorkflowDefinitions());
+    unawaited(_refreshLoraTriggerWords());
   }
 
   void _toggleSamePrompts(bool same) {
@@ -357,6 +385,7 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
     String? overridePositive,
     String? overrideNegative,
     String? injectedImagePath,
+    String? targetSlotIdOverride,
   }) {
     final refs = Map<String, String>.of(base.referenceImages);
     if (injectedImagePath != null &&
@@ -369,10 +398,10 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
         activeSwitchesOnly: true,
       );
       final slots = ComfyUITextToImage.referenceSlots(template, branch);
+      final preferred = targetSlotIdOverride ?? _pass2InputSlotId;
       final targetSlot =
-          (_pass2InputSlotId != null &&
-              slots.any((s) => s.id == _pass2InputSlotId))
-          ? _pass2InputSlotId!
+          (preferred != null && slots.any((s) => s.id == preferred))
+          ? preferred
           : slots.firstOrNull?.id;
       if (targetSlot != null) {
         refs[targetSlot] = injectedImagePath;
@@ -452,7 +481,7 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
                 child: GestureDetector(
                   key: const ValueKey('workbench-dual-pass-toggle'),
                   behavior: HitTestBehavior.opaque,
-                  onTap: _active ? null : () => _toggleDualPass(!_dualPassEnabled),
+                  onTap: () => _toggleDualPass(!_dualPassEnabled),
                   child: UiSwitch(
                     value: _dualPassEnabled,
                     width: 30,

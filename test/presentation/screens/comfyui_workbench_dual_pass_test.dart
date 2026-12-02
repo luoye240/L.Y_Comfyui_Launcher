@@ -398,16 +398,24 @@ void main() {
         findsOneWidget,
       );
 
-      // Test same-prompt toggle syncs prompts
+      // Test same-prompt toggle preserves Pass 2's text as read-only while generating with Pass 1's prompt
       await tester.tap(find.byKey(const ValueKey('workbench-same-prompt-toggle')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('workbench-pass-tab-1')));
       await tester.pumpAndSettle();
+      final lockedField = tester.widget<TextField>(
+        find.byKey(const ValueKey('workbench-positive')),
+      );
+      expect(lockedField.controller!.text, 'krea2 refined texture lighting');
+      expect(lockedField.readOnly, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('workbench-generate')));
+      await until(() => server.posts.length == 3 && submittedIds.length == 3);
+      await tester.runAsync(() async => server.complete(submittedIds[2]));
+      await until(() => server.posts.length == 4 && submittedIds.length == 4);
+      await tester.runAsync(() async => server.complete(submittedIds[3]));
       expect(
-        tester
-            .widget<TextField>(find.byKey(const ValueKey('workbench-positive')))
-            .controller!
-            .text,
+        (server.posts[3]['prompt'] as Map<String, dynamic>)['2']['inputs']['text'],
         'moss base anime portrait',
       );
 

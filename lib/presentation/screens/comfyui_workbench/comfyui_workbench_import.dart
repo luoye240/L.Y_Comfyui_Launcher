@@ -10,21 +10,62 @@ extension _WorkbenchWorkflowImport on ComfyUIWorkbenchState {
   void _activateWorkflow(WorkflowTemplate template) {
     final key = comfyUIWorkflowKey(template);
     final remembered = _workflowMemory[key];
-    if (remembered != null && remembered['parameters'] is Map) {
-      try {
-        final params = ComfyUITextToImageParameters.fromJson({
-          ...(remembered['parameters'] as Map).cast<String, dynamic>(),
-          'workflow_snapshot': {
-            'manifest': template.toManifestJson(),
-            'api': template.workflowJson,
-          },
-        });
-        _restore(params, randomSeed: remembered['random_seed'] == true);
-        return;
-      } on FormatException {
-        // Fallback to template defaults below.
-      } on TypeError {
-        // Fallback to template defaults below.
+    if (remembered != null) {
+      if (remembered.containsKey('workflow_key')) {
+        final snap = _WorkbenchPassSnapshot.fromJson(
+          remembered.cast<String, dynamic>(),
+          _workflows,
+        );
+        if (snap != null) {
+          _restorePassSnapshot(
+            _WorkbenchPassSnapshot(
+              presetId: snap.presetId,
+              imported: template,
+              usesDiffusionModels: snap.usesDiffusionModels,
+              checkpoint: snap.checkpoint,
+              diffusionModel: snap.diffusionModel,
+              textEncoder: snap.textEncoder,
+              vae: snap.vae,
+              sampler: snap.sampler,
+              scheduler: snap.scheduler,
+              positive: snap.positive,
+              negative: snap.negative,
+              width: snap.width,
+              height: snap.height,
+              steps: snap.steps,
+              cfg: snap.cfg,
+              seed: snap.seed,
+              randomSeed: snap.randomSeed,
+              imageReview: snap.imageReview,
+              loras: snap.loras,
+              workflowLoraEdits: snap.workflowLoraEdits,
+              referenceDrafts: snap.referenceDrafts,
+              triggerTokens: snap.triggerTokens,
+              positiveDocument: snap.positiveDocument,
+              negativeDocument: snap.negativeDocument,
+            ),
+          );
+          unawaited(_refreshWorkflowDefinitions());
+          unawaited(_refreshLoraTriggerWords());
+          return;
+        }
+      } else if (remembered['parameters'] is Map) {
+        try {
+          final params = ComfyUITextToImageParameters.fromJson({
+            ...(remembered['parameters'] as Map).cast<String, dynamic>(),
+            'workflow_snapshot': {
+              'manifest': template.toManifestJson(),
+              'api': template.workflowJson,
+            },
+          });
+          _restore(params, randomSeed: remembered['random_seed'] == true);
+          unawaited(_refreshLoraTriggerWords());
+          return;
+        } on FormatException {
+          // Fallback to template defaults below.
+        } on TypeError {
+          // Fallback to template defaults below.
+        }
       }
     }
     final referenceDraft = _referenceDrafts[key];
@@ -56,6 +97,7 @@ extension _WorkbenchWorkflowImport on ComfyUIWorkbenchState {
       }),
       randomSeed: false,
     );
+    unawaited(_refreshLoraTriggerWords());
   }
 
   Future<void> _saveWorkflowSelection() => _saveSettings(

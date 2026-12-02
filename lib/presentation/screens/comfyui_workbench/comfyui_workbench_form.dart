@@ -296,6 +296,40 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                     ),
                   ),
                 ],
+                const Spacer(),
+                Tooltip(
+                  message: '重新检测已启用 LoRA 触发词',
+                  child: InkWell(
+                    key: const ValueKey('workbench-trigger-words-refresh'),
+                    borderRadius: BorderRadius.circular(5),
+                    onTap: () => unawaited(_refreshLoraTriggerWords()),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 2,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 3,
+                        children: [
+                          const Icon(
+                            Icons.refresh,
+                            size: 13,
+                            color: WorkbenchTokens.accent,
+                          ),
+                          Text(
+                            '刷新',
+                            style: UiText.sans(
+                              11,
+                              weight: FontWeight.w500,
+                              color: WorkbenchTokens.accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -884,125 +918,201 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: editor),
-          const Divider(height: 1),
-          if (_samplerExpanded)
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: min(
-                  250.0,
-                  max(0.0, constraints.maxHeight - 52) * 0.6,
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                editor,
+                if (_samplerExpanded)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _edit(() => _samplerExpanded = false),
+                      child: const ColoredBox(color: Color(0x18111827)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          TapRegion(
+            groupId: 'workbench-sampling-drawer',
+            onTapOutside: (_) {
+              if (_samplerExpanded) _edit(() => _samplerExpanded = false);
+            },
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: WorkbenchTokens.card,
+                borderRadius: _samplerExpanded
+                    ? const BorderRadius.vertical(top: Radius.circular(12))
+                    : BorderRadius.zero,
+                border: Border(
+                  top: BorderSide(
+                    color: _samplerExpanded
+                        ? const Color(0xFFD1D5DB)
+                        : WorkbenchTokens.border,
+                  ),
                 ),
+                boxShadow: _samplerExpanded
+                    ? const [
+                        BoxShadow(
+                          color: Color(0x22111827),
+                          blurRadius: 20,
+                          offset: Offset(0, -8),
+                        ),
+                        BoxShadow(
+                          color: Color(0x0D111827),
+                          blurRadius: 6,
+                          offset: Offset(0, -2),
+                        ),
+                      ]
+                    : const [],
               ),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                child: Column(
-                  spacing: 8,
-                  children: [
-                    if (seed != null || sampler != null)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (seed != null)
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_samplerExpanded)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: min(
+                          250.0,
+                          max(0.0, constraints.maxHeight - 52) * 0.6,
+                        ),
+                      ),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                        child: Column(
+                          spacing: 8,
+                          children: [
+                            if (seed != null || sampler != null)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _WorkbenchChoice(
-                                    key: const ValueKey('workbench-seed-mode'),
-                                    label: l10n.generation_seed,
-                                    value: _randomSeed ? 'random' : 'fixed',
-                                    direction: _DropdownDirection.up,
-                                    entries: {
-                                      'random': l10n.wbRandomSeed,
-                                      'fixed': l10n.wbFixedSeed,
-                                    },
-                                    onChanged: (value) => _edit(
-                                      () => _randomSeed = value == 'random',
+                                  if (seed != null)
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          _WorkbenchChoice(
+                                            key: const ValueKey(
+                                              'workbench-seed-mode',
+                                            ),
+                                            label: l10n.generation_seed,
+                                            value:
+                                                _randomSeed ? 'random' : 'fixed',
+                                            direction: _DropdownDirection.up,
+                                            entries: {
+                                              'random': l10n.wbRandomSeed,
+                                              'fixed': l10n.wbFixedSeed,
+                                            },
+                                            onChanged: (value) => _edit(
+                                              () =>
+                                                  _randomSeed = value == 'random',
+                                            ),
+                                          ),
+                                          if (!_randomSeed)
+                                            _NumberField(
+                                              label: l10n.wbFixedSeed,
+                                              controller: _seed,
+                                              onChanged: (_) => _edit(() {}),
+                                            ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  if (!_randomSeed)
-                                    _NumberField(
-                                      label: l10n.wbFixedSeed,
-                                      controller: _seed,
-                                      onChanged: (_) => _edit(() {}),
+                                  if (seed != null && sampler != null)
+                                    const SizedBox(width: 8),
+                                  if (sampler != null)
+                                    Expanded(
+                                      child: _WorkbenchChoice.list(
+                                        label: l10n.generation_sampler,
+                                        value: _sampler,
+                                        direction: _DropdownDirection.up,
+                                        choices:
+                                            sampler.choices ?? _catalog?.samplers,
+                                        onChanged: (value) =>
+                                            _edit(() => _sampler = value),
+                                      ),
                                     ),
                                 ],
                               ),
-                            ),
-                          if (seed != null && sampler != null)
-                            const SizedBox(width: 8),
-                          if (sampler != null)
-                            Expanded(
-                              child: _WorkbenchChoice.list(
-                                label: l10n.generation_sampler,
-                                value: _sampler,
+                            if (scheduler != null)
+                              _WorkbenchChoice.list(
+                                label: l10n.wbScheduler,
+                                value: _scheduler,
                                 direction: _DropdownDirection.up,
-                                choices: sampler.choices ?? _catalog?.samplers,
+                                choices:
+                                    scheduler.choices ?? _catalog?.schedulers,
                                 onChanged: (value) =>
-                                    _edit(() => _sampler = value),
+                                    _edit(() => _scheduler = value),
                               ),
+                            if (steps != null)
+                              _samplingNumber(steps, _steps, l10n.wbSteps),
+                            if (cfg != null)
+                              _samplingNumber(cfg, _cfg, l10n.wbCfg),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (_samplerExpanded)
+                    const Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: WorkbenchTokens.rowDivider,
+                    ),
+                  TextButton(
+                    key: const ValueKey('workbench-sampling-toggle'),
+                    onPressed: () =>
+                        _edit(() => _samplerExpanded = !_samplerExpanded),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.fromLTRB(9, 5, 7, 5),
+                      shape: const RoundedRectangleBorder(),
+                    ),
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        if (steps != null)
+                          SizedBox(
+                            width: 36,
+                            child: summary(l10n.wbSteps, _steps.text),
+                          ),
+                        if (cfg != null)
+                          SizedBox(
+                            width: 42,
+                            child: summary(l10n.wbCfg, _cfg.text),
+                          ),
+                        if (seed != null)
+                          Expanded(
+                            flex: 4,
+                            child: summary(
+                              _randomSeed
+                                  ? l10n.generation_seed
+                                  : l10n.wbFixedSeed,
+                              _randomSeed ? l10n.wbRandomSeed : _seed.text,
+                              locked: !_randomSeed,
                             ),
-                        ],
-                      ),
-                    if (scheduler != null)
-                      _WorkbenchChoice.list(
-                        label: l10n.wbScheduler,
-                        value: _scheduler,
-                        direction: _DropdownDirection.up,
-                        choices: scheduler.choices ?? _catalog?.schedulers,
-                        onChanged: (value) => _edit(() => _scheduler = value),
-                      ),
-                    if (steps != null)
-                      _samplingNumber(steps, _steps, l10n.wbSteps),
-                    if (cfg != null) _samplingNumber(cfg, _cfg, l10n.wbCfg),
-                  ],
-                ),
-              ),
-            ),
-          TextButton(
-            key: const ValueKey('workbench-sampling-toggle'),
-            onPressed: () => _edit(() => _samplerExpanded = !_samplerExpanded),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.fromLTRB(9, 5, 7, 5),
-              shape: const RoundedRectangleBorder(),
-            ),
-            child: Row(
-              spacing: 6,
-              children: [
-                if (steps != null)
-                  SizedBox(
-                    width: 36,
-                    child: summary(l10n.wbSteps, _steps.text),
-                  ),
-                if (cfg != null)
-                  SizedBox(width: 42, child: summary(l10n.wbCfg, _cfg.text)),
-                if (seed != null)
-                  Expanded(
-                    flex: 4,
-                    child: summary(
-                      _randomSeed ? l10n.generation_seed : l10n.wbFixedSeed,
-                      _randomSeed ? l10n.wbRandomSeed : _seed.text,
-                      locked: !_randomSeed,
+                          ),
+                        if (sampler != null || scheduler != null)
+                          Expanded(
+                            flex: 2,
+                            child: sampler != null
+                                ? summary(l10n.generation_sampler, _sampler)
+                                : summary(l10n.wbScheduler, _scheduler),
+                          ),
+                        if (seed == null && sampler == null && scheduler == null)
+                          const Spacer(),
+                        Icon(
+                          _samplerExpanded
+                              ? Icons.keyboard_arrow_down
+                              : Icons.keyboard_arrow_up,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
                   ),
-                if (sampler != null || scheduler != null)
-                  Expanded(
-                    flex: 2,
-                    child: sampler != null
-                        ? summary(l10n.generation_sampler, _sampler)
-                        : summary(l10n.wbScheduler, _scheduler),
-                  ),
-                if (seed == null && sampler == null && scheduler == null)
-                  const Spacer(),
-                Icon(
-                  _samplerExpanded
-                      ? Icons.keyboard_arrow_down
-                      : Icons.keyboard_arrow_up,
-                  size: 16,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

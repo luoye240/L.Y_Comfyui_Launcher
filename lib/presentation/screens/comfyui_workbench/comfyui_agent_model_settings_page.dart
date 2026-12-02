@@ -12,7 +12,8 @@ import '../../ui/settings/settings_contract.dart';
 import '../../ui/settings/settings_format.dart';
 import '../../ui/settings/settings_kit.dart';
 import 'comfyui_agent_session.dart';
-import 'comfyui_workbench_agent.dart' show comfyUIAgentModelError;
+import 'comfyui_workbench_agent.dart'
+    show comfyUIAgentModelError, workbenchInstructionPresetsRevision;
 import 'comfyui_workbench_selftest.dart';
 import 'comfyui_workbench_ui.dart';
 
@@ -710,6 +711,7 @@ class _AgentInstructionPresetsSectionState
       global ? _globalKey : _sessionKey,
       jsonEncode([for (final item in next) item.toJson()]),
     );
+    workbenchInstructionPresetsRevision.value++;
     if (!mounted) return;
     setState(() {
       if (global) {

@@ -112,9 +112,16 @@ extension _WorkbenchPanels on ComfyUIWorkbenchState {
                 Expanded(
                   child: FilledButton.icon(
                     key: const ValueKey('workbench-generate'),
-                    onPressed: _hasConnection && !_active ? _generate : null,
-                    icon: const Icon(Icons.play_arrow_rounded, size: 17),
-                    label: Text(l10n.wbGenerate),
+                    onPressed: _hasConnection ? _generate : null,
+                    icon: Icon(
+                      _active ? Icons.playlist_add : Icons.play_arrow_rounded,
+                      size: 17,
+                    ),
+                    label: Text(
+                      _active
+                          ? '加入队列 (${_generationQueue.length + 1})'
+                          : l10n.wbGenerate,
+                    ),
                   ),
                 ),
               ],
@@ -774,8 +781,10 @@ class _WorkbenchPopoverSelectState extends State<_WorkbenchPopoverSelect> {
             targetAnchor: openUp ? Alignment.topLeft : Alignment.bottomLeft,
             followerAnchor: openUp ? Alignment.bottomLeft : Alignment.topLeft,
             offset: Offset(0, openUp ? -4 : 4),
-            child: Material(
-              color: Colors.transparent,
+            child: TapRegion(
+              groupId: 'workbench-sampling-drawer',
+              child: Material(
+                color: Colors.transparent,
               child: Container(
                 width: menuWidth,
                 constraints: BoxConstraints(maxHeight: maxH),
@@ -803,6 +812,7 @@ class _WorkbenchPopoverSelectState extends State<_WorkbenchPopoverSelect> {
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ],
