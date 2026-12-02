@@ -141,6 +141,8 @@ final settingsValuesProvider = Provider<SettingsValues>((ref) {
     SettingKey.agentNextSuggestion: agent.nextSuggestion,
     SettingKey.agentSkipPaidConfirmation: agent.skipPaidConfirmation,
     SettingKey.agentCacheWarming: agent.cacheWarming,
+    SettingKey.agentThinking: false,
+    SettingKey.agentOnlineLookup: true,
     SettingKey.agentEnterToSend: agent.enterToSend,
     SettingKey.agentMaxRequests: agent.maxRequestsPerRun.toDouble(),
     SettingKey.ragEnabled: rag.enabled,
@@ -379,6 +381,9 @@ class SettingsValueStore {
         await ref.read(settingsAgentBackendProvider).update({
           'maxRequestsPerRun': n.toInt(),
         });
+      case SettingKey.agentThinking:
+      case SettingKey.agentOnlineLookup:
+        break;
       case SettingKey.ragEnabled:
       case SettingKey.ragDevice:
       case SettingKey.ragEmbedPath:

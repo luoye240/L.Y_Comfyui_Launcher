@@ -273,6 +273,7 @@ class BlocksLibraryPageState extends State<BlocksLibraryPage> {
       data: BlockEditData(
         draft: _editDraft!,
         blockId: _editId,
+        workbench: _data.workbench,
         folders: _data.folders,
         tags: [for (final t in _data.tags) t.tag],
         catalog: _data.catalog,
@@ -538,12 +539,13 @@ List<UiMenuItem> blocksCardMenu(BuildContext context, BlockData b) {
       label: l10n.blocks_copyContent,
       onTap: () => a.onCopyText(b.id),
     ),
-    UiMenuItem(
-      glyph: UiGlyphs.box,
-      label: l10n.blocks_addToPalette,
-      enabled: !data.paletteIds.contains(b.id),
-      onTap: () => a.onAddToPalette([b.id]),
-    ),
+    if (!data.workbench)
+      UiMenuItem(
+        glyph: UiGlyphs.box,
+        label: l10n.blocks_addToPalette,
+        enabled: !data.paletteIds.contains(b.id),
+        onTap: () => a.onAddToPalette([b.id]),
+      ),
     if (b.hasParams)
       UiMenuItem(
         glyph: UiGlyphs.bolt,
@@ -557,11 +559,12 @@ List<UiMenuItem> blocksCardMenu(BuildContext context, BlockData b) {
       divider: true,
       onTap: () => ctrl.togglePick(b.id),
     ),
-    UiMenuItem(
-      glyph: UiGlyphs.upload,
-      label: l10n.blocks_exportTxt,
-      onTap: () => a.onExport([b.id]),
-    ),
+    if (!data.workbench)
+      UiMenuItem(
+        glyph: UiGlyphs.upload,
+        label: l10n.blocks_exportTxt,
+        onTap: () => a.onExport([b.id]),
+      ),
     if (inCollection)
       UiMenuItem(
         glyph: UiGlyphs.minus,

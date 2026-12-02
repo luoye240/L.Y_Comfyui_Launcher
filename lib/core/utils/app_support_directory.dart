@@ -17,6 +17,13 @@ export 'package:path_provider/path_provider.dart'
 final _applicationSupportDirectory = ApplicationSupportDirectoryResolver(
   _prepareAdjacentData,
 );
+Directory? _portableApplicationSupport;
+
+/// A separate executable can reuse Studio services with its own portable data.
+void usePortableApplicationSupport(Directory directory) {
+  _portableApplicationSupport = directory;
+  initializeApplicationStorage(directory);
+}
 
 /// Share in-flight preparation, but allow recovery UI to retry a failed attempt.
 class ApplicationSupportDirectoryResolver {
@@ -64,6 +71,9 @@ Future<Directory> prepareApplicationSupportForStartup() =>
 /// Windows internal state belongs to the executable, never the current working
 /// directory. Tests retain the injected path_provider implementation.
 Future<Directory> getApplicationSupportDirectory() {
+  if (_portableApplicationSupport case final directory?) {
+    return directory.create(recursive: true);
+  }
   final sandbox = studioSandboxRoot();
   if (sandbox != null) {
     return Directory(p.join(sandbox, 'user-data')).create(recursive: true);
@@ -108,6 +118,9 @@ Future<String> getUserAssetPath(String folder) async =>
     p.join((await getApplicationSupportDirectory()).path, folder);
 
 Future<Directory> getTemporaryDirectory() async {
+  if (_portableApplicationSupport case final directory?) {
+    return Directory(p.join(directory.path, 'temp')).create(recursive: true);
+  }
   if (!_usesAdjacentData && studioSandboxRoot() == null) {
     return system_paths.getTemporaryDirectory();
   }

@@ -3,6 +3,8 @@ import 'dart:typed_data';
 /// ComfyUI 连接状态
 enum ComfyUIConnectionStatus { disconnected, connecting, connected, error }
 
+enum ComfyUIQueuePosition { absent, pending, running }
+
 /// ComfyUI 任务状态
 enum ComfyUITaskStatus {
   uploading,
@@ -68,9 +70,15 @@ class ComfyUIPromptResult {
 
 /// ComfyUI 系统状态
 class ComfyUISystemStats {
+  final String? version;
   final String? cudaDevice;
   final int? vramTotal;
   final int? vramFree;
 
-  const ComfyUISystemStats({this.cudaDevice, this.vramTotal, this.vramFree});
+  const ComfyUISystemStats({
+    this.version,
+    this.cudaDevice,
+    this.vramTotal,
+    this.vramFree,
+  });
 }

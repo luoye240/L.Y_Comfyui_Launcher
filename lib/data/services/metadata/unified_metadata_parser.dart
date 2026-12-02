@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import '../../../core/comfyui/comfyui_workflow_loras.dart';
 import '../../../core/utils/portable_logger.dart';
 import '../../models/gallery/nai_image_metadata.dart';
 
@@ -764,7 +765,10 @@ class UnifiedMetadataParser {
   /// 映射：ImageDescription(0x010E)→Description、Software(0x0131)→Software、
   /// Model(0x0110)→Source（NAI 用相机 Model 标签写 Source 指纹）、
   /// UserComment(0x9286，Exif 子 IFD)→Comment
-  static Map<String, String> _parseExifTiff(Uint8List tiff) {
+  static Map<String, String> _parseExifTiff(
+    Uint8List tiff, {
+    int? workflowTextLimit,
+  }) {
     final result = <String, String>{};
     if (tiff.length < 8) return result;
 
@@ -782,7 +786,7 @@ class UnifiedMetadataParser {
       if (data.getUint16(2, byteOrder) != 42) return result;
 
       final ifdOffset = data.getUint32(4, byteOrder);
-      _parseExifIfd(tiff, ifdOffset, byteOrder, result, 0);
+      _parseExifIfd(tiff, ifdOffset, byteOrder, result, 0, workflowTextLimit);
     } catch (e) {
       PortableLogger.d('Failed to parse EXIF TIFF: $e', _tag);
     }
@@ -797,6 +801,7 @@ class UnifiedMetadataParser {
     Endian byteOrder,
     Map<String, String> result,
     int depth,
+    int? workflowTextLimit,
   ) {
     if (depth > 2 || ifdOffset < 0 || ifdOffset + 2 > tiff.length) return;
 
@@ -815,7 +820,37 @@ class UnifiedMetadataParser {
       // Exif 子 IFD 指针
       if (tag == 0x8769 && type == 4 && count == 1) {
         final subIfdOffset = data.getUint32(valueOffset, byteOrder);
-        _parseExifIfd(tiff, subIfdOffset, byteOrder, result, depth + 1);
+        _parseExifIfd(
+          tiff,
+          subIfdOffset,
+          byteOrder,
+          result,
+          depth + 1,
+          workflowTextLimit,
+        );
+        continue;
+      }
+
+      if (workflowTextLimit != null) {
+        if (type != 2 || count > workflowTextLimit + 10) continue;
+        final raw = _readExifTagBytes(
+          tiff,
+          type,
+          count,
+          valueOffset,
+          byteOrder,
+        );
+        if (raw == null) continue;
+        final prefix = latin1.decode(raw.take(9).toList());
+        final key = prefix.startsWith('workflow:')
+            ? 'workflow'
+            : prefix.startsWith('prompt:')
+            ? 'prompt'
+            : null;
+        if (key != null && count - key.length - 1 <= workflowTextLimit) {
+          final value = _decodeExifAscii(raw);
+          if (value != null) result[key] = value.substring(key.length + 1);
+        }
         continue;
       }
 
@@ -1204,21 +1239,86 @@ class UnifiedMetadataParser {
   static Map<String, String> extractPngTextData(Uint8List bytes) =>
       _readPngText(_parsePngChunks(bytes, allowPartial: true));
 
-  static Map<String, String> _readPngText(List<_PngChunk> chunks) {
+  /// Reads ComfyUI's original editor graph and/or its executable prompt without
+  /// decoding pixels or interpreting unrelated image metadata.
+  static Map<String, String> extractComfyUIWorkflowText(
+    Uint8List bytes, {
+    required int maxTextBytes,
+    bool allowPartial = false,
+  }) {
+    if (isPngHeader(bytes)) {
+      return _readPngText(
+        _parsePngChunks(bytes, allowPartial: allowPartial),
+        keywords: const {'workflow', 'prompt'},
+        maxTextBytes: maxTextBytes,
+      );
+    }
+    var exif = isWebpHeader(bytes)
+        ? _extractWebpExifChunk(bytes)
+        : isJpegHeader(bytes)
+        ? _extractJpegExifSegment(bytes)
+        : null;
+    if (exif == null) return const {};
+    if (exif.length >= 6 &&
+        latin1.decode(exif.sublist(0, 6)) == 'Exif\u0000\u0000') {
+      exif = Uint8List.sublistView(exif, 6);
+    }
+    return _parseExifTiff(exif, workflowTextLimit: maxTextBytes);
+  }
+
+  static List<int> _decodePngText(
+    Uint8List bytes,
+    bool compressed,
+    int? limit,
+  ) {
+    if (limit == null) return compressed ? zlib.decode(bytes) : bytes;
+    if (!compressed) {
+      if (bytes.length > limit) {
+        throw const FormatException('PNG text is too large.');
+      }
+      return bytes;
+    }
+    final output = _BoundedPngText(limit);
+    final decoder = zlib.decoder.startChunkedConversion(output);
+    decoder.add(bytes);
+    decoder.close();
+    return output.bytes.takeBytes();
+  }
+
+  static Map<String, String> _readPngText(
+    List<_PngChunk> chunks, {
+    Set<String>? keywords,
+    int? maxTextBytes,
+  }) {
     final result = <String, String>{};
     for (final chunk in chunks) {
       final keyword = _pngTextKeyword(chunk);
-      if (keyword == null) continue;
+      if (keyword == null ||
+          (keywords != null && !keywords.contains(keyword))) {
+        continue;
+      }
       final data = chunk.data;
       var offset = data.indexOf(0) + 1;
       switch (chunk.type) {
         case 'tEXt':
-          result[keyword] = latin1.decode(data.sublist(offset));
+          result[keyword] = latin1.decode(
+            _decodePngText(
+              Uint8List.sublistView(data, offset),
+              false,
+              maxTextBytes,
+            ),
+          );
         case 'zTXt':
           if (offset >= data.length || data[offset++] != 0) {
             throw const FormatException('Invalid zTXt compression method');
           }
-          result[keyword] = latin1.decode(zlib.decode(data.sublist(offset)));
+          result[keyword] = latin1.decode(
+            _decodePngText(
+              Uint8List.sublistView(data, offset),
+              true,
+              maxTextBytes,
+            ),
+          );
         case 'iTXt':
           if (offset + 2 > data.length ||
               data[offset] > 1 ||
@@ -1233,8 +1333,10 @@ class UnifiedMetadataParser {
             if (end < 0) throw const FormatException('Incomplete iTXt header');
             offset = end + 1;
           }
-          final text = data.sublist(offset);
-          result[keyword] = utf8.decode(compressed ? zlib.decode(text) : text);
+          final value = Uint8List.sublistView(data, offset);
+          result[keyword] = utf8.decode(
+            _decodePngText(value, compressed, maxTextBytes),
+          );
       }
     }
     return result;
@@ -2011,6 +2113,24 @@ class UnifiedMetadataParser {
 }
 
 /// PNG chunk 数据结构
+class _BoundedPngText implements Sink<List<int>> {
+  _BoundedPngText(this.limit);
+
+  final int limit;
+  final bytes = BytesBuilder(copy: false);
+
+  @override
+  void add(List<int> chunk) {
+    if (bytes.length + chunk.length > limit) {
+      throw const FormatException('PNG text is too large.');
+    }
+    bytes.add(chunk);
+  }
+
+  @override
+  void close() {}
+}
+
 class _PngChunk {
   final String type;
   final Uint8List data;
@@ -2171,7 +2291,7 @@ class NovelAiParser implements MetadataParser {
         }
       } catch (e) {
         PortableLogger.d(
-          'NovelAiParser: Failed to parse field "$field": $e',
+          'NovelAiParser: Failed to parse field "$field": ${e.runtimeType}',
           'UnifiedMetadataParser',
         );
         continue;
@@ -2279,7 +2399,10 @@ class ComfyUiParser implements MetadataParser {
   String get name => 'ComfyUI';
 
   @override
-  NaiImageMetadata? parse(Map<String, String> textData) {
+  NaiImageMetadata? parse(
+    Map<String, String> textData, {
+    bool stripLoraTags = true,
+  }) {
     final prompt = textData['prompt'];
     if (prompt == null || prompt.isEmpty) return null;
 
@@ -2373,14 +2496,20 @@ class ComfyUiParser implements MetadataParser {
         }
       }
 
-      final positive = conditioning(
+      final rawPositive = conditioning(
         samplerInputs['positive'],
         {},
       ).toSet().join(', ');
-      final negative = conditioning(
+      final rawNegative = conditioning(
         samplerInputs['negative'],
         {},
       ).toSet().join(', ');
+      final positive = stripLoraTags
+          ? extractComfyUIPromptLoras(rawPositive).cleanedPrompt
+          : rawPositive;
+      final negative = stripLoraTags
+          ? extractComfyUIPromptLoras(rawNegative).cleanedPrompt
+          : rawNegative;
       return NaiImageMetadata(
         prompt: positive,
         negativePrompt: negative,

@@ -297,7 +297,7 @@ class _BlockEditDialogState extends State<BlockEditDialog> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (!narrow) _preview(context),
+                      if (!narrow && !widget.data.workbench) _preview(context),
                       Expanded(child: _form(context)),
                     ],
                   ),
@@ -1024,90 +1024,91 @@ class _BlockEditDialogState extends State<BlockEditDialog> {
                   ),
                 ),
               ),
-              SizedBox(
-                width: 330,
-                child: _field(
-                  l10n.blocks_params,
-                  Builder(
-                    builder: (ctx) {
-                      void edit() => _open(
-                        ctx,
-                        above: true,
-                        (_) => _ParamsPanel(
-                          params: _d.params ?? const BlockParams(),
-                          catalog: data.catalog,
-                          onCapture: widget.actions.onCaptureParams,
-                          onChanged: (v) => _set(
-                            v == null
-                                ? _d.copyWith(clearParams: true)
-                                : _d.copyWith(params: v),
-                          ),
-                          onClose: _closePop,
-                        ),
-                      );
-                      if (p == null || p.isEmpty) {
-                        return Row(
-                          children: [
-                            Text(
-                              l10n.blocks_noParamsShort,
-                              style: UiText.sans(12, color: c.faint),
+              if (!data.workbench)
+                SizedBox(
+                  width: 330,
+                  child: _field(
+                    l10n.blocks_params,
+                    Builder(
+                      builder: (ctx) {
+                        void edit() => _open(
+                          ctx,
+                          above: true,
+                          (_) => _ParamsPanel(
+                            params: _d.params ?? const BlockParams(),
+                            catalog: data.catalog,
+                            onCapture: widget.actions.onCaptureParams,
+                            onChanged: (v) => _set(
+                              v == null
+                                  ? _d.copyWith(clearParams: true)
+                                  : _d.copyWith(params: v),
                             ),
-                            const SizedBox(width: 6),
-                            UiBtn(
-                              key: const Key('block-edit-params'),
-                              size: UiBtnSize.small,
-                              tone: UiBtnTone.ghost,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
+                            onClose: _closePop,
+                          ),
+                        );
+                        if (p == null || p.isEmpty) {
+                          return Row(
+                            children: [
+                              Text(
+                                l10n.blocks_noParamsShort,
+                                style: UiText.sans(12, color: c.faint),
                               ),
+                              const SizedBox(width: 6),
+                              UiBtn(
+                                key: const Key('block-edit-params'),
+                                size: UiBtnSize.small,
+                                tone: UiBtnTone.ghost,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                onTap: edit,
+                                children: [
+                                  const UiGlyph(UiGlyphs.plus, size: 13),
+                                  Text(l10n.blocks_add),
+                                ],
+                              ),
+                            ],
+                          );
+                        }
+                        return Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            if (p.model case final m?)
+                              _chip(data.catalog.model(m), edit),
+                            if (p.steps case final s?)
+                              _chip(l10n.blocks_steps(s), edit),
+                            if (p.scale case final g?)
+                              _chip(
+                                l10n.blocks_guidance(BlocksFormat.num1(g)),
+                                edit,
+                              ),
+                            if (p.sampler case final s?)
+                              _chip(
+                                BlocksFormat.shortSampler(
+                                  data.catalog.sampler(s),
+                                ),
+                                edit,
+                              ),
+                            UiIconBox(
+                              key: const Key('block-edit-params'),
+                              glyph: UiGlyphs.pencil,
+                              size: 26,
+                              glyphSize: 13,
+                              tooltip: l10n.blocks_editParams,
                               onTap: edit,
-                              children: [
-                                const UiGlyph(UiGlyphs.plus, size: 13),
-                                Text(l10n.blocks_add),
-                              ],
                             ),
                           ],
                         );
-                      }
-                      return Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          if (p.model case final m?)
-                            _chip(data.catalog.model(m), edit),
-                          if (p.steps case final s?)
-                            _chip(l10n.blocks_steps(s), edit),
-                          if (p.scale case final g?)
-                            _chip(
-                              l10n.blocks_guidance(BlocksFormat.num1(g)),
-                              edit,
-                            ),
-                          if (p.sampler case final s?)
-                            _chip(
-                              BlocksFormat.shortSampler(
-                                data.catalog.sampler(s),
-                              ),
-                              edit,
-                            ),
-                          UiIconBox(
-                            key: const Key('block-edit-params'),
-                            glyph: UiGlyphs.pencil,
-                            size: 26,
-                            glyphSize: 13,
-                            tooltip: l10n.blocks_editParams,
-                            onTap: edit,
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                  hint: null,
-                  trailing: Text(
-                    l10n.blocks_paramsNotAuto,
-                    style: UiText.sans(11, color: c.faint),
+                      },
+                    ),
+                    hint: null,
+                    trailing: Text(
+                      l10n.blocks_paramsNotAuto,
+                      style: UiText.sans(11, color: c.faint),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ],

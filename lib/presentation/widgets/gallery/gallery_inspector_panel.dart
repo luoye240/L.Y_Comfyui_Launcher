@@ -333,7 +333,7 @@ class _GalleryInspectorPanelState extends ConsumerState<GalleryInspectorPanel> {
               ],
             ),
             const SizedBox(height: 14),
-            _InfoTable(
+            GalleryInfoTable(
               rows: [
                 if (width != null && height != null)
                   (l10n.gallery_metaResolution, '$width × $height', true),
@@ -371,7 +371,7 @@ class _GalleryInspectorPanelState extends ConsumerState<GalleryInspectorPanel> {
               )
             else ...[
               _SectionTitle(label: l10n.gallery_generationParams),
-              _ParamGrid(
+              GalleryParameterGrid(
                 items: [
                   if (metadata.seed != null)
                     (
@@ -658,8 +658,8 @@ class _Preview extends StatelessWidget {
   }
 }
 
-class _InfoTable extends StatelessWidget {
-  const _InfoTable({required this.rows});
+class GalleryInfoTable extends StatelessWidget {
+  const GalleryInfoTable({super.key, required this.rows});
 
   /// (标签, 值, 是否等宽数字)
   final List<(String, String, bool)> rows;
@@ -736,8 +736,12 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _ParamGrid extends StatelessWidget {
-  const _ParamGrid({required this.items, required this.style});
+class GalleryParameterGrid extends StatelessWidget {
+  const GalleryParameterGrid({
+    super.key,
+    required this.items,
+    required this.style,
+  });
 
   /// (标签, 值, 复制回调)
   final List<(String, String, VoidCallback?)> items;

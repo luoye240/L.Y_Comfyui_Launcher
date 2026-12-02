@@ -207,6 +207,7 @@ class BlockData {
     this.icon,
     this.look = BlockAppearance.classic,
     this.atoms = const [],
+    this.rawText,
     this.negativeAtoms = const [],
     this.params,
     this.tags = const [],
@@ -237,6 +238,7 @@ class BlockData {
 
   /// 正面原子（`atomsOrSplit`），按顺序。
   final List<String> atoms;
+  final String? rawText;
 
   /// 负面原子；空 = 没有负面。
   final List<String> negativeAtoms;
@@ -279,7 +281,7 @@ class BlockData {
   bool get hasParams => params != null && !params!.isEmpty;
 
   /// 插入后发送的正文（`content`）。
-  String get content => atoms.join(', ');
+  String get content => rawText ?? atoms.join(', ');
 }
 
 /// 新建 / 编辑后要写回的内容。
@@ -327,7 +329,8 @@ class BlockDraft {
 
   factory BlockDraft.of(BlockData b) => BlockDraft(
     title: b.title,
-    atoms: b.atoms,
+    atoms: b.rawText == null ? b.atoms : null,
+    text: b.rawText,
     negativeAtoms: b.negativeAtoms,
     color: b.color,
     icon: b.icon,
@@ -552,6 +555,7 @@ class BlocksLibraryViewData {
   const BlocksLibraryViewData({
     required this.now,
     this.loading = false,
+    this.workbench = false,
     this.blocks = const [],
     this.counts = const BlocksCounts(),
     this.folders = const [],
@@ -575,6 +579,7 @@ class BlocksLibraryViewData {
   });
 
   final DateTime now;
+  final bool workbench;
 
   /// 首次读库中：卡片墙画骨架。
   final bool loading;
@@ -1236,6 +1241,7 @@ class BlockInstanceActions {
 class BlockEditData {
   const BlockEditData({
     required this.draft,
+    this.workbench = false,
     this.blockId,
     this.folders = const [],
     this.tags = const [],
@@ -1247,6 +1253,7 @@ class BlockEditData {
   });
 
   final BlockDraft draft;
+  final bool workbench;
 
   /// null = 新建。
   final String? blockId;

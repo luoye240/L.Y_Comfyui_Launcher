@@ -163,8 +163,9 @@ class _OnlineSendPopoverState extends State<OnlineSendPopover> {
     final send = data.send;
     final detail = data.detail?.key == widget.workKey ? data.detail : null;
     final params =
-        detail?.canSendParams(scope.controller.mediaIndex(widget.workKey)) ??
-        false;
+        send.allowParameters &&
+        (detail?.canSendParams(scope.controller.mediaIndex(widget.workKey)) ??
+            false);
     final preferred = _mode ?? send.remembered ?? OnlineSendMode.replace;
     final mode = preferred == OnlineSendMode.withParams && !params
         ? OnlineSendMode.replace
@@ -288,11 +289,12 @@ class _OnlineSendPopoverState extends State<OnlineSendPopover> {
                     l10n.online_sendPromptOnly,
                     l10n.online_sendPromptOnlyDesc,
                   ),
-                  option(
-                    OnlineSendMode.withParams,
-                    l10n.online_sendParams,
-                    l10n.online_sendParamsDesc,
-                  ),
+                  if (send.allowParameters)
+                    option(
+                      OnlineSendMode.withParams,
+                      l10n.online_sendParams,
+                      l10n.online_sendParamsDesc,
+                    ),
                   Padding(
                     padding: const EdgeInsets.only(top: 4, left: 2, right: 2),
                     child: OnlineNote(

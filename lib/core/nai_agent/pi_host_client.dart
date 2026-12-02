@@ -86,6 +86,7 @@ class PiHostClient {
     Map<String, dynamic> skills = const {},
     Map<String, dynamic> prompts = const {},
     Map<String, dynamic> packages = const {},
+    Map<String, String> environment = const {},
   }) async {
     final providerId = privateModelConfig['providerId'];
     if (providerId is! String || providerId.trim().isEmpty) {
@@ -95,7 +96,9 @@ class PiHostClient {
       nodeExecutable,
       [hostScript],
       workingDirectory: File(hostScript).parent.path,
-      environment: nodeRuntimeEnvironment(nodeExecutable),
+      environment: environment.isEmpty
+          ? nodeRuntimeEnvironment(nodeExecutable)
+          : {...?nodeRuntimeEnvironment(nodeExecutable), ...environment},
       runInShell: false,
     );
     final client = PiHostClient._(
@@ -177,6 +180,8 @@ class PiHostClient {
   Future<Map<String, dynamic>> sessions() => _request({'type': 'session_list'});
   Future<Map<String, dynamic>> setSystemPrompt(String text) =>
       _request({'type': 'system_prompt', 'text': text});
+  Future<Map<String, dynamic>> setThinkingLevel(String level) =>
+      _request({'type': 'thinking_level', 'level': level});
   Future<Map<String, dynamic>> getSystemPrompt() =>
       _request({'type': 'system_prompt_get'});
   Future<Map<String, dynamic>> rename(String name) =>
@@ -433,7 +438,8 @@ class PiHostClient {
     _process.kill(); // Only this client's owned child.
   }
 
-  Future<void> close() async {
+  Future<void> close({bool force = false}) async {
+    if (force) _process.kill();
     if (_closing) return;
     _closing = true;
     for (final token in _tools.values) {
@@ -442,7 +448,7 @@ class PiHostClient {
     for (final token in _permits.values) {
       token.cancel();
     }
-    if (!_closed && _sessionId != null) {
+    if (!force && !_closed && _sessionId != null) {
       try {
         await _request({
           'type': 'shutdown',
@@ -454,7 +460,7 @@ class PiHostClient {
       _process.kill();
     }
     try {
-      await _process.exitCode.timeout(const Duration(seconds: 5));
+      await _process.exitCode.timeout(Duration(seconds: force ? 1 : 5));
     } catch (_) {
       _process.kill();
     }

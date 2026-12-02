@@ -317,8 +317,10 @@ class _SingleState extends State<_Single> {
                   ],
                 ],
               ),
-              Row(
+              Wrap(
                 spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   UiBtn(
                     key: const Key('blocks-insp-insert'),
@@ -326,7 +328,11 @@ class _SingleState extends State<_Single> {
                     onTap: () => a.onInsert([b.id]),
                     children: [
                       const UiGlyph(UiGlyphs.plus, size: 14, strokeWidth: 2.2),
-                      Text(l10n.blocks_insertToPrompt),
+                      Text(
+                        d.workbench
+                            ? l10n.blocks_insert
+                            : l10n.blocks_insertToPrompt,
+                      ),
                     ],
                   ),
                   UiBtn(
@@ -443,8 +449,10 @@ class _SingleState extends State<_Single> {
                 onChanged: (col) => a.onUpdate(b.id, BlockPatch(color: col)),
               ),
             ),
-            Row(
+            Wrap(
               spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Builder(
                   builder: (ctx) => UiBtn(
@@ -494,7 +502,7 @@ class _SingleState extends State<_Single> {
                     ],
                   ),
                 ),
-                if (b.thumb == null)
+                if (b.thumb == null && !d.workbench)
                   UiBtn(
                     size: UiBtnSize.small,
                     onTap: () => ctrl.openEdit(b.id),

@@ -1,0 +1,1766 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:file_picker/file_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:super_clipboard/super_clipboard.dart';
+import 'package:super_drag_and_drop/super_drag_and_drop.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/comfyui/comfyui.dart';
+import '../../../core/comfyui/comfyui_agent_draft.dart';
+import '../../../core/comfyui/comfyui_image_obfuscator.dart';
+import '../../../core/comfyui/comfyui_lora_previews.dart';
+import '../../../core/comfyui/object_info_parser.dart';
+import '../../../core/comfyui/comfyui_workbench_catalog.dart';
+import '../../../core/comfyui/comfyui_works.dart';
+import '../../../core/comfyui/comfyui_workflow_import.dart';
+import '../../../core/comfyui/comfyui_workflow_loras.dart';
+import '../../../core/network/proxy_service.dart';
+import '../../../core/storage/secure_storage_service.dart';
+import '../../../core/utils/localization_extension.dart';
+import '../../../data/services/comfyui_agent_model_store.dart';
+import '../../../data/services/comfyui_chat_store.dart';
+import '../../../data/services/comfyui_gallery_folders.dart';
+import '../../../data/services/comfyui_lora_combo.dart';
+import '../../../data/services/comfyui_prompt_block.dart';
+import '../../../data/services/comfyui_workbench_store.dart';
+import '../../../data/services/comfyui_workbench_preferences.dart';
+import '../../../data/models/settings/proxy_settings.dart';
+import '../../../data/services/comfyui_workflow_file.dart';
+import '../../../data/services/gallery/gallery_group_mode.dart';
+import '../../../data/services/gallery/gallery_view_mode.dart';
+import '../../../data/services/gallery/unified_gallery_service.dart'
+    show GalleryTimelineEntry;
+import '../../../l10n/app_localizations.dart';
+import '../../widgets/gallery/date_range_picker_dialog.dart';
+import '../../widgets/gallery/gallery_category_tree_view.dart'
+    show GalleryCategoryItem, GallerySidebarSectionHeader;
+import '../../widgets/gallery/gallery_inspector_panel.dart'
+    show GalleryInfoTable, GalleryParameterGrid;
+import '../../widgets/gallery/local_gallery_toolbar.dart'
+    show GalleryViewModeSegment;
+import '../../widgets/gallery/timeline/gallery_timeline_header.dart';
+import '../../widgets/gallery/timeline/gallery_timeline_layout.dart';
+import '../../widgets/gallery/timeline/gallery_timeline_scrubber.dart';
+import '../../ui/kit/ui_card.dart';
+import '../../ui/kit/ui_controls.dart';
+import '../../ui/kit/ui_text.dart';
+import '../../ui/blocks/blocks_contract.dart';
+import '../../ui/blocks/blocks_page.dart';
+import '../../ui/statistics/statistics_calendar.dart';
+import '../../ui/statistics/statistics_format.dart';
+import '../../ui/statistics/statistics_layout.dart';
+import '../../ui/statistics/statistics_production.dart' show StatsBarRow;
+import '../../ui/channel/channel_contract.dart';
+import '../../ui/settings/settings_contract.dart';
+import '../../ui/settings/settings_format.dart';
+import '../../ui/settings/settings_intel.dart' show SettingsAgentPage;
+import '../../ui/settings/settings_kit.dart';
+import '../../ui/settings/settings_scope.dart';
+import '../../ui/settings/settings_system.dart' show SettingsNetworkPage;
+import '../../ui/online/online_contract.dart' show OnlineSendMode;
+import '../../utils/clipboard_image.dart';
+import '../../utils/dropped_file_reader.dart';
+import '../../wiring/clipboard_history_paste.dart';
+import '../../wiring/online_wiring.dart';
+import 'comfyui_agent_model_settings_page.dart';
+import 'comfyui_agent_session.dart';
+import 'comfyui_frontend_converter.dart';
+import 'comfyui_workbench_agent.dart';
+import 'comfyui_workbench_image_menu.dart';
+import 'comfyui_workbench_resize.dart';
+import 'comfyui_workbench_prompt_controller.dart';
+import 'comfyui_workbench_ui.dart';
+
+part 'comfyui_workbench_panels.dart';
+part 'comfyui_workbench_shell.dart';
+part 'comfyui_workbench_form.dart';
+part 'comfyui_workbench_blocks.dart';
+part 'comfyui_workbench_draft.dart';
+part 'comfyui_workbench_settings.dart';
+part 'comfyui_workbench_online.dart';
+part 'comfyui_workbench_blocks_page.dart';
+part 'comfyui_workbench_lora_combos_page.dart';
+part 'comfyui_workbench_workflow_loras.dart';
+part 'comfyui_workbench_lora_picker.dart';
+part 'comfyui_workbench_import.dart';
+part 'comfyui_workbench_result.dart';
+part 'comfyui_workbench_dual_pass.dart';
+part 'comfyui_workbench_gallery.dart';
+part 'comfyui_workbench_wof_gallery.dart';
+part 'comfyui_workbench_gallery_sources.dart';
+part 'comfyui_workbench_statistics.dart';
+part 'comfyui_workbench_obfuscation.dart';
+
+const _workbenchCanvasColor = WorkbenchTokens.canvas;
+const _workbenchControlShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(WorkbenchTokens.controlRadius)),
+);
+
+class ComfyUIWorkbenchApp extends StatelessWidget {
+  const ComfyUIWorkbenchApp({
+    super.key,
+    required this.store,
+    this.workbenchKey,
+    this.locale,
+    this.agentSessionFactory = ComfyUIAgentSession.start,
+    this.agentModelStore,
+    this.httpOverrides,
+    this.prepareOnline,
+    this.frontendConverter = convertComfyUIEditorWorkflow,
+  });
+
+  final ComfyUIWorkbenchStore store;
+  final GlobalKey<ComfyUIWorkbenchState>? workbenchKey;
+  final Locale? locale;
+  final ComfyUIAgentSessionFactory agentSessionFactory;
+  final ComfyUIAgentModelStore? agentModelStore;
+  final ComfyUIWorkbenchHttpOverrides? httpOverrides;
+  final Future<void> Function()? prepareOnline;
+  final ComfyUIFrontendConverter frontendConverter;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      onGenerateTitle: (context) => context.l10n.wbTitle,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
+      theme: ThemeData(
+        useMaterial3: true,
+        fontFamily: 'Geist',
+        fontFamilyFallback: const ['HarmonyOS Sans SC'],
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: WorkbenchTokens.accent,
+          primary: WorkbenchTokens.accent,
+          onPrimary: Colors.white,
+          surface: WorkbenchTokens.card,
+          surfaceContainerLowest: WorkbenchTokens.card,
+          surfaceContainerLow: const Color(0xFFF9FAFB),
+          surfaceContainer: _workbenchCanvasColor,
+          surfaceContainerHighest: WorkbenchTokens.controlBg,
+          onSurface: WorkbenchTokens.ink,
+          onSurfaceVariant: WorkbenchTokens.muted,
+          outline: WorkbenchTokens.faint,
+          outlineVariant: WorkbenchTokens.border,
+          error: WorkbenchTokens.danger,
+        ),
+        scaffoldBackgroundColor: _workbenchCanvasColor,
+        dividerTheme: const DividerThemeData(
+          color: WorkbenchTokens.border,
+          thickness: 1,
+          space: 1,
+        ),
+        cardTheme: CardThemeData(
+          color: WorkbenchTokens.card,
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(WorkbenchTokens.cardRadius),
+            side: const BorderSide(color: WorkbenchTokens.border),
+          ),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: WorkbenchTokens.card,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(WorkbenchTokens.cardRadius),
+            side: const BorderSide(color: WorkbenchTokens.border),
+          ),
+        ),
+        sliderTheme: const SliderThemeData(
+          trackHeight: 3,
+          activeTrackColor: WorkbenchTokens.accent,
+          inactiveTrackColor: WorkbenchTokens.border,
+          thumbColor: WorkbenchTokens.accent,
+          thumbShape: RoundSliderThumbShape(enabledThumbRadius: 6),
+          overlayShape: RoundSliderOverlayShape(overlayRadius: 12),
+        ),
+        inputDecorationTheme: const InputDecorationTheme(
+          isDense: true,
+          filled: true,
+          fillColor: WorkbenchTokens.card,
+          floatingLabelBehavior: FloatingLabelBehavior.never,
+          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(WorkbenchTokens.controlRadius),
+            ),
+            borderSide: BorderSide(color: WorkbenchTokens.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(WorkbenchTokens.controlRadius),
+            ),
+            borderSide: BorderSide(color: WorkbenchTokens.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(
+              Radius.circular(WorkbenchTokens.controlRadius),
+            ),
+            borderSide: BorderSide(color: WorkbenchTokens.accent, width: 1.2),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            elevation: 0,
+            shape: _workbenchControlShape,
+            minimumSize: const Size(0, 32),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            backgroundColor: WorkbenchTokens.card,
+            foregroundColor: WorkbenchTokens.ink,
+            side: const BorderSide(color: WorkbenchTokens.border),
+            shape: _workbenchControlShape,
+            minimumSize: const Size(0, 32),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: WorkbenchTokens.muted,
+            shape: _workbenchControlShape,
+            minimumSize: const Size(0, 30),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          ),
+        ),
+      ),
+      home: ComfyUIWorkbench(
+        key: workbenchKey,
+        store: store,
+        agentSessionFactory: agentSessionFactory,
+        agentModelStore: agentModelStore,
+        httpOverrides: httpOverrides,
+        prepareOnline: prepareOnline,
+        frontendConverter: frontendConverter,
+      ),
+    );
+  }
+}
+
+class ComfyUIWorkbench extends StatefulWidget {
+  const ComfyUIWorkbench({
+    super.key,
+    required this.store,
+    required this.agentSessionFactory,
+    this.agentModelStore,
+    this.httpOverrides,
+    this.prepareOnline,
+    required this.frontendConverter,
+  });
+
+  final ComfyUIWorkbenchStore store;
+  final ComfyUIAgentSessionFactory agentSessionFactory;
+  final ComfyUIAgentModelStore? agentModelStore;
+  final ComfyUIWorkbenchHttpOverrides? httpOverrides;
+  final Future<void> Function()? prepareOnline;
+  final ComfyUIFrontendConverter frontendConverter;
+
+  @override
+  ComfyUIWorkbenchState createState() => ComfyUIWorkbenchState();
+}
+
+class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
+  static const _defaultModels = ComfyUIAnimaModels(
+    diffusionModel: 'anima_baseV10.safetensors',
+    textEncoder: 'qwen_3_06b_base.safetensors',
+    vae: 'qwen_image_vae.safetensors',
+  );
+
+  late final _generation = ComfyUIGenerationService(
+    taskDirectory: widget.store.taskDirectory,
+    resolveLocalOutputPath: _resolveComfyOutputPath,
+  );
+  late final _agentModelStore =
+      widget.agentModelStore ?? ComfyUIAgentModelStore(widget.store.directory);
+  final _agentKey = GlobalKey<ComfyUIWorkbenchAgentState>();
+  final _agentPanelDropKey = GlobalKey();
+  final _agentTrigger = FocusNode(debugLabel: 'workbench-prompt-agent');
+  final _connectionMenu = MenuController();
+  final _connectionTooltip = GlobalKey<TooltipState>();
+  final _agentClose = FocusNode(debugLabel: 'workbench-agent-close');
+  final _editorScroll = ScrollController();
+  final _address = TextEditingController();
+  late final _positive = WorkbenchPromptController(
+    onTriggerChanged: () {
+      if (mounted && !_shuttingDown) {
+        _edit(() {});
+      }
+    },
+  );
+  final _positiveScroll = ScrollController();
+  final _negativeScroll = ScrollController();
+  final _triggerTokens = <WorkbenchTriggerToken>[];
+  final _roles = <ComfyUIPromptRole>[];
+  final _rolePrompts = <String, WorkbenchPromptController>{};
+  _PromptBlockEdit? _blockUndo;
+  String _globalInstructions = '';
+  ComfyUIWorkFilter? _galleryFilter;
+  (int, String)? _requestedGalleryFolder;
+  ComfyUIGalleryFolders _galleryFolders = const ComfyUIGalleryFolders();
+  Map<String, ComfyUIFolderImage> _folderImages = {};
+  Future<void>? _folderIndexWarmup;
+  int _folderScanId = 0, _inaccessibleFolders = 0;
+  bool _folderScanning = false, _foldersScanned = false;
+  late final _chatStore = ComfyUIChatStore(widget.store.directory);
+  Map<String, double> _panelWidths = {};
+  ComfyUIWorks _works = ComfyUIWorks(const []);
+  ComfyUIWorks? _scanningWorks;
+  int _fileScan = 0;
+  bool _workFilesLoading = false;
+  bool _shuttingDown = false;
+  Timer? _draftSaveTimer;
+  String? _savedDraft;
+  bool _draftLoaded = false;
+  late AppLocalizations _formLocale;
+  final _referenceDrafts = <String, Map<String, String>>{};
+  Map<String, dynamic> _workflowDefinitions = {};
+  String? _definitionsKey;
+  String? _requestedDefinitionsKey;
+  ComfyUIApiService? _workflowSchemaApi;
+  int _formDraftVersion = 0;
+  bool _negativeTab = false;
+  bool _appendRoles = false;
+  bool _samplerExpanded = false;
+  final _negative = WorkbenchPromptController();
+  final _width = TextEditingController(text: '512');
+  final _height = TextEditingController(text: '512');
+  final _steps = TextEditingController(text: '30');
+  final _cfg = TextEditingController(text: '4');
+  final _seed = TextEditingController(text: '0');
+  final _loras = <_WorkbenchLoraDraft>[];
+  final _workflowLoraEdits =
+      <ComfyUIWorkflowLoraKey, ComfyUIWorkflowLoraEdit>{};
+  WorkflowTemplate? _loraGraphTemplate;
+  List<ComfyUIWorkflowLoraGroup> _loraGraphGroups = const [];
+  List<ComfyUIWorkflowLoraTarget> _loraGraphTargets = const [];
+  late ComfyUIWorkbenchSettings _settings;
+  ComfyUIWorkbenchCatalog? _catalog;
+  ComfyUILoraPreviews? _loraPreviews;
+  final _loraPickerMemory = _LoraPickerMemory();
+  List<ComfyUIWorkbenchWorkflow> _workflows = [];
+  WorkflowTemplate? _imported;
+  bool _importing = false;
+  List<ComfyUIGenerationRecord> _gallery = [];
+  final List<ComfyUIGenerationRecord> _sessionHistory = [];
+  final _obfuscationKey = GlobalKey<_WorkbenchObfuscationPageState>();
+  final _pendingObfuscationInputs =
+      <({String name, Uint8List bytes, String? path})>[];
+  String? _selectedResultId;
+  ComfyUIGenerationRecord? _canvasRecord;
+  bool _dualPassEnabled = false;
+  int _activePass = 0;
+  bool _samePrompts = false;
+  Color _pass2BgColor = const Color(0xFFF3F6FC);
+  String? _pass2InputSlotId;
+  final Map<int, _WorkbenchPassSnapshot> _passSnapshots = {};
+  final Map<String, Map<String, Object?>> _workflowMemory = {};
+  ({
+    ComfyUITextToImageParameters params,
+    String? presetId,
+    String? presetVersion,
+    bool keepAgent,
+  })?
+  _pendingPass2;
+  ComfyUIGenerationRecord? _pass1Record;
+  ComfyUIGenerationRecord? _pass2Record;
+  _DualCanvasMode _dualCanvasMode = _DualCanvasMode.split;
+  double _splitRatio = 0.5;
+  bool _splitLocked = false;
+  Set<String> _favorites = {};
+  ComfyUIGenerationTask? _task;
+  ComfyUIGenerationRecord? _record;
+  ComfyUIProgress? _progress;
+  Uint8List? _livePreview;
+  StreamSubscription<ComfyUIGenerationRecord>? _updates;
+  StreamSubscription<ComfyUIProgress>? _progressUpdates;
+  StreamSubscription<Uint8List>? _previewUpdates;
+  String? _presetId;
+  String _checkpoint = '';
+  String _diffusionModel = '';
+  String _textEncoder = '';
+  String _vae = '';
+  String _sampler = 'er_sde';
+  String _scheduler = 'simple';
+  String? _error;
+  bool _loading = true;
+  bool _connecting = false;
+  bool _connectionProbeFailed = false;
+  bool _usesDiffusionModels = true;
+  bool _randomSeed = true;
+  bool _imageReview = false;
+  bool _cancelling = false;
+  bool _galleryOpen = false;
+  final _galleryMemory = _WorkbenchGalleryMemory();
+  bool _statisticsOpen = false;
+  bool _blocksOpen = false;
+  bool _loraCombosOpen = false;
+  int _loraCombosRevision = 0;
+  bool _onlineOpen = false;
+  bool _onlineVisited = false;
+  bool _obfuscationOpen = false;
+  bool _obfuscationVisited = false;
+  Future<void>? _onlineInitialization;
+  ({WorkbenchPromptController controller, String? role})? _lastBlockTarget;
+  _WorkbenchBlockTarget? _libraryTarget;
+  bool _settingsOpen = false;
+  SettingsPageId _settingsPage = SettingsPageId.models;
+  bool _settingsDirty = false;
+  String? _systemProxy;
+  Future<void>? _proxyDetection;
+  ComfyUIWorkbenchPreferences _preferences =
+      const ComfyUIWorkbenchPreferences();
+  String? _settingsModelLabel;
+  bool _editorOpen = true;
+  bool _agentOpen = false;
+  bool _navigationExpanded = false;
+  bool _historyOpen = false;
+  late final _clipboardHistoryPaste = ClipboardHistoryPaste(
+    onFallbackPaste: () {
+      if (mounted && _obfuscationOpen && !_settingsOpen) {
+        _obfuscationKey.currentState?.pasteFromClipboardShortcut();
+      }
+    },
+  );
+
+  bool get _active => _task != null;
+  bool get _hasConnection =>
+      !_connecting &&
+      !_connectionProbeFailed &&
+      _catalog?.url == normalizeComfyUIBaseUrl(_address.text);
+  ComfyUIWorkbenchPreset? get _preset =>
+      _settings.presets.where((item) => item.id == _presetId).firstOrNull;
+
+  @override
+  void initState() {
+    super.initState();
+    _clipboardHistoryPaste.register();
+    _settings = ComfyUIWorkbenchSettings(
+      serverUrl: widget.store.defaultServerUrl,
+    );
+    _address.text = _settings.serverUrl;
+    for (final controller in [
+      _positive,
+      _negative,
+      _width,
+      _height,
+      _steps,
+      _cfg,
+      _seed,
+    ]) {
+      controller.addListener(_scheduleDraftSave);
+    }
+    unawaited(_open());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    setCurrentL10nLocale(Localizations.localeOf(context));
+    _formLocale = context.l10n;
+  }
+
+  Future<void> _open() async {
+    try {
+      await widget.store.directory.create(recursive: true);
+      final saved = await widget.store.load();
+      final gallery = await _generation.store.listCompleted();
+      final favorites = await widget.store.loadFavorites();
+      final workflows = await widget.store.loadWorkflows();
+      final instructions = await widget.store.loadAgentInstructions();
+      final panelWidths = await widget.store.loadPanelWidths();
+      final galleryFolders = await widget.store.loadGalleryFolders();
+      final loraDraft = await widget.store.loadWorkflowLoraDraft();
+      final draft = await widget.store.loadGenerationDraft();
+      final preferences = await widget.store.loadPreferences();
+      if (!mounted) return;
+      setState(() {
+        _settings = saved;
+        _preferences = preferences;
+        _address.text = saved.serverUrl;
+        _presetId = saved.selectedPresetId;
+        _workflows = workflows;
+        _globalInstructions = instructions;
+        _panelWidths = panelWidths;
+        _galleryFolders = galleryFolders;
+        if (galleryFolders.roots.isNotEmpty) {
+          _folderIndexWarmup = _restoreFolderIndex();
+        }
+        if (saved.selectedPreset case final preset?) {
+          _restore(preset.parameters, randomSeed: preset.randomSeed);
+        } else if (workflows
+                .where(
+                  (item) =>
+                      comfyUIWorkflowKey(item.template) ==
+                      saved.selectedWorkflow,
+                )
+                .firstOrNull
+            case final workflow?) {
+          _activateWorkflow(workflow.template);
+        }
+        if (!_restoreSavedDraft(draft) &&
+            _imported != null &&
+            _workflowLoraDraftKey == loraDraft.selection) {
+          for (final edit in loraDraft.edits) {
+            _workflowLoraEdits[edit.key] = edit;
+          }
+        }
+        _setGallery(gallery);
+        _favorites = favorites;
+        _selectedResultId = null;
+        _loading = false;
+        _draftLoaded = true;
+      });
+      _applyNetworkPolicy();
+      if (_preferences.proxy.enabled &&
+          _preferences.proxy.mode == ProxyMode.auto) {
+        unawaited(_detectWorkbenchProxy());
+      }
+      if (_galleryOpen || _statisticsOpen) _openWorkFiles();
+      await _connect();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = context.l10n.wbSettingsError;
+      });
+    }
+  }
+
+  Future<void> _connect() async {
+    if (_connecting || _loading) return;
+    final entered = _address.text;
+    setState(() {
+      _connecting = true;
+      _error = null;
+    });
+    try {
+      _applyNetworkPolicy();
+      final catalog = await ComfyUIWorkbenchCatalog.connect(entered);
+      if (!mounted || _address.text != entered) return;
+      if (_catalog != null && _catalog!.url != catalog.url) {
+        _task?.stopTracking();
+      }
+      setState(() {
+        if (_catalog?.url != catalog.url) {
+          _loraPreviews = ComfyUILoraPreviews(catalog.url);
+        }
+        _catalog = catalog;
+        _connectionProbeFailed = false;
+        _address.text = catalog.url;
+        _applyNetworkPolicy();
+        if (_presetId == null && _imported == null) _selectDefaults(catalog);
+      });
+      unawaited(_refreshWorkflowDefinitions());
+      await _saveSettings(
+        ComfyUIWorkbenchSettings(
+          serverUrl: catalog.url,
+          selectedPresetId: _settings.selectedPresetId,
+          selectedWorkflow: _workflowSelection,
+          presets: _settings.presets,
+        ),
+      );
+    } catch (_) {
+      if (mounted && _address.text == entered) {
+        setState(() => _connectionProbeFailed = true);
+      }
+    } finally {
+      if (mounted) setState(() => _connecting = false);
+    }
+  }
+
+  void _selectDefaults(ComfyUIWorkbenchCatalog catalog) {
+    final listedAnima = catalog.diffusionModels.contains(
+      _defaultModels.diffusionModel,
+    );
+    if (_checkpoint.isEmpty && _diffusionModel.isEmpty) {
+      _usesDiffusionModels =
+          catalog.diffusionModels.isNotEmpty || catalog.checkpoints.isEmpty;
+    }
+    if (_checkpoint.isEmpty) {
+      _checkpoint = catalog.checkpoints.firstOrNull ?? '';
+    }
+    if (_diffusionModel.isEmpty) {
+      _diffusionModel = listedAnima
+          ? _defaultModels.diffusionModel
+          : catalog.diffusionModels.firstOrNull ?? '';
+    }
+    if (_diffusionModel == _defaultModels.diffusionModel) {
+      if (_textEncoder.isEmpty &&
+          catalog.textEncoders.contains(_defaultModels.textEncoder)) {
+        _textEncoder = _defaultModels.textEncoder;
+      }
+      if (_vae.isEmpty && catalog.vaes.contains(_defaultModels.vae)) {
+        _vae = _defaultModels.vae;
+      }
+    }
+    if (!catalog.samplers.contains(_sampler)) {
+      _sampler = catalog.samplers.firstOrNull ?? _sampler;
+    }
+    if (!catalog.schedulers.contains(_scheduler)) {
+      _scheduler = catalog.schedulers.firstOrNull ?? _scheduler;
+    }
+  }
+
+  Future<void> _saveSettings(ComfyUIWorkbenchSettings next) async {
+    final previous = _settings;
+    setState(() => _settings = next);
+    try {
+      await widget.store.save(next);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        if (identical(_settings, next)) _settings = previous;
+        _error = context.l10n.wbSettingsError;
+      });
+    }
+  }
+
+  void _restore(
+    ComfyUITextToImageParameters params, {
+    required bool randomSeed,
+  }) {
+    _imported = params.importedWorkflow;
+    _workflowLoraEdits
+      ..clear()
+      ..addEntries(
+        params.workflowLoraEdits.map((edit) => MapEntry(edit.key, edit)),
+      );
+    _usesDiffusionModels = params.anima != null;
+    _checkpoint = params.checkpoint ?? '';
+    final models = params.anima;
+    _diffusionModel = models?.diffusionModel ?? '';
+    _textEncoder = models?.textEncoder ?? '';
+    _vae = models?.vae ?? '';
+    _positive.text = params.positive;
+    _triggerTokens.clear();
+    _negative.text = params.negative;
+    _negativeTab = !_hasSlot('positive') && _hasSlot('negative');
+    _formDraftVersion++;
+    _resetRolePrompts();
+    _roles
+      ..clear()
+      ..addAll(params.roles);
+    _appendRoles = params.appendRoles;
+    if (_workflowSelection case final key?) {
+      _referenceDrafts[key] = Map.of(params.referenceImages);
+    }
+    unawaited(_refreshWorkflowDefinitions());
+    _width.text = params.width.toString();
+    _height.text = params.height.toString();
+    _steps.text = params.steps.toString();
+    _cfg.text = params.cfg.toString();
+    _sampler = params.sampler;
+    _scheduler = params.scheduler;
+    _seed.text = params.seed.toString();
+    _randomSeed = randomSeed;
+    _imageReview = params.imageReview ?? false;
+    _replaceLoras(params.loras);
+  }
+
+  void _replaceLoras(List<ComfyUILora> values) {
+    final old = _loras.toList();
+    _loras
+      ..clear()
+      ..addAll(values.map(_WorkbenchLoraDraft.new));
+    for (final lora in old) {
+      _disposeLora(lora);
+    }
+  }
+
+  void _disposeLora(_WorkbenchLoraDraft lora) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => lora.dispose());
+  }
+
+  ComfyUITextToImageParameters _parameters({required bool resolveSeed}) {
+    final l10n = _formLocale;
+    int integer(TextEditingController field, String label) =>
+        int.tryParse(field.text.trim()) ??
+        (throw FormatException('$label · ${l10n.wbInvalidNumber}'));
+    double decimal(TextEditingController field, String label) {
+      final value = double.tryParse(field.text.trim());
+      if (value == null || !value.isFinite) {
+        throw FormatException('$label · ${l10n.wbInvalidNumber}');
+      }
+      return value;
+    }
+
+    return ComfyUITextToImageParameters(
+      importedWorkflow: _imported,
+      imageReview: _imported != null && _hasSlot('image_review')
+          ? _imageReview
+          : null,
+      checkpoint: _usesDiffusionModels && _imported == null
+          ? null
+          : _checkpoint,
+      anima: _usesDiffusionModels || _imported != null
+          ? ComfyUIAnimaModels(
+              diffusionModel: _diffusionModel,
+              textEncoder: _textEncoder,
+              vae: _vae,
+            )
+          : null,
+      positive: _effectivePositivePrompt(),
+      negative: _negative.expandedText,
+      roles: _roles,
+      appendRoles: _appendRoles,
+      referenceImages: _referenceDrafts[_workflowSelection] ?? const {},
+      seed: !_hasSlot('seed')
+          ? 0
+          : _randomSeed
+          ? (resolveSeed
+                ? ComfyUITextToImage.randomSeed(_formSlot('seed')!)
+                : int.tryParse(_seed.text.trim()) ?? 0)
+          : integer(_seed, l10n.generation_seed),
+      width: integer(_width, l10n.wbWidth),
+      height: integer(_height, l10n.wbHeight),
+      steps: integer(_steps, l10n.wbSteps),
+      cfg: decimal(_cfg, l10n.wbCfg),
+      sampler: _sampler,
+      scheduler: _scheduler,
+      workflowLoraEdits: _imported == null
+          ? const []
+          : _workflowLoraEdits.values,
+      loras: [
+        for (final lora in _loras)
+          if ((lora.workflowNode == null) == (_imported == null))
+            ComfyUILora(
+              name: lora.name,
+              modelStrength: decimal(lora.modelWeight, l10n.wbModelWeight),
+              clipStrength: decimal(lora.clipWeight, l10n.wbClipWeight),
+              workflowNode: lora.workflowNode,
+              active: lora.active,
+            ),
+      ],
+    );
+  }
+
+  void _moveLora(int from, int to) =>
+      _edit(() => _loras.insert(to, _loras.removeAt(from)));
+
+  void _edit(VoidCallback action) {
+    final wasGallery = _galleryOpen && !_settingsOpen;
+    final wasOnline = _onlineOpen && !_settingsOpen;
+    final wasObfuscation = _obfuscationOpen && !_settingsOpen;
+    setState(action);
+    if ((wasGallery && !(_galleryOpen && !_settingsOpen)) ||
+        (wasOnline && !(_onlineOpen && !_settingsOpen)) ||
+        (wasObfuscation && !(_obfuscationOpen && !_settingsOpen))) {
+      PaintingBinding.instance.imageCache.clear();
+    }
+    _scheduleDraftSave();
+  }
+
+  ComfyUIAgentConfiguration? _agentConfiguration() {
+    if (!_hasConnection ||
+        _loading ||
+        (_imported != null && !_hasSlot('positive'))) {
+      return null;
+    }
+    try {
+      final parameters = _dualPassEnabled
+          ? _parametersForPass(0, resolveSeed: false)
+          : _parameters(resolveSeed: false);
+      final pass2Parameters = _dualPassEnabled
+          ? _parametersForPass(1, resolveSeed: false)
+          : null;
+      final catalog = _catalog!;
+      final preset = _preset;
+      return ComfyUIAgentConfiguration(
+        serverUrl: catalog.url,
+        parameters: parameters,
+        randomSeed: _randomSeed && _hasSlot('seed'),
+        seedSlot: _formSlot('seed'),
+        missingLoras: [
+          for (final lora in parameters.loras)
+            if (lora.active &&
+                !_loraTargets.any(
+                  (target) =>
+                      target.node == lora.workflowNode && target.manager,
+                ) &&
+                !catalog.loras.contains(lora.name))
+              lora.name,
+        ],
+        presetId: preset?.id,
+        presetVersion: preset?.revision.toString(),
+        presetName: preset?.name,
+        pass2Parameters: pass2Parameters,
+        samePrompts: _samePrompts,
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+
+  String? _confirmAgent(
+    ComfyUIAgentDraft draft,
+    String positive,
+    String negative, {
+    String? pass2Positive,
+    String? pass2Negative,
+  }) {
+    final configuration = _agentConfiguration();
+    if (_shuttingDown ||
+        _active ||
+        configuration == null ||
+        configuration.signature != draft.configuration.signature ||
+        configuration.missingLoras.isNotEmpty) {
+      return null;
+    }
+    try {
+      final parameters = draft.resolve(positive, negative);
+      if (parameters.effectivePositive.trim().isEmpty) return null;
+      ComfyUITextToImage.build(parameters);
+      if (configuration.pass2Parameters != null) {
+        final p2Pos = configuration.samePrompts
+            ? positive
+            : (pass2Positive ?? positive);
+        final p2Neg = configuration.samePrompts
+            ? negative
+            : (pass2Negative ?? negative);
+        final pass2Params = draft.resolvePass2(p2Pos, p2Neg);
+        if (pass2Params != null) {
+          _pendingPass2 = (
+            params: pass2Params,
+            presetId: configuration.presetId,
+            presetVersion: configuration.presetVersion,
+            keepAgent: true,
+          );
+          _pass1Record = null;
+          _pass2Record = null;
+        }
+      } else {
+        _pendingPass2 = null;
+      }
+      final task = _generation.start(
+        serverUrl: configuration.serverUrl,
+        parameters: parameters,
+        source: ComfyUIGenerationSource.agent,
+        presetId: configuration.presetId,
+        presetVersion: configuration.presetVersion,
+      );
+      _observe(task, keepAgent: true, isPass2: false);
+      return task.id;
+    } catch (error) {
+      _pendingPass2 = null;
+      setState(() => _error = error.toString());
+      return null;
+    }
+  }
+
+  Future<({Uint8List bytes, String name})?> _readActiveCanvasImage() async {
+    final record =
+        _gallery.where((item) => item.taskId == _selectedResultId).firstOrNull ??
+        (_canvasRecord?.taskId == _selectedResultId ? _canvasRecord : null) ??
+        _works.items
+            .map((work) => work.record)
+            .where((item) => item.taskId == _selectedResultId)
+            .firstOrNull;
+    final path = record?.outputPath ?? _record?.outputPath;
+    if (path != null && path.isNotEmpty) {
+      final file = File(path);
+      if (await file.exists()) {
+        return (bytes: await file.readAsBytes(), name: p.basename(path));
+      }
+    }
+    final preview = _active ? _livePreview : null;
+    if (preview != null && preview.isNotEmpty) {
+      return (bytes: preview, name: 'preview.png');
+    }
+    return null;
+  }
+
+  Widget _agentPanel() => ComfyUIWorkbenchAgent(
+    key: _agentKey,
+    models: _agentModelStore,
+    sessionFactory: _sessionFactory,
+    configuration: _agentConfiguration(),
+    busy: _active,
+    task: _record,
+    progress: _progress,
+    confirm: (draft, pos, neg) => _confirmAgent(draft, pos, neg),
+    confirmDual: _confirmAgent,
+    openResult: _openResult,
+    locateResult: (record) {
+      _openFilteredGallery(ComfyUIWorkFilter(task: record.taskId));
+      unawaited(_refreshWorkFiles());
+    },
+    globalInstructions: _globalInstructions,
+    enterSends: _preferences.enterSends,
+    thinkingEnabled: _preferences.agentThinking,
+    onlineLookupEnabled: _preferences.agentOnlineLookup,
+    onThinkingChanged: (enabled) =>
+        _changeWorkbenchPreference(SettingKey.agentThinking, enabled),
+    hasCanvasImage: _selectedResultId != null || (_active && _livePreview != null),
+    readCanvasImage: _readActiveCanvasImage,
+    chats: _chatStore,
+    tasks: _generation.store,
+    historyWidth: _panelWidths['agentHistory'] ?? 230,
+    resizeHistory: (measured, delta, maximum) => _edit(() {
+      final width = (_panelWidths['agentHistory'] ?? measured).clamp(
+        156.0,
+        maximum,
+      );
+      _panelWidths['agentHistory'] = (width + delta).clamp(156.0, maximum);
+    }),
+    saveWidths: _savePanelWidths,
+    onClosePanel: () => _setAgentOpen(false),
+    onOpenModels: () => _openWorkbenchSettings(SettingsPageId.models),
+    closeFocus: _agentClose,
+    saveInstructions: (text) async {
+      await widget.store.saveAgentInstructions(text);
+      if (mounted) _edit(() => _globalInstructions = text);
+    },
+  );
+
+  void _savePanelWidths() {
+    unawaited(
+      widget.store.savePanelWidths(Map.of(_panelWidths)).catchError((
+        Object error,
+      ) {
+        if (mounted && !_shuttingDown) {
+          setState(() => _error = context.l10n.wbSettingsError);
+        }
+      }),
+    );
+  }
+
+  void _generate() {
+    if (_shuttingDown || !_hasConnection || _active) return;
+    try {
+      if (_dualPassEnabled) {
+        final pass1Params = _parametersForPass(0, resolveSeed: true);
+        if (pass1Params.effectivePositive.trim().isEmpty &&
+            (pass1Params.importedWorkflow == null ||
+                pass1Params.importedWorkflow!.parameterSlots.any(
+                  (s) => s.id == 'positive',
+                ))) {
+          throw FormatException(context.l10n.wbInvalidPrompt);
+        }
+        final pass2Params = _parametersForPass(
+          1,
+          resolveSeed: true,
+          overridePositive: _samePrompts ? pass1Params.positive : null,
+          overrideNegative: _samePrompts ? pass1Params.negative : null,
+        );
+        ComfyUITextToImage.build(pass1Params);
+        final preset = _preset;
+        _pendingPass2 = (
+          params: pass2Params,
+          presetId: preset?.id,
+          presetVersion: preset?.revision.toString(),
+          keepAgent: false,
+        );
+        _pass1Record = null;
+        _pass2Record = null;
+        _observe(
+          _generation.start(
+            serverUrl: _catalog!.url,
+            parameters: pass1Params,
+            presetId: preset?.id,
+            presetVersion: preset?.revision.toString(),
+          ),
+          isPass2: false,
+        );
+        return;
+      }
+      final params = _parameters(resolveSeed: true);
+      if (_hasSlot('positive') && params.effectivePositive.trim().isEmpty) {
+        throw FormatException(context.l10n.wbInvalidPrompt);
+      }
+      final preset = _preset;
+      _pendingPass2 = null;
+      _observe(
+        _generation.start(
+          serverUrl: _catalog!.url,
+          parameters: params,
+          presetId: preset?.id,
+          presetVersion: preset?.revision.toString(),
+        ),
+      );
+    } catch (error) {
+      _pendingPass2 = null;
+      setState(() => _error = error.toString());
+    }
+  }
+
+  void _observe(
+    ComfyUIGenerationTask task, {
+    bool keepAgent = false,
+    bool isPass2 = false,
+  }) {
+    setState(() {
+      _task = task;
+      _record = task.current;
+      _progress = null;
+      _livePreview = null;
+      _error = null;
+      _cancelling = false;
+      if (!keepAgent) {
+        _galleryOpen = false;
+        _settingsOpen = false;
+      }
+    });
+    _updates = task.updates.listen((event) {
+      if (mounted && identical(_task, task)) setState(() => _record = event);
+    });
+    _progressUpdates = task.progress.listen((event) {
+      if (mounted && identical(_task, task)) setState(() => _progress = event);
+    });
+    _previewUpdates = task.previews.listen((bytes) {
+      if (mounted && identical(_task, task)) {
+        setState(() => _livePreview = bytes);
+      }
+    });
+    unawaited(_finish(task, isPass2: isPass2));
+  }
+
+  Future<void> _finish(
+    ComfyUIGenerationTask task, {
+    required bool isPass2,
+  }) async {
+    ComfyUIGenerationRecord? result;
+    try {
+      result = await task.done;
+      if (!mounted || _shuttingDown) return;
+      setState(() {
+        _record = result;
+        if (result!.status == ComfyUIGenerationStatus.completed) {
+          _selectedResultId = result.taskId;
+          _canvasRecord = result;
+          if (isPass2) {
+            _pass2Record = result;
+            _dualCanvasMode = _DualCanvasMode.split;
+          } else if (_pendingPass2 != null) {
+            _pass1Record = result;
+            _pass2Record = null;
+          }
+          _sessionHistory
+            ..removeWhere((item) => item.taskId == result!.taskId)
+            ..insert(0, result);
+          _setGallery([
+            result,
+            ..._gallery.where((item) => item.taskId != result!.taskId),
+          ]);
+        }
+      });
+      _agentKey.currentState?.updateTask(result);
+      if (result.status == ComfyUIGenerationStatus.completed) {
+        _foldersScanned = false;
+        if (_galleryOpen || _statisticsOpen) {
+          unawaited(_scanGalleryFolders());
+        }
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = context.l10n.wbSettingsError);
+    } finally {
+      await _updates?.cancel();
+      await _progressUpdates?.cancel();
+      await _previewUpdates?.cancel();
+      final pending = !isPass2 ? _pendingPass2 : null;
+      if (!isPass2) _pendingPass2 = null;
+      if (mounted && identical(_task, task)) {
+        setState(() {
+          _task = null;
+          _livePreview = null;
+          _cancelling = false;
+        });
+      }
+      if (mounted &&
+          !_shuttingDown &&
+          pending != null &&
+          result?.status == ComfyUIGenerationStatus.completed &&
+          result?.outputPath != null &&
+          _catalog != null) {
+        try {
+          final chained = _applyPassOverrides(
+            pending.params,
+            injectedImagePath: result!.outputPath!,
+          );
+          final pass2Task = _generation.start(
+            serverUrl: _catalog!.url,
+            parameters: chained,
+            presetId: pending.presetId,
+            presetVersion: pending.presetVersion,
+          );
+          if (pending.keepAgent && pass2Task.current != null) {
+            _agentKey.currentState?.appendTask(pass2Task.current!);
+          }
+          _observe(pass2Task, keepAgent: pending.keepAgent, isPass2: true);
+        } catch (error) {
+          if (mounted) setState(() => _error = error.toString());
+        }
+      }
+    }
+  }
+
+  void _cancel() {
+    final task = _task;
+    if (task == null || _cancelling) return;
+    setState(() => _cancelling = true);
+    // The task's completion is already handled by _finish.
+    unawaited(
+      task.cancel().then<void>((_) {}, onError: (Object _, StackTrace _) {}),
+    );
+  }
+
+  Future<void> stopTracking() async {
+    _shuttingDown = true;
+    _draftSaveTimer?.cancel();
+    _workflowSchemaApi?.dispose(force: true);
+    _workflowSchemaApi = null;
+    try {
+      await Future.wait([
+        _persistDraft(),
+        _agentKey.currentState?.shutdown() ?? Future<void>.value(),
+        _generation.stopTrackingAll(),
+      ]);
+    } finally {
+      await widget.store.flush();
+    }
+  }
+
+  void _restoreImage(ComfyUIGenerationRecord record) {
+    if (!_canRestoreWork(record)) return;
+    setState(() {
+      _presetId = null;
+      if (record.source == ComfyUIGenerationSource.external) {
+        _restoreExternalParameters(record);
+      } else {
+        _restore(record.parameters, randomSeed: true);
+      }
+      _galleryOpen = false;
+      _statisticsOpen = false;
+      _blocksOpen = false;
+      _loraCombosOpen = false;
+      _obfuscationOpen = false;
+      _settingsOpen = false;
+      _editorOpen = true;
+      _error = null;
+    });
+    if (_imported != null) {
+      unawaited(_saveWorkflowSelection());
+      unawaited(_persistWorkflowLoraDraft());
+    }
+    _scheduleDraftSave();
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.wbResultRestored)));
+  }
+
+  void _restoreExternalParameters(ComfyUIGenerationRecord record) {
+    final params = record.parameters;
+    final missing = record.missingParameters;
+    _positive.text = params.positive;
+    _triggerTokens.clear();
+    if (!missing.contains('negative') || params.negative.isNotEmpty) {
+      _negative.text = params.negative;
+    }
+    _negativeTab = !_hasSlot('positive') && _hasSlot('negative');
+    _formDraftVersion++;
+    _resetRolePrompts();
+    _roles.clear();
+
+    if (params.width > 0) _width.text = params.width.toString();
+    if (params.height > 0) _height.text = params.height.toString();
+    if (!missing.contains('steps') && params.steps > 0) {
+      _steps.text = params.steps.toString();
+    }
+    if (!missing.contains('cfg') && params.cfg > 0) {
+      _cfg.text = params.cfg.toString();
+    }
+    if (!missing.contains('sampler') && params.sampler.isNotEmpty) {
+      _sampler = params.sampler;
+    }
+    if (!missing.contains('scheduler') && params.scheduler.isNotEmpty) {
+      _scheduler = params.scheduler;
+    }
+    if (!missing.contains('seed')) {
+      _seed.text = params.seed.toString();
+      _randomSeed = true;
+    }
+    if (params.checkpoint case final model? when model.isNotEmpty) {
+      final useDiffusion = _imported == null
+          ? _usesDiffusionModels
+          : _hasSlot('diffusion_model');
+      final slotId = useDiffusion ? 'diffusion_model' : 'checkpoint';
+      final choices =
+          _formSlot(slotId)?.choices ??
+          (useDiffusion ? _catalog?.diffusionModels : _catalog?.checkpoints);
+      if (choices == null || choices.contains(model)) {
+        if (useDiffusion) {
+          _diffusionModel = model;
+        } else if (_hasSlot('checkpoint')) {
+          _checkpoint = model;
+        }
+      }
+    }
+
+    if (_imported == null) {
+      _replaceLoras(params.loras);
+      return;
+    }
+    final template = _imported!;
+    final byIdentity = <String, ComfyUILora>{
+      for (final lora in params.loras)
+        if (lora.active && comfyUIWorkflowLoraIdentity(lora.name).isNotEmpty)
+          comfyUIWorkflowLoraIdentity(lora.name): lora,
+    };
+    final matched = <String>{};
+    for (final group in _loraGraphGroups) {
+      for (final item in group.entries) {
+        if (item.locked) continue;
+        final identity = comfyUIWorkflowLoraIdentity(item.key.name);
+        final hit = byIdentity[identity];
+        if (hit != null) {
+          matched.add(identity);
+          final edit = ComfyUIWorkflowLoraEdit(
+            templateId: template.id,
+            version: template.version,
+            key: item.key,
+            model: hit.modelStrength == item.model ? null : hit.modelStrength,
+            clip: group.modelOnly || hit.clipStrength == item.clip
+                ? null
+                : hit.clipStrength,
+            active: item.active ? null : true,
+          );
+          if (edit.isEmpty) {
+            _workflowLoraEdits.remove(item.key);
+          } else {
+            _workflowLoraEdits[item.key] = edit;
+          }
+        } else {
+          final previous = _workflowLoraEdits[item.key];
+          if (previous?.removed == true) continue;
+          final edit = ComfyUIWorkflowLoraEdit(
+            templateId: template.id,
+            version: template.version,
+            key: item.key,
+            model: previous?.model,
+            clip: previous?.clip,
+            active: item.active ? false : null,
+          );
+          if (edit.isEmpty) {
+            _workflowLoraEdits.remove(item.key);
+          } else {
+            _workflowLoraEdits[item.key] = edit;
+          }
+        }
+      }
+    }
+    final targetNode = _loraTargets.firstOrNull?.node;
+    _replaceLoras([
+      for (final lora in params.loras)
+        if (lora.active &&
+            !matched.contains(comfyUIWorkflowLoraIdentity(lora.name)))
+          ComfyUILora(
+            name: lora.name,
+            modelStrength: lora.modelStrength,
+            clipStrength: lora.clipStrength,
+            workflowNode: targetNode,
+            active: true,
+          ),
+    ]);
+  }
+
+  String _effectivePositivePrompt() {
+    final activeTriggers = [
+      for (final token in _triggerTokens)
+        if (token.active && token.word.trim().isNotEmpty) token.word.trim(),
+    ];
+    final base = _positive.expandedText;
+    if (activeTriggers.isEmpty) return base;
+    final prefix = activeTriggers.join(', ');
+    final trimmedLeft = base.trimLeft();
+    if (trimmedLeft.isEmpty) return prefix;
+    if (trimmedLeft.startsWith(',') || trimmedLeft.startsWith('，')) {
+      return '$prefix$trimmedLeft';
+    }
+    return '$prefix, $trimmedLeft';
+  }
+
+  void _toggleTriggerToken(int index) {
+    if (index < 0 || index >= _triggerTokens.length) return;
+    _edit(() {
+      _triggerTokens[index] = _triggerTokens[index].copyWith(
+        active: !_triggerTokens[index].active,
+      );
+    });
+  }
+
+  Future<void> _syncLoraTriggerWords(
+    String loraName, {
+    required bool active,
+  }) async {
+    final loraKey = comfyUIWorkflowLoraIdentity(loraName);
+    if (loraKey.isEmpty) return;
+    if (!active) {
+      if (!mounted || _shuttingDown) return;
+      final hasAny = _triggerTokens.any((token) => token.loraKey == loraKey);
+      if (hasAny) {
+        _edit(() => _triggerTokens.removeWhere((t) => t.loraKey == loraKey));
+      }
+      return;
+    }
+    final previews = _loraPreviews;
+    if (previews == null) return;
+    final words = await previews.triggerWordsFor(loraName);
+    if (!mounted || _shuttingDown || words.isEmpty) return;
+    if (!_isLoraCurrentlyActive(loraName)) return;
+    final cleanedWords = [
+      for (final word in words)
+        if (word.trim().isNotEmpty) word.trim(),
+    ];
+    if (cleanedWords.isEmpty) return;
+    _edit(() {
+      final existing = <String>{};
+      for (var i = 0; i < _triggerTokens.length; i++) {
+        final token = _triggerTokens[i];
+        if (token.loraKey == loraKey) {
+          existing.add(token.word.toLowerCase());
+          if (!token.active) {
+            _triggerTokens[i] = token.copyWith(active: true);
+          }
+        }
+      }
+      for (final word in cleanedWords) {
+        if (existing.add(word.toLowerCase())) {
+          _triggerTokens.add(
+            WorkbenchTriggerToken(loraKey: loraKey, word: word),
+          );
+        }
+      }
+    });
+  }
+
+  bool _isLoraCurrentlyActive(String loraName) {
+    final targetId = comfyUIWorkflowLoraIdentity(loraName);
+    if (_loras.any(
+      (draft) =>
+          draft.active && comfyUIWorkflowLoraIdentity(draft.name) == targetId,
+    )) {
+      return true;
+    }
+    if (_imported != null) {
+      for (final group in _loraGraphGroups) {
+        for (final item in group.entries) {
+          if (comfyUIWorkflowLoraIdentity(item.key.name) != targetId) continue;
+          final edit = _workflowLoraEdits[item.key];
+          if (edit?.removed == true) continue;
+          if (edit?.active ?? item.active) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  String? _resolveComfyOutputPath(ComfyUIHistoryImageRef ref) {
+    if (!_preferences.avoidDuplicateSave || ref.type != 'output') return null;
+    final fileName = ref.filename.trim();
+    if (fileName.isEmpty ||
+        fileName.contains('/') ||
+        fileName.contains('\\') ||
+        fileName == '.' ||
+        fileName == '..') {
+      return null;
+    }
+    final subParts = (ref.subfolder ?? '')
+        .replaceAll('\\', '/')
+        .split('/')
+        .where((part) => part.isNotEmpty && part != '.')
+        .toList();
+    if (subParts.any((part) => part == '..' || part.contains(':'))) {
+      return null;
+    }
+    final roots = <String>[
+      if (_preferences.comfyOutputDirectory case final dir?
+          when dir.trim().isNotEmpty)
+        dir.trim(),
+      ..._galleryFolders.roots,
+    ];
+    for (final root in roots) {
+      final candidate = p.normalize(p.joinAll([root, ...subParts, fileName]));
+      if (File(candidate).existsSync()) return candidate;
+      if (p.basename(root).toLowerCase() != 'output') {
+        final nested = p.normalize(
+          p.joinAll([root, 'output', ...subParts, fileName]),
+        );
+        if (File(nested).existsSync()) return nested;
+      }
+    }
+    return null;
+  }
+
+  void _setGallery(List<ComfyUIGenerationRecord> gallery) {
+    _gallery = gallery;
+    _combineWorkSources();
+  }
+
+  Future<void> _refreshWorkFiles() async {
+    final input = _works;
+    if (_gallery.isEmpty ||
+        input.filesInspected ||
+        identical(input, _scanningWorks)) {
+      return;
+    }
+    _scanningWorks = input;
+    final scan = ++_fileScan;
+    setState(() => _workFilesLoading = true);
+    final scanned = await input.inspectFiles();
+    if (!mounted || scan != _fileScan) return;
+    setState(() {
+      _scanningWorks = null;
+      if (identical(input, _works)) _works = scanned;
+      _workFilesLoading = false;
+    });
+  }
+
+  void _openFilteredGallery(ComfyUIWorkFilter filter) {
+    setState(() {
+      _galleryFilter = filter;
+      _galleryOpen = true;
+      _onlineOpen = false;
+      _statisticsOpen = false;
+      _blocksOpen = false;
+      _loraCombosOpen = false;
+      _obfuscationOpen = false;
+      _settingsOpen = false;
+    });
+  }
+
+  bool _canRestoreWork(ComfyUIGenerationRecord record) {
+    if (record.source == ComfyUIGenerationSource.external) {
+      final params = record.parameters;
+      final missing = record.missingParameters;
+      return params.positive.isNotEmpty ||
+          params.negative.isNotEmpty ||
+          params.loras.isNotEmpty ||
+          (params.checkpoint ?? '').isNotEmpty ||
+          !const {'seed', 'steps', 'cfg', 'sampler', 'width', 'height'}
+              .every(missing.contains);
+    }
+    final template = ComfyUITextToImage.templateFor(record.parameters);
+    return template.id == record.templateId &&
+        template.version == record.templateVersion &&
+        !template.parameterSlots.any(
+          (slot) => record.missingParameters.contains(slot.id),
+        );
+  }
+
+  void _openResult(ComfyUIGenerationRecord record) {
+    setState(() {
+      _selectedResultId = record.taskId;
+      _canvasRecord = record;
+      _galleryOpen = false;
+      _statisticsOpen = false;
+      _settingsOpen = false;
+      _onlineOpen = false;
+      _blocksOpen = false;
+      _loraCombosOpen = false;
+      _obfuscationOpen = false;
+    });
+  }
+
+  Future<void> _sendToObfuscation({
+    String? filePath,
+    Uint8List? memoryBytes,
+    String? name,
+  }) async {
+    try {
+      final path = filePath?.trim();
+      final bytes =
+          memoryBytes ??
+          (path != null && path.isNotEmpty
+              ? await File(path).readAsBytes()
+              : null);
+      if (bytes == null || bytes.isEmpty || !mounted || _shuttingDown) return;
+      final label =
+          name ??
+          (path != null && path.isNotEmpty
+              ? p.basename(path)
+              : 'image_${DateTime.now().millisecondsSinceEpoch}.png');
+      _pendingObfuscationInputs.add((name: label, bytes: bytes, path: path));
+      setState(() {
+        _obfuscationOpen = true;
+        _obfuscationVisited = true;
+        _galleryOpen = false;
+        _statisticsOpen = false;
+        _settingsOpen = false;
+        _onlineOpen = false;
+        _blocksOpen = false;
+        _loraCombosOpen = false;
+      });
+      _obfuscationKey.currentState?.consumePendingInputs();
+    } catch (_) {
+      if (mounted && !_shuttingDown) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.wbCopyImageFailed)),
+        );
+      }
+    }
+  }
+
+  void _toggleFavorite(String id) {
+    final next = {..._favorites};
+    if (!next.add(id)) next.remove(id);
+    setState(() => _favorites = next);
+    unawaited(_persistFavorites(next));
+  }
+
+  Future<void> _persistFavorites(Set<String> ids) async {
+    try {
+      await widget.store.saveFavorites(ids);
+    } catch (_) {
+      if (mounted) setState(() => _error = context.l10n.wbSettingsError);
+    }
+  }
+
+  @override
+  void dispose() {
+    _clipboardHistoryPaste.dispose();
+    _draftSaveTimer?.cancel();
+    if (!_shuttingDown) {
+      _shuttingDown = true;
+      unawaited(_persistDraft());
+    }
+    _task?.stopTracking();
+    unawaited(_updates?.cancel());
+    unawaited(_progressUpdates?.cancel());
+    unawaited(_previewUpdates?.cancel());
+    for (final controller in [
+      _address,
+      _positive,
+      _negative,
+      _width,
+      _height,
+      _steps,
+      _cfg,
+      _seed,
+    ]) {
+      controller.dispose();
+    }
+    for (final lora in _loras) {
+      lora.dispose();
+    }
+    for (final controller in _rolePrompts.values) {
+      controller.dispose();
+    }
+    _agentTrigger.dispose();
+    _agentClose.dispose();
+    _editorScroll.dispose();
+    _positiveScroll.dispose();
+    _negativeScroll.dispose();
+    _workflowSchemaApi?.dispose(force: true);
+    _workflowSchemaApi = null;
+    super.dispose();
+  }
+
+  void _setAgentOpen(bool open) {
+    setState(() {
+      _agentOpen = open;
+      _galleryOpen = false;
+      _onlineOpen = false;
+      _blocksOpen = false;
+      _loraCombosOpen = false;
+      _obfuscationOpen = false;
+      _settingsOpen = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _agentOpen != open || _galleryOpen) return;
+      if (open) {
+        _agentClose.requestFocus();
+      } else if (_agentTrigger.context case final target?) {
+        _agentTrigger.requestFocus();
+        unawaited(Scrollable.ensureVisible(target));
+      } else if (_editorScroll.hasClients) {
+        _editorScroll.jumpTo(0);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_agentOpen && !_galleryOpen) {
+            _agentTrigger.requestFocus();
+          }
+        });
+      }
+    });
+  }
+
+  Widget _agentEntry() {
+    final l10n = context.l10n;
+    final open = _agentOpen && !_galleryOpen && !_settingsOpen;
+    return Semantics(
+      expanded: open,
+      child: IconButton(
+        key: const ValueKey('workbench-toggle-agent'),
+        focusNode: _agentTrigger,
+        tooltip: open ? l10n.wbAgentHidePanel : l10n.wbAgentOpenPanel,
+        isSelected: open,
+        color: open ? Theme.of(context).colorScheme.primary : null,
+        icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+        selectedIcon: const Icon(Icons.auto_awesome, size: 18),
+        constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+        padding: EdgeInsets.zero,
+        onPressed: () => _setAgentOpen(!open),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final expanded = _navigationExpanded;
+          return _workflowDropTarget(
+            Row(
+              children: [
+                _navigation(expanded),
+                Expanded(
+                  child: Column(
+                    children: [
+                      if (_error case final error?)
+                        _WorkbenchError(
+                          message: error,
+                          dismiss: () => setState(() => _error = null),
+                        ),
+                      Expanded(
+                        child: _loading
+                            ? const Center(child: CircularProgressIndicator())
+                            : IndexedStack(
+                                index: _settingsOpen
+                                    ? 2
+                                    : _obfuscationOpen
+                                    ? 6
+                                    : _loraCombosOpen
+                                    ? 7
+                                    : _onlineOpen
+                                    ? 5
+                                    : _blocksOpen
+                                    ? 4
+                                    : _statisticsOpen
+                                    ? 3
+                                    : _galleryOpen
+                                    ? 1
+                                    : 0,
+                                sizing: StackFit.expand,
+                                children: [
+                                  ExcludeFocus(
+                                    excluding:
+                                        _galleryOpen ||
+                                        _settingsOpen ||
+                                        _statisticsOpen ||
+                                        _blocksOpen ||
+                                        _loraCombosOpen ||
+                                        _onlineOpen ||
+                                        _obfuscationOpen,
+                                    child: TickerMode(
+                                      enabled:
+                                          !_galleryOpen &&
+                                          !_settingsOpen &&
+                                          !_statisticsOpen &&
+                                          !_blocksOpen &&
+                                          !_loraCombosOpen &&
+                                          !_onlineOpen &&
+                                          !_obfuscationOpen,
+                                      child: _workspace(context),
+                                    ),
+                                  ),
+                                  if (_galleryOpen && !_settingsOpen)
+                                    _galleryPanel(context)
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_settingsOpen)
+                                    _workbenchSettings()
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_statisticsOpen && !_settingsOpen)
+                                    _WorkbenchStatistics(
+                                      works: _works,
+                                      favorites: _favorites,
+                                      loading:
+                                          _workFilesLoading || _folderScanning,
+                                      onOpenGallery: _openFilteredGallery,
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_blocksOpen && !_settingsOpen)
+                                    _WorkbenchBlocksPage(
+                                      store: widget.store,
+                                      insert: _insertFromLibrary,
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_onlineVisited)
+                                    ExcludeFocus(
+                                      excluding: !_onlineOpen || _settingsOpen,
+                                      child: TickerMode(
+                                        enabled: _onlineOpen && !_settingsOpen,
+                                        child: Offstage(
+                                          offstage:
+                                              !_onlineOpen || _settingsOpen,
+                                          child: _workbenchOnlineGallery(),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_obfuscationVisited)
+                                    ExcludeFocus(
+                                      excluding:
+                                          !_obfuscationOpen || _settingsOpen,
+                                      child: TickerMode(
+                                        enabled:
+                                            _obfuscationOpen && !_settingsOpen,
+                                        child: _WorkbenchObfuscationPage(
+                                          key: _obfuscationKey,
+                                          active:
+                                              _obfuscationOpen && !_settingsOpen,
+                                          takePendingInputs: () {
+                                            if (_pendingObfuscationInputs
+                                                .isEmpty) {
+                                              return const [];
+                                            }
+                                            final items = List.of(
+                                              _pendingObfuscationInputs,
+                                            );
+                                            _pendingObfuscationInputs.clear();
+                                            return items;
+                                          },
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_loraCombosOpen && !_settingsOpen)
+                                    _WorkbenchLoraCombosPage(
+                                      store: widget.store,
+                                      revision: _loraCombosRevision,
+                                      availableLoras:
+                                          _catalog?.loras ?? const [],
+                                      onApply: _applyLoraCombo,
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                ],
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}

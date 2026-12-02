@@ -9,6 +9,710 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get wbWorkflowImport => 'ワークフローを読み込む';
+
+  @override
+  String get wbWorkflowLoading => 'ワークフローを変換中…';
+
+  @override
+  String get wbWorkflowExport => 'API JSON を書き出す';
+
+  @override
+  String get wbWorkflowDropHint =>
+      'ComfyUI の JSON またはワークフローを埋め込んだ画像をここにドロップしてください。';
+
+  @override
+  String get wbWorkflowFileUnsupported =>
+      'ComfyUI JSON、PNG、WebP、JPEG のファイルを使用してください。';
+
+  @override
+  String get wbWorkflowFileTooLarge => 'ファイルが大きすぎてワークフローを読み込めません。';
+
+  @override
+  String get wbWorkflowImageMissing =>
+      'この画像には ComfyUI ワークフローが埋め込まれていません。ComfyUI の元ファイルを使用してください。';
+
+  @override
+  String get wbAgentModelSaved => 'モデル設定を保存しました。';
+
+  @override
+  String get wbWorkflowImportFailed => 'ワークフローを読み込めませんでした';
+
+  @override
+  String get wbWorkflowName => 'ワークフロー名';
+
+  @override
+  String get wbWorkflowNewVersion => '選択したテンプレートの新版を保存';
+
+  @override
+  String get wbWorkflowSelectBranch => '画像出力を選択してください。その上流の分岐のみ実行されます。';
+
+  @override
+  String get wbWorkflowOutput => '画像出力';
+
+  @override
+  String get wbWorkflowDependencies => '必要なノード型';
+
+  @override
+  String get wbWorkflowNoOutput => '対応する画像出力がありません。';
+
+  @override
+  String get wbWorkflowKeepDefault => '元の値を維持';
+
+  @override
+  String get wbWorkflowSuggest => 'Agent に各項目の割り当てを依頼';
+
+  @override
+  String get wbWorkflowSuggestionsReady => '提案された割り当てを確認してください。';
+
+  @override
+  String get wbWorkflowSave => '基本生成に保存';
+
+  @override
+  String get wbWorkflowPreserveLora => '元の LoRA チェーンを保持します。';
+
+  @override
+  String get wbAgentTimeout => 'モデルの要求がタイムアウトしました。再送信できます。';
+
+  @override
+  String get wbAgentRateLimited =>
+      'モデル API のレート制限です（HTTP 429）。時間をおいて再試行してください。';
+
+  @override
+  String get wbAgentPaymentRequired =>
+      'モデル API で支払いが必要です（HTTP 402）。サービスの残高と請求設定を確認してください。';
+
+  @override
+  String get wbAgentModelUnavailable =>
+      'このアカウントではモデルを使用できません。モデル ID と権限を確認してください。';
+
+  @override
+  String get wbAgentRequestRejected =>
+      'モデルサービスが要求を拒否しました。ツール呼び出しを利用できるか確認してください。';
+
+  @override
+  String get wbAgentWorking => 'モデルの応答を待機中…';
+
+  @override
+  String get wbAgentStop => '要求を停止';
+
+  @override
+  String get wbAgentStopped => 'モデルへの要求を停止しました。';
+
+  @override
+  String get wbAgentCheck => '接続を確認';
+
+  @override
+  String get wbAgentCheckPassed => '認証に成功し、モデルが一覧にあります。';
+
+  @override
+  String get wbAgentCheckNotListed => '認証に成功しました。このキーのモデル一覧に該当モデルがありません。';
+
+  @override
+  String get wbAgent => 'エージェント';
+
+  @override
+  String get wbAgentModelSettings => 'モデルと API';
+
+  @override
+  String get wbAgentNewChat => '新しいチャット';
+
+  @override
+  String get wbAgentOpenPanel => 'Agent パネルを開く';
+
+  @override
+  String get wbAgentHidePanel => 'Agent パネルを閉じる';
+
+  @override
+  String get wbAgentCloseChat => '会話を閉じる';
+
+  @override
+  String get wbAgentHint => '画像の内容を説明すると、確認できるプロンプトを作成します。';
+
+  @override
+  String get wbAgentInput => '生成したい画像の説明';
+
+  @override
+  String get wbAgentSend => '送信';
+
+  @override
+  String get wbAgentReview => '生成前に確認';
+
+  @override
+  String get wbAgentConfirm => '確認して生成';
+
+  @override
+  String get wbAgentReject => '下書きを拒否';
+
+  @override
+  String get wbAgentStale => '生成設定が変更されました。カードを更新して確認してください。';
+
+  @override
+  String get wbAgentRefresh => '確認カードを更新';
+
+  @override
+  String get wbAgentMissingLoras => 'このインスタンスにない LoRA';
+
+  @override
+  String get wbAgentSettingsRequired => 'ComfyUI の接続と生成設定を確認してください。';
+
+  @override
+  String get wbAgentKeyRequired => '「モデルと API」でキーを入力してください。';
+
+  @override
+  String get wbAgentUnauthorized => 'モデル API がキーを拒否しました（401）。設定を確認してください。';
+
+  @override
+  String get wbAgentModelFailed => 'モデルに接続できないか、応答を準備できませんでした。';
+
+  @override
+  String get wbAgentApiUrl => 'ベース URL';
+
+  @override
+  String get wbAgentModelId => 'モデル ID';
+
+  @override
+  String get wbAgentModelHint =>
+      'ツールを使えるチャットモデルを入力してください。説明は選択したモデルサービスに送信されます。';
+
+  @override
+  String get wbAgentKeyStored => 'この接続先のキーは保存済みです。';
+
+  @override
+  String get wbAgentOpenImage => 'キャンバスで表示';
+
+  @override
+  String get wbAgentApiKey => 'API キー';
+
+  @override
+  String get wbTitle => 'ComfyUI ワークベンチ';
+
+  @override
+  String get wbServer => 'ComfyUI アドレス';
+
+  @override
+  String get wbConnect => '接続';
+
+  @override
+  String get wbConnecting => '接続中';
+
+  @override
+  String get wbConnected => '接続済み';
+
+  @override
+  String get wbDisconnected => '未接続';
+
+  @override
+  String get wbParameters => '生成設定';
+
+  @override
+  String get wbPresets => 'プリセット';
+
+  @override
+  String get wbUnsaved => '未保存の下書き';
+
+  @override
+  String get wbSaveAs => '新規プリセットとして保存';
+
+  @override
+  String get wbPresetName => 'プリセット名';
+
+  @override
+  String get wbTemplate => 'ワークフロー';
+
+  @override
+  String get wbDiffusionModels => 'Diffusion Models（拡散モデル）';
+
+  @override
+  String get wbWorkflowImageReview => 'ComfyUI で画像を確認';
+
+  @override
+  String get wbWorkflowReviewWarning =>
+      'この分岐は画像確認で一時停止します。この画面で実行するには確認スイッチを割り当て、基本生成でオフにしてください。';
+
+  @override
+  String get wbWorkflowRequestRejected =>
+      'モデルサービスが割り当てのリクエストを拒否しました（HTTP 400 または 422）。「モデルと API」で設定を確認してください。';
+
+  @override
+  String get wbWorkflowInvalidResponse =>
+      'モデルから読み取れる割り当てが返されませんでした。再試行するか手動で選択してください。';
+
+  @override
+  String get wbWorkflowNoMatch => 'Agent が確認できた割り当てはありません。以下から選択できます。';
+
+  @override
+  String get wbCheckpoint => 'チェックポイント';
+
+  @override
+  String get wbDiffusionModel => '拡散モデル';
+
+  @override
+  String get wbTextEncoder => 'テキストエンコーダー';
+
+  @override
+  String get wbVae => 'VAE';
+
+  @override
+  String get wbPromptUnmapped => '選択したテンプレートにはこのプロンプトの入力割り当てがありません。';
+
+  @override
+  String get wbRoles => 'キャラクタープロンプト';
+
+  @override
+  String get wbRoleName => 'キャラクター';
+
+  @override
+  String get wbAddRole => 'キャラクターを追加';
+
+  @override
+  String get wbRoleSlot => 'キャラクターのテキスト入力';
+
+  @override
+  String get wbAddRoleSlot => 'キャラクターのテキスト入力を割り当て';
+
+  @override
+  String get wbAppendRoles => '順番にポジティブプロンプトへ追加';
+
+  @override
+  String get wbAppendRolesNote => 'テキストのみ追加されます。キャラクターの位置は指定されません。';
+
+  @override
+  String get wbRoleInactive => 'このキャラクターは送信されません。';
+
+  @override
+  String get wbRolePrompt => 'キャラクターの説明';
+
+  @override
+  String get wbEffectivePositive => 'ComfyUI に送るポジティブプロンプト';
+
+  @override
+  String get wbReferenceImages => '参照画像';
+
+  @override
+  String get wbReferenceUploadNote => '生成時にローカル画像が接続先の ComfyUI にアップロードされます。';
+
+  @override
+  String get wbReferenceMissing => '読み込める画像を選択してください';
+
+  @override
+  String get wbReferenceBranchDefault => '実行時の分岐 · 未指定時はワークフローの画像を使用';
+
+  @override
+  String get wbChooseReference => '参照画像を選択';
+
+  @override
+  String get wbReplaceReference => '参照画像を変更';
+
+  @override
+  String get wbWorkflowSize => 'サイズはワークフローで決定';
+
+  @override
+  String get wbDimensionInvalid => '範囲内の 16 の倍数を入力';
+
+  @override
+  String get wbUseNearestSize => '最も近い有効なサイズを使う';
+
+  @override
+  String get wbSwapSize => '幅と高さを入れ替え';
+
+  @override
+  String get wbModelComponents => 'モデル構成';
+
+  @override
+  String get wbDeletePreset => '現在のプリセットを削除';
+
+  @override
+  String get wbReferenceFromWorkflow => 'ワークフローの画像を使用';
+
+  @override
+  String get wbPromptBlocks => 'プロンプトブロック';
+
+  @override
+  String get wbBlockQuality => '品質';
+
+  @override
+  String get wbBlockPhotography => '写真表現';
+
+  @override
+  String get wbBlockLighting => '照明';
+
+  @override
+  String get wbBlockTarget => '挿入先';
+
+  @override
+  String get wbBlockSearch => 'ブロックを検索';
+
+  @override
+  String get wbBlockEmpty => '一致するブロックがありません';
+
+  @override
+  String get wbBlockEdit => 'ブロックを編集';
+
+  @override
+  String get wbBlockNew => '新規ブロック';
+
+  @override
+  String get wbBlockName => 'ブロック名';
+
+  @override
+  String get wbBlockText => 'プロンプト本文';
+
+  @override
+  String get wbBlockUndo => 'ブロック挿入を元に戻す';
+
+  @override
+  String get wbAgentConversation => '対話';
+
+  @override
+  String get wbAgentArtifacts => '成果物';
+
+  @override
+  String get wbAgentInstructions => '指示';
+
+  @override
+  String get wbAgentGlobalInstructions => 'グローバル指示';
+
+  @override
+  String get wbAgentSessionInstructions => 'この会話の指示';
+
+  @override
+  String get wbAgentGlobalScope => '次のメッセージからすべての会話に適用します。';
+
+  @override
+  String get wbAgentSessionScope => '次のメッセージからこの会話のみに適用します。';
+
+  @override
+  String get wbAgentNoArtifacts => 'この会話にはまだ下書きや生成結果がありません。';
+
+  @override
+  String get wbClearInstructions => '指示を消去';
+
+  @override
+  String get wbAgentLocateGallery => 'ギャラリーで表示';
+
+  @override
+  String get wbAgentLocatedResult => '表示中の作品';
+
+  @override
+  String get wbPositive => 'ポジティブプロンプト';
+
+  @override
+  String get wbNegative => 'ネガティブプロンプト';
+
+  @override
+  String get wbWidth => '幅';
+
+  @override
+  String get wbHeight => '高さ';
+
+  @override
+  String get wbSteps => 'ステップ数';
+
+  @override
+  String get wbCfg => 'CFG';
+
+  @override
+  String get wbScheduler => 'スケジューラー';
+
+  @override
+  String get wbLora => 'LoRA';
+
+  @override
+  String get wbAddLora => 'LoRA を追加';
+
+  @override
+  String get wbLoraAllFolders => 'すべての LoRA';
+
+  @override
+  String get wbLoraTarget => 'ワークフローのノード';
+
+  @override
+  String get wbLoraAdded => '追加済み';
+
+  @override
+  String get wbLoraUnmarked => '未記載';
+
+  @override
+  String get wbLivePreview => 'サンプリングのライブプレビュー';
+
+  @override
+  String get wbModelWeight => 'モデル強度';
+
+  @override
+  String get wbClipWeight => 'CLIP 強度';
+
+  @override
+  String get wbMoveUp => '上に移動';
+
+  @override
+  String get wbMoveDown => '下に移動';
+
+  @override
+  String get wbGenerate => '生成';
+
+  @override
+  String get wbCanvas => 'キャンバス';
+
+  @override
+  String get wbGallery => 'ローカルギャラリー';
+
+  @override
+  String get wbWorkspace => 'ワークベンチ';
+
+  @override
+  String get wbCanvasFit => '全体を表示';
+
+  @override
+  String get wbCanvasAdd => '最近の結果を追加';
+
+  @override
+  String get wbCanvasRemove => 'キャンバスから外す';
+
+  @override
+  String get wbCanvasCompare => '画像を並べて比較';
+
+  @override
+  String get wbCanvasEndComparison => '比較を終了';
+
+  @override
+  String get wbCanvasChooseComparison => '2 枚目の画像を選択';
+
+  @override
+  String get wbCanvasZoomIn => '拡大';
+
+  @override
+  String get wbCanvasZoomOut => '縮小';
+
+  @override
+  String get wbGallerySearch => 'プロンプト、モデル、LoRA を検索';
+
+  @override
+  String get wbChatHistory => 'チャット履歴';
+
+  @override
+  String get wbChatSearch => '会話を検索';
+
+  @override
+  String get wbImportedImages => 'ローカルフォルダー';
+
+  @override
+  String get wbAddGalleryFolder => '画像フォルダーを追加';
+
+  @override
+  String get wbRemoveGalleryFolder => 'ギャラリーからフォルダーを外す';
+
+  @override
+  String get wbGalleryCollections => 'コレクション';
+
+  @override
+  String get wbGalleryNewCollection => 'コレクションを作成';
+
+  @override
+  String get wbGalleryFolders => 'フォルダー';
+
+  @override
+  String get wbGalleryRefresh => 'フォルダーを更新';
+
+  @override
+  String get wbGalleryIndexing => '画像を確認中';
+
+  @override
+  String get wbGalleryIndexed => 'インデックスを同期済み';
+
+  @override
+  String get wbGalleryFolderError => '一部のファイルを読み込めません';
+
+  @override
+  String get wbGalleryCrop => 'サムネイルを枠いっぱいに表示';
+
+  @override
+  String get wbGalleryFit => 'サムネイル全体を表示';
+
+  @override
+  String get wbGalleryRows => '一列表示';
+
+  @override
+  String get wbGallerySort => '日付順';
+
+  @override
+  String get wbGalleryNewest => '新しい順';
+
+  @override
+  String get wbGalleryOldest => '古い順';
+
+  @override
+  String get wbGalleryGroup => '画像のグループ化';
+
+  @override
+  String get wbGalleryByDay => '日別';
+
+  @override
+  String get wbGalleryByMonth => '月別';
+
+  @override
+  String get wbGalleryUngrouped => 'グループ化しない';
+
+  @override
+  String get wbGalleryMultiSelect => '画像を複数選択';
+
+  @override
+  String get wbGalleryDateRange => '期間';
+
+  @override
+  String get wbGalleryFileSize => 'ファイルサイズ';
+
+  @override
+  String get wbGalleryModified => '更新日時';
+
+  @override
+  String get wbGalleryNoMetadata => '読み取れる生成メタデータがありません';
+
+  @override
+  String get wbAgentContextLimit => '会話または指示がモデルのコンテキスト上限を超えています。';
+
+  @override
+  String get wbUnknownModel => '不明なモデル';
+
+  @override
+  String get wbManualSource => '手動生成';
+
+  @override
+  String get wbWorkSource => '生成元';
+
+  @override
+  String get wbAllWorks => 'すべての画像';
+
+  @override
+  String get wbThumbnailSize => 'サムネイルの大きさ';
+
+  @override
+  String get wbSelectWork => '画像を選ぶと詳細が表示されます';
+
+  @override
+  String get wbRestoreSnapshotUnavailable =>
+      '保存されたワークフローのバージョンまたは必須パラメータがありません。';
+
+  @override
+  String get wbMissingWorkModels => 'この ComfyUI にないモデル';
+
+  @override
+  String get wbArchivedDate => 'タスクファイルの日付';
+
+  @override
+  String get wbOpenInWorkspace => '生成画面で表示';
+
+  @override
+  String wbMissingWorkFiles(String count) {
+    return 'ファイル欠落 $count 件';
+  }
+
+  @override
+  String get wbGalleryFavorite => 'お気に入りに追加';
+
+  @override
+  String get wbGalleryUnfavorite => 'お気に入りから外す';
+
+  @override
+  String get wbGalleryFavorites => 'お気に入り';
+
+  @override
+  String get wbGalleryDate => '日付';
+
+  @override
+  String get wbGalleryLora => 'LoRA';
+
+  @override
+  String get wbGalleryAll => 'すべて';
+
+  @override
+  String get wbGalleryAddToCanvas => 'キャンバスに追加';
+
+  @override
+  String get wbGalleryDetails => '結果の詳細';
+
+  @override
+  String get wbNoImages => '画像はまだありません';
+
+  @override
+  String get wbRestore => '生成設定を復元';
+
+  @override
+  String get wbNotAvailable => 'このインスタンスでは使用不可';
+
+  @override
+  String get wbRandomSeed => 'ランダムシード';
+
+  @override
+  String get wbFixedSeed => '固定シード';
+
+  @override
+  String get wbInvalidNumber => '有効な数値を入力してください';
+
+  @override
+  String get wbPickModel => '選択してください';
+
+  @override
+  String get wbSubmitting => '送信中';
+
+  @override
+  String get wbQueued => '待機中';
+
+  @override
+  String get wbRunning => '生成中';
+
+  @override
+  String get wbCompleted => '完了';
+
+  @override
+  String get wbFailed => '生成に失敗しました';
+
+  @override
+  String get wbCancelled => 'キャンセル済み';
+
+  @override
+  String get wbUnknown => '送信結果不明';
+
+  @override
+  String get wbLost => 'タスクを復元できません';
+
+  @override
+  String get wbUnavailable => 'タスク状態を取得できません';
+
+  @override
+  String get wbStopped => '追跡を停止しました';
+
+  @override
+  String get wbStopTracking => '追跡を停止';
+
+  @override
+  String get wbResume => '追跡を再開';
+
+  @override
+  String get wbCancelTask => 'タスクをキャンセル';
+
+  @override
+  String get wbSearchLora => 'LoRA を検索';
+
+  @override
+  String get wbNoMatches => '一致する項目はありません';
+
+  @override
+  String get wbConnectionFailed => '接続に失敗しました';
+
+  @override
+  String get wbSettingsError => 'ワークスペースのデータを読み書きできません';
+
+  @override
+  String get wbResultRestored => '下書きに設定を復元しました';
+
+  @override
+  String get wbInvalidPrompt => 'ポジティブプロンプトを入力してください';
+
+  @override
+  String get wbImageUnavailable => '画像を表示できません';
+
+  @override
   String get set_importInstallation => '旧バージョンのフォルダーから移行';
 
   @override
@@ -19758,4 +20462,268 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get gen_turboSwitchedOffForPrecise =>
       '精密参照は通常モードが必要なため、V5 Full に切り替えました';
+
+  @override
+  String get wbLoraEmpty => 'LoRA が未設定です';
+
+  @override
+  String wbLoraConnected(String node) {
+    return 'ノード #$node から接続';
+  }
+
+  @override
+  String get wbLoraFollowsModel => 'モデルに連動';
+
+  @override
+  String get wbLoraClipUnused => 'この分岐では無効';
+
+  @override
+  String get wbLoraInactive => '無効';
+
+  @override
+  String get wbBlockInsertTarget => 'ブロックの挿入先';
+
+  @override
+  String get wbLoraEnable => 'LoRA を有効化';
+
+  @override
+  String get wbLoraDisable => 'LoRA を無効化';
+
+  @override
+  String get wbLoraBranchInactive => '現在の分岐では未使用';
+
+  @override
+  String get wbLoraMoveToNode => 'ノードへ移動';
+
+  @override
+  String get wbCopyOriginalImage => '元画像をコピー（ワークフロー付き）';
+
+  @override
+  String get wbCopyPixelImage => 'ピクセル画像のみコピー（メタデータなし）';
+
+  @override
+  String get wbCopiedOriginalImage => 'ワークフロー付きの元画像をコピーしました';
+
+  @override
+  String get wbCopiedPixelImage => 'メタデータなしの画像をコピーしました';
+
+  @override
+  String get wbCopyImageFailed => '画像のコピーに失敗しました';
+
+  @override
+  String get wbRevealInFolder => 'エクスプローラーで表示';
+
+  @override
+  String get wbAvoidDuplicateSave => 'Only keep ComfyUI saved images';
+
+  @override
+  String get wbAvoidDuplicateSaveNote =>
+      'When a workflow saves output via SaveImage locally, reference ComfyUI\'s file directly instead of keeping a duplicate copy. Preview-only workflows still save locally.';
+
+  @override
+  String get wbComfyOutputDirectory => 'ComfyUI output folder';
+
+  @override
+  String get wbComfyOutputDirectoryHint =>
+      'Select ComfyUI output folder (optional if added to gallery folders)';
+
+  @override
+  String get wbTriggerWordToggleHint =>
+      'Click to enable or disable trigger word';
+
+  @override
+  String get wbObfuscationTitle => 'Image Deobfuscator';
+
+  @override
+  String get wbObfuscationNav => 'Deobfuscate';
+
+  @override
+  String get wbObfuscationModeAuto => 'Auto';
+
+  @override
+  String get wbObfuscationModeDeobfuscate => 'Deobfuscate';
+
+  @override
+  String get wbObfuscationModeObfuscate => 'Obfuscate';
+
+  @override
+  String get wbObfuscationDropHint =>
+      'Drop images here to auto deobfuscate / obfuscate locally (never uploaded)';
+
+  @override
+  String get wbObfuscationPickFiles => 'Choose Images';
+
+  @override
+  String get wbObfuscationPaste => 'Paste Image';
+
+  @override
+  String get wbObfuscationOriginal => 'Original';
+
+  @override
+  String get wbObfuscationResult => 'Output';
+
+  @override
+  String get wbObfuscationActionDeobfuscated => 'Deobfuscated';
+
+  @override
+  String get wbObfuscationActionObfuscated => 'Obfuscated';
+
+  @override
+  String get wbObfuscationCopyResult => 'Copy Result';
+
+  @override
+  String get wbObfuscationSaveResult => 'Save PNG';
+
+  @override
+  String get wbObfuscationSaveAll => 'Save All';
+
+  @override
+  String get wbObfuscationCopied => 'Copied result image';
+
+  @override
+  String wbObfuscationSaved(int count) {
+    return 'Saved $count image(s)';
+  }
+
+  @override
+  String get wbObfuscationProcessing => 'Processing locally...';
+
+  @override
+  String get wbObfuscationEmptyClipboard =>
+      'Clipboard does not contain an image';
+
+  @override
+  String get wbLoraTriggerWords => 'LoRA トリガーワード';
+
+  @override
+  String get wbTriggerWordsEmpty => '有効な LoRA にトリガーワードはありません';
+
+  @override
+  String get wbWidthShort => '幅';
+
+  @override
+  String get wbHeightShort => '高';
+
+  @override
+  String get wbLoraCombos => 'LoRA セット';
+
+  @override
+  String get wbSaveLoraCombo => 'LoRA セットを保存';
+
+  @override
+  String get wbLoraComboSaved => 'LoRA セットを保存しました';
+
+  @override
+  String get wbApplyLoraCombo => 'ワークフローに追加';
+
+  @override
+  String get wbLoraComboApplied => 'LoRA セットを追加しました';
+
+  @override
+  String get wbLoraComboName => 'セット名';
+
+  @override
+  String get wbNoLoraCombos => '保存された LoRA セットがありません';
+
+  @override
+  String get wbLoraComboTargetNode => '対象 LoRA ノード';
+
+  @override
+  String get wbRenameWorkflow => 'ワークフロー名を変更';
+
+  @override
+  String get wbDeleteWorkflow => 'ワークフローを削除';
+
+  @override
+  String wbDeleteWorkflowConfirm(String name) {
+    return 'ワークフロー「$name」を削除しますか？';
+  }
+
+  @override
+  String get wbCopyImageWithMetadata => '画像をコピー（メタデータ付き）';
+
+  @override
+  String get wbSendToObfuscation => '難読化へ送る';
+
+  @override
+  String get wbPromptCopied => 'Prompt をコピーしました';
+
+  @override
+  String get wbRefreshLoras => '更新';
+
+  @override
+  String get wbLoraSortDefault => 'デフォルト順';
+
+  @override
+  String get wbLoraSortLatest => '新着順';
+
+  @override
+  String get wbAgentAddInstruction => '指示を追加';
+
+  @override
+  String get wbAgentInstructionTitle => 'タイトル';
+
+  @override
+  String get wbAgentInstructionContent => '指示内容';
+
+  @override
+  String get wbAgentAvailableModels => '利用可能なモデル';
+
+  @override
+  String get wbAgentFetchModels => 'モデル一覧を取得';
+
+  @override
+  String wbAgentModelsFetched(int count) {
+    return '$count 件のモデルを読み込みました';
+  }
+
+  @override
+  String get wbNavGroupCreate => '作成';
+
+  @override
+  String get wbNavGroupGallery => 'ギャラリー';
+
+  @override
+  String get wbNavGroupAssets => '素材';
+
+  @override
+  String get wbNavGroupTools => 'ツール';
+
+  @override
+  String get wbAgentSupportsVision => '画像入力に対応（ビジョン）';
+
+  @override
+  String get wbAgentSupportsVisionSub => 'ドロップ・貼り付け・選択した参照画像をモデルへ送信できます';
+
+  @override
+  String get wbAgentVisionBadge => '画像対応';
+
+  @override
+  String get wbAgentVisionRequired => '画像を送信するにはモデル設定で「画像入力に対応」を有効にしてください';
+
+  @override
+  String get wbAgentDeepThinking => '深い思考';
+
+  @override
+  String get wbAgentDeepThinkingSub => '推論モデルが思考プロセスを展開表示できるようにします';
+
+  @override
+  String get wbAgentThinkingOn => '思考: オン';
+
+  @override
+  String get wbAgentThinkingOff => '思考: オフ';
+
+  @override
+  String get wbAgentOnlineLookup => 'オンラインキャラクター・ギャラリー検索';
+
+  @override
+  String get wbAgentOnlineLookupSub =>
+      'Danbooru/Safebooru などのオンラインギャラリーやタグ辞書を検索します';
+
+  @override
+  String get wbAgentDropImages => '参照画像をここにドロップ';
+
+  @override
+  String get wbAgentManagedInPanelHint =>
+      '複数指示が設定されています。Agentパネルの「指示」タブから個別に追加・切替・削除してください。';
 }

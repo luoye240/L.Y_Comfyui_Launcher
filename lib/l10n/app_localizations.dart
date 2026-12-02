@@ -103,6 +103,1386 @@ abstract class AppLocalizations {
     Locale('zh', 'TW'),
   ];
 
+  /// No description provided for @wbWorkflowImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import workflow'**
+  String get wbWorkflowImport;
+
+  /// No description provided for @wbWorkflowLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting workflow…'**
+  String get wbWorkflowLoading;
+
+  /// No description provided for @wbWorkflowExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export API JSON'**
+  String get wbWorkflowExport;
+
+  /// No description provided for @wbWorkflowDropHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop a ComfyUI JSON file or an image with an embedded workflow here.'**
+  String get wbWorkflowDropHint;
+
+  /// No description provided for @wbWorkflowFileUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a ComfyUI JSON, PNG, WebP, or JPEG file.'**
+  String get wbWorkflowFileUnsupported;
+
+  /// No description provided for @wbWorkflowFileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The workflow file is too large to import.'**
+  String get wbWorkflowFileTooLarge;
+
+  /// No description provided for @wbWorkflowImageMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This image has no embedded ComfyUI workflow. Try the original ComfyUI file.'**
+  String get wbWorkflowImageMissing;
+
+  /// No description provided for @wbAgentModelSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Model settings saved.'**
+  String get wbAgentModelSaved;
+
+  /// No description provided for @wbWorkflowImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow import failed'**
+  String get wbWorkflowImportFailed;
+
+  /// No description provided for @wbWorkflowName.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow name'**
+  String get wbWorkflowName;
+
+  /// No description provided for @wbWorkflowNewVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a new version of'**
+  String get wbWorkflowNewVersion;
+
+  /// No description provided for @wbWorkflowSelectBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an output. Only its upstream branch will run.'**
+  String get wbWorkflowSelectBranch;
+
+  /// No description provided for @wbWorkflowOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Image output'**
+  String get wbWorkflowOutput;
+
+  /// No description provided for @wbWorkflowDependencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Required node types'**
+  String get wbWorkflowDependencies;
+
+  /// No description provided for @wbWorkflowNoOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'No supported image output in this workflow.'**
+  String get wbWorkflowNoOutput;
+
+  /// No description provided for @wbWorkflowKeepDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep original value'**
+  String get wbWorkflowKeepDefault;
+
+  /// No description provided for @wbWorkflowSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Agent to match each field'**
+  String get wbWorkflowSuggest;
+
+  /// No description provided for @wbWorkflowSuggestionsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the suggested mappings.'**
+  String get wbWorkflowSuggestionsReady;
+
+  /// No description provided for @wbWorkflowSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to basic generation'**
+  String get wbWorkflowSave;
+
+  /// No description provided for @wbWorkflowPreserveLora.
+  ///
+  /// In en, this message translates to:
+  /// **'This workflow preserves its original LoRA chain.'**
+  String get wbWorkflowPreserveLora;
+
+  /// No description provided for @wbAgentTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Model request timed out. You can send it again.'**
+  String get wbAgentTimeout;
+
+  /// No description provided for @wbAgentRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Model API rate limit (HTTP 429). Wait before trying again.'**
+  String get wbAgentRateLimited;
+
+  /// No description provided for @wbAgentPaymentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Model API payment required (HTTP 402). Check the provider balance or billing.'**
+  String get wbAgentPaymentRequired;
+
+  /// No description provided for @wbAgentModelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Model unavailable for this account. Check the model ID and access.'**
+  String get wbAgentModelUnavailable;
+
+  /// No description provided for @wbAgentRequestRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The model provider rejected the request. Check that the model supports tool calling.'**
+  String get wbAgentRequestRejected;
+
+  /// No description provided for @wbAgentWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the model…'**
+  String get wbAgentWorking;
+
+  /// No description provided for @wbAgentStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop request'**
+  String get wbAgentStop;
+
+  /// No description provided for @wbAgentStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Model request stopped.'**
+  String get wbAgentStopped;
+
+  /// No description provided for @wbAgentCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check connection'**
+  String get wbAgentCheck;
+
+  /// No description provided for @wbAgentCheckPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication succeeded and the model is listed.'**
+  String get wbAgentCheckPassed;
+
+  /// No description provided for @wbAgentCheckNotListed.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication succeeded. The model was not listed for this API key.'**
+  String get wbAgentCheckNotListed;
+
+  /// No description provided for @wbAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get wbAgent;
+
+  /// No description provided for @wbAgentModelSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Model & API'**
+  String get wbAgentModelSettings;
+
+  /// No description provided for @wbAgentNewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get wbAgentNewChat;
+
+  /// No description provided for @wbAgentOpenPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Agent panel'**
+  String get wbAgentOpenPanel;
+
+  /// No description provided for @wbAgentHidePanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Agent panel'**
+  String get wbAgentHidePanel;
+
+  /// No description provided for @wbAgentCloseChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Close conversation'**
+  String get wbAgentCloseChat;
+
+  /// No description provided for @wbAgentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe an image. The Agent will prepare a prompt for you to review.'**
+  String get wbAgentHint;
+
+  /// No description provided for @wbAgentInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the image'**
+  String get wbAgentInput;
+
+  /// No description provided for @wbAgentSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get wbAgentSend;
+
+  /// No description provided for @wbAgentReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review before generating'**
+  String get wbAgentReview;
+
+  /// No description provided for @wbAgentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and generate'**
+  String get wbAgentConfirm;
+
+  /// No description provided for @wbAgentReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject draft'**
+  String get wbAgentReject;
+
+  /// No description provided for @wbAgentStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings changed. Update the card and review it again.'**
+  String get wbAgentStale;
+
+  /// No description provided for @wbAgentRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Update card'**
+  String get wbAgentRefresh;
+
+  /// No description provided for @wbAgentMissingLoras.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing LoRAs on this instance'**
+  String get wbAgentMissingLoras;
+
+  /// No description provided for @wbAgentSettingsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the ComfyUI connection and generation settings.'**
+  String get wbAgentSettingsRequired;
+
+  /// No description provided for @wbAgentKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your key under Model & API.'**
+  String get wbAgentKeyRequired;
+
+  /// No description provided for @wbAgentUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Model API rejected the key (401). Check Model & API.'**
+  String get wbAgentUnauthorized;
+
+  /// No description provided for @wbAgentModelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the model or prepare the response.'**
+  String get wbAgentModelFailed;
+
+  /// No description provided for @wbAgentApiUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get wbAgentApiUrl;
+
+  /// No description provided for @wbAgentModelId.
+  ///
+  /// In en, this message translates to:
+  /// **'Model ID'**
+  String get wbAgentModelId;
+
+  /// No description provided for @wbAgentModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a tool-capable chat model. Your description is sent to the selected model provider.'**
+  String get wbAgentModelHint;
+
+  /// No description provided for @wbAgentKeyStored.
+  ///
+  /// In en, this message translates to:
+  /// **'A key is saved for this endpoint.'**
+  String get wbAgentKeyStored;
+
+  /// No description provided for @wbAgentOpenImage.
+  ///
+  /// In en, this message translates to:
+  /// **'View in canvas'**
+  String get wbAgentOpenImage;
+
+  /// No description provided for @wbAgentApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API Key'**
+  String get wbAgentApiKey;
+
+  /// No description provided for @wbTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ComfyUI Workbench'**
+  String get wbTitle;
+
+  /// No description provided for @wbServer.
+  ///
+  /// In en, this message translates to:
+  /// **'ComfyUI address'**
+  String get wbServer;
+
+  /// No description provided for @wbConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get wbConnect;
+
+  /// No description provided for @wbConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get wbConnecting;
+
+  /// No description provided for @wbConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get wbConnected;
+
+  /// No description provided for @wbDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get wbDisconnected;
+
+  /// No description provided for @wbParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get wbParameters;
+
+  /// No description provided for @wbPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get wbPresets;
+
+  /// No description provided for @wbUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved draft'**
+  String get wbUnsaved;
+
+  /// No description provided for @wbSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as new preset'**
+  String get wbSaveAs;
+
+  /// No description provided for @wbPresetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset name'**
+  String get wbPresetName;
+
+  /// No description provided for @wbTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow'**
+  String get wbTemplate;
+
+  /// No description provided for @wbDiffusionModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Diffusion Models'**
+  String get wbDiffusionModels;
+
+  /// No description provided for @wbWorkflowImageReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review image in ComfyUI'**
+  String get wbWorkflowImageReview;
+
+  /// No description provided for @wbWorkflowReviewWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This branch pauses for image review. Map its review switch and turn it off in Basic Generation to run here.'**
+  String get wbWorkflowReviewWarning;
+
+  /// No description provided for @wbWorkflowRequestRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The model service rejected the mapping request (HTTP 400 or 422). Check the model and endpoint under Model & API.'**
+  String get wbWorkflowRequestRejected;
+
+  /// No description provided for @wbWorkflowInvalidResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The model replied without a readable mapping. Retry the mapping or select fields manually.'**
+  String get wbWorkflowInvalidResponse;
+
+  /// No description provided for @wbWorkflowNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The Agent found no verified mappings. Review the nodes below.'**
+  String get wbWorkflowNoMatch;
+
+  /// No description provided for @wbCheckpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkpoint'**
+  String get wbCheckpoint;
+
+  /// No description provided for @wbDiffusionModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Diffusion model'**
+  String get wbDiffusionModel;
+
+  /// No description provided for @wbTextEncoder.
+  ///
+  /// In en, this message translates to:
+  /// **'Text encoder'**
+  String get wbTextEncoder;
+
+  /// No description provided for @wbVae.
+  ///
+  /// In en, this message translates to:
+  /// **'VAE'**
+  String get wbVae;
+
+  /// No description provided for @wbPromptUnmapped.
+  ///
+  /// In en, this message translates to:
+  /// **'This prompt has no input mapped in the selected template.'**
+  String get wbPromptUnmapped;
+
+  /// No description provided for @wbRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Character prompts'**
+  String get wbRoles;
+
+  /// No description provided for @wbRoleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Character'**
+  String get wbRoleName;
+
+  /// No description provided for @wbAddRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Add character'**
+  String get wbAddRole;
+
+  /// No description provided for @wbRoleSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Character text input'**
+  String get wbRoleSlot;
+
+  /// No description provided for @wbAddRoleSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Map a character text input'**
+  String get wbAddRoleSlot;
+
+  /// No description provided for @wbAppendRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Append in order to positive prompt'**
+  String get wbAppendRoles;
+
+  /// No description provided for @wbAppendRolesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Appends text only. Character positions are not set.'**
+  String get wbAppendRolesNote;
+
+  /// No description provided for @wbRoleInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'This character will not be sent.'**
+  String get wbRoleInactive;
+
+  /// No description provided for @wbRolePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Character prompt'**
+  String get wbRolePrompt;
+
+  /// No description provided for @wbEffectivePositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Positive prompt sent to ComfyUI'**
+  String get wbEffectivePositive;
+
+  /// No description provided for @wbReferenceImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference images'**
+  String get wbReferenceImages;
+
+  /// No description provided for @wbReferenceUploadNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Local files are uploaded to the connected ComfyUI instance when you generate.'**
+  String get wbReferenceUploadNote;
+
+  /// No description provided for @wbReferenceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an available image'**
+  String get wbReferenceMissing;
+
+  /// No description provided for @wbReferenceBranchDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime branch · uses the workflow image if left empty'**
+  String get wbReferenceBranchDefault;
+
+  /// No description provided for @wbChooseReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose reference image'**
+  String get wbChooseReference;
+
+  /// No description provided for @wbReplaceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace reference image'**
+  String get wbReplaceReference;
+
+  /// No description provided for @wbWorkflowSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size determined by workflow'**
+  String get wbWorkflowSize;
+
+  /// No description provided for @wbDimensionInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check range and 16×'**
+  String get wbDimensionInvalid;
+
+  /// No description provided for @wbUseNearestSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Use nearest valid size'**
+  String get wbUseNearestSize;
+
+  /// No description provided for @wbSwapSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap width and height'**
+  String get wbSwapSize;
+
+  /// No description provided for @wbModelComponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Model components'**
+  String get wbModelComponents;
+
+  /// No description provided for @wbDeletePreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete current preset'**
+  String get wbDeletePreset;
+
+  /// No description provided for @wbReferenceFromWorkflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Use workflow image'**
+  String get wbReferenceFromWorkflow;
+
+  /// No description provided for @wbPromptBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt blocks'**
+  String get wbPromptBlocks;
+
+  /// No description provided for @wbBlockQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get wbBlockQuality;
+
+  /// No description provided for @wbBlockPhotography.
+  ///
+  /// In en, this message translates to:
+  /// **'Photography'**
+  String get wbBlockPhotography;
+
+  /// No description provided for @wbBlockLighting.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighting'**
+  String get wbBlockLighting;
+
+  /// No description provided for @wbBlockTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert into'**
+  String get wbBlockTarget;
+
+  /// No description provided for @wbBlockSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search blocks'**
+  String get wbBlockSearch;
+
+  /// No description provided for @wbBlockEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching blocks'**
+  String get wbBlockEmpty;
+
+  /// No description provided for @wbBlockEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit block'**
+  String get wbBlockEdit;
+
+  /// No description provided for @wbBlockNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New block'**
+  String get wbBlockNew;
+
+  /// No description provided for @wbBlockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block name'**
+  String get wbBlockName;
+
+  /// No description provided for @wbBlockText.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt text'**
+  String get wbBlockText;
+
+  /// No description provided for @wbBlockUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo block insertion'**
+  String get wbBlockUndo;
+
+  /// No description provided for @wbAgentConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation'**
+  String get wbAgentConversation;
+
+  /// No description provided for @wbAgentArtifacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifacts'**
+  String get wbAgentArtifacts;
+
+  /// No description provided for @wbAgentInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions'**
+  String get wbAgentInstructions;
+
+  /// No description provided for @wbAgentGlobalInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Global instructions'**
+  String get wbAgentGlobalInstructions;
+
+  /// No description provided for @wbAgentSessionInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation instructions'**
+  String get wbAgentSessionInstructions;
+
+  /// No description provided for @wbAgentGlobalScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Used in every chat from the next message.'**
+  String get wbAgentGlobalScope;
+
+  /// No description provided for @wbAgentSessionScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Used in this chat from the next message.'**
+  String get wbAgentSessionScope;
+
+  /// No description provided for @wbAgentNoArtifacts.
+  ///
+  /// In en, this message translates to:
+  /// **'No drafts or generated results in this chat yet.'**
+  String get wbAgentNoArtifacts;
+
+  /// No description provided for @wbClearInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear instructions'**
+  String get wbClearInstructions;
+
+  /// No description provided for @wbAgentLocateGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate in gallery'**
+  String get wbAgentLocateGallery;
+
+  /// No description provided for @wbAgentLocatedResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Located result'**
+  String get wbAgentLocatedResult;
+
+  /// No description provided for @wbPositive.
+  ///
+  /// In en, this message translates to:
+  /// **'Positive prompt'**
+  String get wbPositive;
+
+  /// No description provided for @wbNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative prompt'**
+  String get wbNegative;
+
+  /// No description provided for @wbWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get wbWidth;
+
+  /// No description provided for @wbHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get wbHeight;
+
+  /// No description provided for @wbSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get wbSteps;
+
+  /// No description provided for @wbCfg.
+  ///
+  /// In en, this message translates to:
+  /// **'CFG'**
+  String get wbCfg;
+
+  /// No description provided for @wbScheduler.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduler'**
+  String get wbScheduler;
+
+  /// No description provided for @wbLora.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA'**
+  String get wbLora;
+
+  /// No description provided for @wbAddLora.
+  ///
+  /// In en, this message translates to:
+  /// **'Add LoRA'**
+  String get wbAddLora;
+
+  /// No description provided for @wbLoraAllFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'All LoRAs'**
+  String get wbLoraAllFolders;
+
+  /// No description provided for @wbLoraTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow node'**
+  String get wbLoraTarget;
+
+  /// No description provided for @wbLoraAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get wbLoraAdded;
+
+  /// No description provided for @wbLoraUnmarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unspecified'**
+  String get wbLoraUnmarked;
+
+  /// No description provided for @wbLivePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Live sampling preview'**
+  String get wbLivePreview;
+
+  /// No description provided for @wbModelWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Model weight'**
+  String get wbModelWeight;
+
+  /// No description provided for @wbClipWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'CLIP weight'**
+  String get wbClipWeight;
+
+  /// No description provided for @wbMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get wbMoveUp;
+
+  /// No description provided for @wbMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get wbMoveDown;
+
+  /// No description provided for @wbGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get wbGenerate;
+
+  /// No description provided for @wbCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas'**
+  String get wbCanvas;
+
+  /// No description provided for @wbGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Local gallery'**
+  String get wbGallery;
+
+  /// No description provided for @wbWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Workbench'**
+  String get wbWorkspace;
+
+  /// No description provided for @wbCanvasFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit canvas'**
+  String get wbCanvasFit;
+
+  /// No description provided for @wbCanvasAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add recent result'**
+  String get wbCanvasAdd;
+
+  /// No description provided for @wbCanvasRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from canvas'**
+  String get wbCanvasRemove;
+
+  /// No description provided for @wbCanvasCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare images'**
+  String get wbCanvasCompare;
+
+  /// No description provided for @wbCanvasEndComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit comparison'**
+  String get wbCanvasEndComparison;
+
+  /// No description provided for @wbCanvasChooseComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a second image'**
+  String get wbCanvasChooseComparison;
+
+  /// No description provided for @wbCanvasZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get wbCanvasZoomIn;
+
+  /// No description provided for @wbCanvasZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get wbCanvasZoomOut;
+
+  /// No description provided for @wbGallerySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search prompts, models, LoRA'**
+  String get wbGallerySearch;
+
+  /// No description provided for @wbChatHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat history'**
+  String get wbChatHistory;
+
+  /// No description provided for @wbChatSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search conversations'**
+  String get wbChatSearch;
+
+  /// No description provided for @wbImportedImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Local folders'**
+  String get wbImportedImages;
+
+  /// No description provided for @wbAddGalleryFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add image folder'**
+  String get wbAddGalleryFolder;
+
+  /// No description provided for @wbRemoveGalleryFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove folder from gallery'**
+  String get wbRemoveGalleryFolder;
+
+  /// No description provided for @wbGalleryCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get wbGalleryCollections;
+
+  /// No description provided for @wbGalleryNewCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'New collection'**
+  String get wbGalleryNewCollection;
+
+  /// No description provided for @wbGalleryFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get wbGalleryFolders;
+
+  /// No description provided for @wbGalleryRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh folders'**
+  String get wbGalleryRefresh;
+
+  /// No description provided for @wbGalleryIndexing.
+  ///
+  /// In en, this message translates to:
+  /// **'Indexing images'**
+  String get wbGalleryIndexing;
+
+  /// No description provided for @wbGalleryIndexed.
+  ///
+  /// In en, this message translates to:
+  /// **'Index synchronized'**
+  String get wbGalleryIndexed;
+
+  /// No description provided for @wbGalleryFolderError.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files are inaccessible'**
+  String get wbGalleryFolderError;
+
+  /// No description provided for @wbGalleryCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill thumbnails'**
+  String get wbGalleryCrop;
+
+  /// No description provided for @wbGalleryFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit thumbnails'**
+  String get wbGalleryFit;
+
+  /// No description provided for @wbGalleryRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Single column'**
+  String get wbGalleryRows;
+
+  /// No description provided for @wbGallerySort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by date'**
+  String get wbGallerySort;
+
+  /// No description provided for @wbGalleryNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get wbGalleryNewest;
+
+  /// No description provided for @wbGalleryOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get wbGalleryOldest;
+
+  /// No description provided for @wbGalleryGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group images'**
+  String get wbGalleryGroup;
+
+  /// No description provided for @wbGalleryByDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Group by day'**
+  String get wbGalleryByDay;
+
+  /// No description provided for @wbGalleryByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Group by month'**
+  String get wbGalleryByMonth;
+
+  /// No description provided for @wbGalleryUngrouped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ungrouped'**
+  String get wbGalleryUngrouped;
+
+  /// No description provided for @wbGalleryMultiSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select multiple images'**
+  String get wbGalleryMultiSelect;
+
+  /// No description provided for @wbGalleryDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range'**
+  String get wbGalleryDateRange;
+
+  /// No description provided for @wbGalleryFileSize.
+  ///
+  /// In en, this message translates to:
+  /// **'File size'**
+  String get wbGalleryFileSize;
+
+  /// No description provided for @wbGalleryModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Modified'**
+  String get wbGalleryModified;
+
+  /// No description provided for @wbGalleryNoMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable generation metadata'**
+  String get wbGalleryNoMetadata;
+
+  /// No description provided for @wbAgentContextLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation exceeds the model’s context window.'**
+  String get wbAgentContextLimit;
+
+  /// No description provided for @wbUnknownModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown model'**
+  String get wbUnknownModel;
+
+  /// No description provided for @wbManualSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual generation'**
+  String get wbManualSource;
+
+  /// No description provided for @wbWorkSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get wbWorkSource;
+
+  /// No description provided for @wbAllWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'All images'**
+  String get wbAllWorks;
+
+  /// No description provided for @wbThumbnailSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbnail size'**
+  String get wbThumbnailSize;
+
+  /// No description provided for @wbSelectWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an image to view details'**
+  String get wbSelectWork;
+
+  /// No description provided for @wbRestoreSnapshotUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The archived workflow version or required parameters are missing.'**
+  String get wbRestoreSnapshotUnavailable;
+
+  /// No description provided for @wbMissingWorkModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Models unavailable on this ComfyUI server'**
+  String get wbMissingWorkModels;
+
+  /// No description provided for @wbArchivedDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date from the task file'**
+  String get wbArchivedDate;
+
+  /// No description provided for @wbOpenInWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'View in generation'**
+  String get wbOpenInWorkspace;
+
+  /// No description provided for @wbMissingWorkFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} missing files'**
+  String wbMissingWorkFiles(String count);
+
+  /// No description provided for @wbGalleryFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get wbGalleryFavorite;
+
+  /// No description provided for @wbGalleryUnfavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get wbGalleryUnfavorite;
+
+  /// No description provided for @wbGalleryFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get wbGalleryFavorites;
+
+  /// No description provided for @wbGalleryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get wbGalleryDate;
+
+  /// No description provided for @wbGalleryLora.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA'**
+  String get wbGalleryLora;
+
+  /// No description provided for @wbGalleryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get wbGalleryAll;
+
+  /// No description provided for @wbGalleryAddToCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to canvas'**
+  String get wbGalleryAddToCanvas;
+
+  /// No description provided for @wbGalleryDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Result details'**
+  String get wbGalleryDetails;
+
+  /// No description provided for @wbNoImages.
+  ///
+  /// In en, this message translates to:
+  /// **'No images yet'**
+  String get wbNoImages;
+
+  /// No description provided for @wbRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore settings'**
+  String get wbRestore;
+
+  /// No description provided for @wbNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable on this instance'**
+  String get wbNotAvailable;
+
+  /// No description provided for @wbRandomSeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Random seed'**
+  String get wbRandomSeed;
+
+  /// No description provided for @wbFixedSeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed seed'**
+  String get wbFixedSeed;
+
+  /// No description provided for @wbInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number'**
+  String get wbInvalidNumber;
+
+  /// No description provided for @wbPickModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a value'**
+  String get wbPickModel;
+
+  /// No description provided for @wbSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting'**
+  String get wbSubmitting;
+
+  /// No description provided for @wbQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get wbQueued;
+
+  /// No description provided for @wbRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating'**
+  String get wbRunning;
+
+  /// No description provided for @wbCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get wbCompleted;
+
+  /// No description provided for @wbFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation failed'**
+  String get wbFailed;
+
+  /// No description provided for @wbCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get wbCancelled;
+
+  /// No description provided for @wbUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission outcome unknown'**
+  String get wbUnknown;
+
+  /// No description provided for @wbLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Task could not be recovered'**
+  String get wbLost;
+
+  /// No description provided for @wbUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Task status unavailable'**
+  String get wbUnavailable;
+
+  /// No description provided for @wbStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking stopped'**
+  String get wbStopped;
+
+  /// No description provided for @wbStopTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop tracking'**
+  String get wbStopTracking;
+
+  /// No description provided for @wbResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume tracking'**
+  String get wbResume;
+
+  /// No description provided for @wbCancelTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel task'**
+  String get wbCancelTask;
+
+  /// No description provided for @wbSearchLora.
+  ///
+  /// In en, this message translates to:
+  /// **'Search LoRA'**
+  String get wbSearchLora;
+
+  /// No description provided for @wbNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get wbNoMatches;
+
+  /// No description provided for @wbConnectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get wbConnectionFailed;
+
+  /// No description provided for @wbSettingsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save or load workspace data'**
+  String get wbSettingsError;
+
+  /// No description provided for @wbResultRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings restored to the draft'**
+  String get wbResultRestored;
+
+  /// No description provided for @wbInvalidPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a positive prompt'**
+  String get wbInvalidPrompt;
+
+  /// No description provided for @wbImageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Image unavailable'**
+  String get wbImageUnavailable;
+
   /// No description provided for @set_importInstallation.
   ///
   /// In en, this message translates to:
@@ -35458,6 +36838,504 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Precise Reference needs High effort — switched back to V5 Full'**
   String get gen_turboSwitchedOffForPrecise;
+
+  /// No description provided for @wbLoraEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No LoRA configured'**
+  String get wbLoraEmpty;
+
+  /// No description provided for @wbLoraConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected from #{node}'**
+  String wbLoraConnected(String node);
+
+  /// No description provided for @wbLoraFollowsModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows model'**
+  String get wbLoraFollowsModel;
+
+  /// No description provided for @wbLoraClipUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'Unused on this branch'**
+  String get wbLoraClipUnused;
+
+  /// No description provided for @wbLoraInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get wbLoraInactive;
+
+  /// No description provided for @wbBlockInsertTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert prompt block into'**
+  String get wbBlockInsertTarget;
+
+  /// No description provided for @wbLoraEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable LoRA'**
+  String get wbLoraEnable;
+
+  /// No description provided for @wbLoraDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable LoRA'**
+  String get wbLoraDisable;
+
+  /// No description provided for @wbLoraBranchInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive on current branch'**
+  String get wbLoraBranchInactive;
+
+  /// No description provided for @wbLoraMoveToNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to node'**
+  String get wbLoraMoveToNode;
+
+  /// No description provided for @wbCopyOriginalImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy original image (with workflow)'**
+  String get wbCopyOriginalImage;
+
+  /// No description provided for @wbCopyPixelImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy pixel image (no metadata)'**
+  String get wbCopyPixelImage;
+
+  /// No description provided for @wbCopiedOriginalImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied original image with workflow'**
+  String get wbCopiedOriginalImage;
+
+  /// No description provided for @wbCopiedPixelImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied pixel image without metadata'**
+  String get wbCopiedPixelImage;
+
+  /// No description provided for @wbCopyImageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to copy image'**
+  String get wbCopyImageFailed;
+
+  /// No description provided for @wbRevealInFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in Explorer'**
+  String get wbRevealInFolder;
+
+  /// No description provided for @wbAvoidDuplicateSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Only keep ComfyUI saved images'**
+  String get wbAvoidDuplicateSave;
+
+  /// No description provided for @wbAvoidDuplicateSaveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'When a workflow saves output via SaveImage locally, reference ComfyUI\'s file directly instead of keeping a duplicate copy. Preview-only workflows still save locally.'**
+  String get wbAvoidDuplicateSaveNote;
+
+  /// No description provided for @wbComfyOutputDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'ComfyUI output folder'**
+  String get wbComfyOutputDirectory;
+
+  /// No description provided for @wbComfyOutputDirectoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select ComfyUI output folder (optional if added to gallery folders)'**
+  String get wbComfyOutputDirectoryHint;
+
+  /// No description provided for @wbTriggerWordToggleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to enable or disable trigger word'**
+  String get wbTriggerWordToggleHint;
+
+  /// No description provided for @wbObfuscationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Image Deobfuscator'**
+  String get wbObfuscationTitle;
+
+  /// No description provided for @wbObfuscationNav.
+  ///
+  /// In en, this message translates to:
+  /// **'Deobfuscate'**
+  String get wbObfuscationNav;
+
+  /// No description provided for @wbObfuscationModeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get wbObfuscationModeAuto;
+
+  /// No description provided for @wbObfuscationModeDeobfuscate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deobfuscate'**
+  String get wbObfuscationModeDeobfuscate;
+
+  /// No description provided for @wbObfuscationModeObfuscate.
+  ///
+  /// In en, this message translates to:
+  /// **'Obfuscate'**
+  String get wbObfuscationModeObfuscate;
+
+  /// No description provided for @wbObfuscationDropHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop images here to auto deobfuscate / obfuscate locally (never uploaded)'**
+  String get wbObfuscationDropHint;
+
+  /// No description provided for @wbObfuscationPickFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Images'**
+  String get wbObfuscationPickFiles;
+
+  /// No description provided for @wbObfuscationPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste Image'**
+  String get wbObfuscationPaste;
+
+  /// No description provided for @wbObfuscationOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get wbObfuscationOriginal;
+
+  /// No description provided for @wbObfuscationResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get wbObfuscationResult;
+
+  /// No description provided for @wbObfuscationActionDeobfuscated.
+  ///
+  /// In en, this message translates to:
+  /// **'Deobfuscated'**
+  String get wbObfuscationActionDeobfuscated;
+
+  /// No description provided for @wbObfuscationActionObfuscated.
+  ///
+  /// In en, this message translates to:
+  /// **'Obfuscated'**
+  String get wbObfuscationActionObfuscated;
+
+  /// No description provided for @wbObfuscationCopyResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Result'**
+  String get wbObfuscationCopyResult;
+
+  /// No description provided for @wbObfuscationSaveResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Save PNG'**
+  String get wbObfuscationSaveResult;
+
+  /// No description provided for @wbObfuscationSaveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Save All'**
+  String get wbObfuscationSaveAll;
+
+  /// No description provided for @wbObfuscationCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied result image'**
+  String get wbObfuscationCopied;
+
+  /// No description provided for @wbObfuscationSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {count} image(s)'**
+  String wbObfuscationSaved(int count);
+
+  /// No description provided for @wbObfuscationProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing locally...'**
+  String get wbObfuscationProcessing;
+
+  /// No description provided for @wbObfuscationEmptyClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard does not contain an image'**
+  String get wbObfuscationEmptyClipboard;
+
+  /// No description provided for @wbLoraTriggerWords.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA trigger words'**
+  String get wbLoraTriggerWords;
+
+  /// No description provided for @wbTriggerWordsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No trigger words from active LoRAs'**
+  String get wbTriggerWordsEmpty;
+
+  /// No description provided for @wbWidthShort.
+  ///
+  /// In en, this message translates to:
+  /// **'W'**
+  String get wbWidthShort;
+
+  /// No description provided for @wbHeightShort.
+  ///
+  /// In en, this message translates to:
+  /// **'H'**
+  String get wbHeightShort;
+
+  /// No description provided for @wbLoraCombos.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA Combos'**
+  String get wbLoraCombos;
+
+  /// No description provided for @wbSaveLoraCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Save LoRA combo'**
+  String get wbSaveLoraCombo;
+
+  /// No description provided for @wbLoraComboSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved LoRA combo'**
+  String get wbLoraComboSaved;
+
+  /// No description provided for @wbApplyLoraCombo.
+  ///
+  /// In en, this message translates to:
+  /// **'Append to workflow'**
+  String get wbApplyLoraCombo;
+
+  /// No description provided for @wbLoraComboApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Appended LoRA combo'**
+  String get wbLoraComboApplied;
+
+  /// No description provided for @wbLoraComboName.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo name'**
+  String get wbLoraComboName;
+
+  /// No description provided for @wbNoLoraCombos.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved LoRA combos'**
+  String get wbNoLoraCombos;
+
+  /// No description provided for @wbLoraComboTargetNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Target LoRA node'**
+  String get wbLoraComboTargetNode;
+
+  /// No description provided for @wbRenameWorkflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename workflow'**
+  String get wbRenameWorkflow;
+
+  /// No description provided for @wbDeleteWorkflow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete workflow'**
+  String get wbDeleteWorkflow;
+
+  /// No description provided for @wbDeleteWorkflowConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete workflow \"{name}\"?'**
+  String wbDeleteWorkflowConfirm(String name);
+
+  /// No description provided for @wbCopyImageWithMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy image (with metadata)'**
+  String get wbCopyImageWithMetadata;
+
+  /// No description provided for @wbSendToObfuscation.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to Obfuscator'**
+  String get wbSendToObfuscation;
+
+  /// No description provided for @wbPromptCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt copied'**
+  String get wbPromptCopied;
+
+  /// No description provided for @wbRefreshLoras.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh LoRAs'**
+  String get wbRefreshLoras;
+
+  /// No description provided for @wbLoraSortDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get wbLoraSortDefault;
+
+  /// No description provided for @wbLoraSortLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest'**
+  String get wbLoraSortLatest;
+
+  /// No description provided for @wbAgentAddInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add instruction'**
+  String get wbAgentAddInstruction;
+
+  /// No description provided for @wbAgentInstructionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get wbAgentInstructionTitle;
+
+  /// No description provided for @wbAgentInstructionContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Instruction content'**
+  String get wbAgentInstructionContent;
+
+  /// No description provided for @wbAgentAvailableModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Available models'**
+  String get wbAgentAvailableModels;
+
+  /// No description provided for @wbAgentFetchModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch models'**
+  String get wbAgentFetchModels;
+
+  /// No description provided for @wbAgentModelsFetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded {count} models'**
+  String wbAgentModelsFetched(int count);
+
+  /// No description provided for @wbNavGroupCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get wbNavGroupCreate;
+
+  /// No description provided for @wbNavGroupGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get wbNavGroupGallery;
+
+  /// No description provided for @wbNavGroupAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get wbNavGroupAssets;
+
+  /// No description provided for @wbNavGroupTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get wbNavGroupTools;
+
+  /// No description provided for @wbAgentSupportsVision.
+  ///
+  /// In en, this message translates to:
+  /// **'Supports image input (Vision)'**
+  String get wbAgentSupportsVision;
+
+  /// No description provided for @wbAgentSupportsVisionSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow sending dropped, pasted, or selected reference images to this model'**
+  String get wbAgentSupportsVisionSub;
+
+  /// No description provided for @wbAgentVisionBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Vision'**
+  String get wbAgentVisionBadge;
+
+  /// No description provided for @wbAgentVisionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable \"Supports image input (Vision)\" in Agent model settings before sending images'**
+  String get wbAgentVisionRequired;
+
+  /// No description provided for @wbAgentDeepThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep thinking'**
+  String get wbAgentDeepThinking;
+
+  /// No description provided for @wbAgentDeepThinkingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow reasoning models to think and show expandable thought steps'**
+  String get wbAgentDeepThinkingSub;
+
+  /// No description provided for @wbAgentThinkingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking: On'**
+  String get wbAgentThinkingOn;
+
+  /// No description provided for @wbAgentThinkingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking: Off'**
+  String get wbAgentThinkingOff;
+
+  /// No description provided for @wbAgentOnlineLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Online character & gallery lookup'**
+  String get wbAgentOnlineLookup;
+
+  /// No description provided for @wbAgentOnlineLookupSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Agent to search Danbooru/Safebooru galleries and local tag/wiki entries'**
+  String get wbAgentOnlineLookupSub;
+
+  /// No description provided for @wbAgentDropImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop images here to attach as visual reference'**
+  String get wbAgentDropImages;
+
+  /// No description provided for @wbAgentManagedInPanelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple instructions configured; add, toggle, edit, or remove individual items in the Agent panel Instructions tab.'**
+  String get wbAgentManagedInPanelHint;
 }
 
 class _AppLocalizationsDelegate

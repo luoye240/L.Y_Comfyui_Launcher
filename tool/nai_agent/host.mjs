@@ -2,6 +2,7 @@
 import { createInterface } from 'node:readline';
 import { createStudioSession } from './lib/session.mjs';
 import { createTranslationSession } from './lib/translation-session.mjs';
+import { createComfyUISession } from './lib/comfyui-session.mjs';
 import { publicModel } from './lib/model.mjs';
 import { NextSuggestion } from './lib/next-suggestion.mjs';
 import { mcpRedactor } from './lib/mcp.mjs';
@@ -104,7 +105,8 @@ async function handle(message) {
     workspaceId = message.workspaceId;
     redact = mcpRedactor(message.config, message.mcp);
     requestLimit = Math.max(1, Math.min(200, message.config.maxRequestsPerRun ?? 32));
-    const create = message.sessionKind === 'translation' ? createTranslationSession : createStudioSession;
+    const create = message.sessionKind === 'translation' ? createTranslationSession
+      : message.sessionKind === 'comfyui' ? createComfyUISession : createStudioSession;
     created = await create({ ...message, executeTool, acquireRequest, deferBinding: true,
       onSession: value => { session = value; },
       onCacheWarmingChange: () => queueMicrotask(() => {
@@ -123,7 +125,7 @@ async function handle(message) {
     session = created.session;
     initializing = false;
     redact = created.redact;
-    if (message.sessionKind !== 'translation') suggestions = new NextSuggestion({ session, send,
+    if (create === createStudioSession) suggestions = new NextSuggestion({ session, send,
       enabled: message.config.nextSuggestion !== false,
       onUsage: () => { if (!closing) send({ type: 'usage', ...usage() }); },
     });
@@ -243,6 +245,8 @@ async function handle(message) {
     }
     case 'system_prompt':
       created.setSystemPrompt(message.text); send({ type: 'response', id }); break;
+    case 'thinking_level':
+      created.setThinkingLevel?.(message.level); send({ type: 'response', id }); break;
     case 'rename':
       session.setSessionName(message.name); send({ type: 'response', id }); break;
     case 'queue_edit': {

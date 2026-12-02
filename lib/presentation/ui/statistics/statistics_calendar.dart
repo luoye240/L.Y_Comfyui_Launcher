@@ -22,15 +22,39 @@ import 'statistics_palette.dart';
 class StatsCalendarCard extends StatefulWidget {
   const StatsCalendarCard({
     super.key,
-    required this.data,
-    required this.snapshot,
-    required this.actions,
+    required StatsViewData data,
+    required StatsSnapshot snapshot,
+    required StatsActions actions,
     required this.layout,
-  });
+  }) : _data = data,
+       _snapshot = snapshot,
+       _today = null,
+       _daily = null,
+       _actions = actions,
+       onOpenDay = null;
 
-  final StatsViewData data;
-  final StatsSnapshot snapshot;
-  final StatsActions actions;
+  const StatsCalendarCard.fromActivity({
+    super.key,
+    required DateTime today,
+    required Map<DateTime, int> daily,
+    required this.layout,
+    required this.onOpenDay,
+  }) : _today = today,
+       _daily = daily,
+       _data = null,
+       _snapshot = null,
+       _actions = null;
+
+  final StatsViewData? _data;
+  final StatsSnapshot? _snapshot;
+  final DateTime? _today;
+  final Map<DateTime, int>? _daily;
+  DateTime get today => _data?.today ?? _today!;
+  Map<DateTime, int> get daily => _snapshot?.dailyImages ?? _daily!;
+  Map<DateTime, int> get spending => _snapshot?.dailyAnlas ?? const {};
+  StatsRange get range => _data?.range ?? StatsRange.all;
+  final StatsActions? _actions;
+  final ValueChanged<DateTime>? onOpenDay;
   final StatsLayout layout;
 
   @override
@@ -46,9 +70,8 @@ class _StatsCalendarCardState extends State<StatsCalendarCard> {
     final c = context.ui;
     final l10n = context.l10n;
     final pal = StatsPalette.of(context);
-    final s = widget.snapshot;
-    final today = widget.data.today;
-    final years = yearsWithImages(s.dailyImages);
+    final today = widget.today;
+    final years = yearsWithImages(widget.daily);
     final year = years.contains(_year) ? _year : null;
     final window = year == null
         ? recentWindow(today, 53)
@@ -103,23 +126,37 @@ class _StatsCalendarCardState extends State<StatsCalendarCard> {
             builder: (context, constraints) {
               final wide = widget.layout.wide;
               final sideWidth = wide ? 260.0 + 28 : 0.0;
-              final grid = _CalendarGrid(
+              final width = constraints.maxWidth - sideWidth;
+              final scrollable = widget.onOpenDay != null;
+              final calendar = _CalendarGrid(
                 window: window,
-                daily: s.dailyImages,
-                anlas: s.dailyAnlas,
+                daily: widget.daily,
+                anlas: widget.spending,
                 today: today,
-                range: year == null
-                    ? rangePeriod(widget.data.range, today)
-                    : null,
-                maxWidth: constraints.maxWidth - sideWidth,
-                onOpenDay: (d) => widget.actions.onOpenGallery(
-                  StatsDateFilter(d, addDays(d, 1)),
-                ),
+                range: year == null ? rangePeriod(widget.range, today) : null,
+                maxWidth: scrollable
+                    ? math.max(width, _labelWidth + window.weeks * (11 + _gap))
+                    : width,
+                onOpenDay:
+                    widget.onOpenDay ??
+                    (d) => widget._actions!.onOpenGallery(
+                      StatsDateFilter(d, addDays(d, 1)),
+                    ),
               );
+              final grid = scrollable
+                  ? SizedBox(
+                      width: width,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        reverse: true,
+                        child: calendar,
+                      ),
+                    )
+                  : calendar;
               final side = _Summary(
                 window: window,
                 year: year,
-                daily: s.dailyImages,
+                daily: widget.daily,
                 today: today,
                 wide: wide,
               );

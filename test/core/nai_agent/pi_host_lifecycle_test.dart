@@ -96,6 +96,41 @@ void main() {
     return client;
   }
 
+  test('Workbench shutdown can terminate a child without waiting for its RPC reply', () async {
+    final host = await File('${root.path}/silent-host.mjs').writeAsString('''
+import { createInterface } from 'node:readline';
+createInterface({ input: process.stdin }).on('line', line => {
+  const request = JSON.parse(line);
+  if (request.type === 'init') {
+    console.log(JSON.stringify({ protocol: 1, workspaceId: request.workspaceId,
+      sessionId: 'silent-fixture', type: 'ready', id: request.id }));
+  }
+});
+''');
+    Future<PiHostClient> silent(String id) async {
+      final client = await PiHostClient.start(
+        nodeExecutable: agentTestNode,
+        hostScript: host.path,
+        workspaceId: id,
+        workspaceDirectory: root,
+        agentDirectory: root,
+        systemPrompt: 'fixture',
+        privateModelConfig: {'providerId': 'silent-fixture'},
+        executeTool: (_, _, _) async => {'content': []},
+      );
+      clients.add(client);
+      return client;
+    }
+    final graceful = await silent('graceful');
+    final elapsed = Stopwatch()..start();
+    await graceful.close();
+    expect(elapsed.elapsed, greaterThanOrEqualTo(const Duration(seconds: 4)));
+    final fast = await silent('forced');
+    await fast.close(force: true).timeout(const Duration(seconds: 2));
+    await fast.whenClosed.timeout(const Duration(seconds: 1));
+    expect(fast.isClosed, isTrue);
+  });
+
   test(
     'Dart client starts isolated translation with exact seed prefix and closes',
     () async {

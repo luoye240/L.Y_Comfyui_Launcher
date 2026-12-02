@@ -604,6 +604,7 @@ class OnlineSendContext {
     this.promptLength = 0,
     this.characterCount = 0,
     this.remembered,
+    this.allowParameters = true,
   });
 
   /// 生图页现在正向的字数和角色框个数（真实状态）。
@@ -612,6 +613,7 @@ class OnlineSendContext {
 
   /// 用户勾了“记住这次的选择”后存的方式（SharedPreferences）。有值时点“发送到生图”直接按它发，不弹浮层。
   final OnlineSendMode? remembered;
+  final bool allowParameters;
 }
 
 /// Wiring supplies isolated, read-only translation. UI keeps the original

@@ -258,6 +258,7 @@ OnlineViewData onlineViewData({
   GalleryDetail? Function(GalleryItem)? cachedDetail,
   int promptLength = 0,
   int characterCount = 0,
+  bool allowParameters = true,
   bool reducedMotion = false,
   double localOffset = 0,
 }) {
@@ -431,7 +432,11 @@ OnlineViewData onlineViewData({
     send: OnlineSendContext(
       promptLength: promptLength,
       characterCount: characterCount,
-      remembered: preferences.sendMode,
+      remembered:
+          allowParameters || preferences.sendMode != OnlineSendMode.withParams
+          ? preferences.sendMode
+          : null,
+      allowParameters: allowParameters,
     ),
     canReturn: state.authorReturnContext != null,
     reducedMotion: reducedMotion,

@@ -343,7 +343,9 @@ class SettingsBridgesPage extends StatelessWidget {
 // ───────────────────────────── 网络与代理 ─────────────────────────────
 
 class SettingsNetworkPage extends StatelessWidget {
-  const SettingsNetworkPage({super.key});
+  const SettingsNetworkPage({super.key, this.workbench = false});
+
+  final bool workbench;
 
   @override
   Widget build(BuildContext context) {
@@ -365,10 +367,10 @@ class SettingsNetworkPage extends StatelessWidget {
       title: SettingsPageTitle(
         eyebrow: SettingsFormat.eyebrow(SettingsPageId.network),
         title: l.set_pageNetwork,
-        description: l.set_nwDesc,
+        description: workbench ? l.set_nwProxySub : l.set_nwDesc,
       ),
       top: [if (d.restartPending) const SettingsRestartBanner()],
-      aside: [SettingsHint.text(context, l.set_nwTip)],
+      aside: [if (!workbench) SettingsHint.text(context, l.set_nwTip)],
       children: [
         SettingsSection(
           title: l.set_nwProxy,
@@ -437,63 +439,66 @@ class SettingsNetworkPage extends StatelessWidget {
             ),
           ],
         ),
-        SettingsSection(
-          title: l.set_nwCheck,
-          subtitle: l.set_nwCheckSub,
-          children: [
-            for (final e in n.endpoints)
-              SettingsRow(
-                minHeight: 48,
-                leading: SettingsDot(e.tone),
-                title: name(e),
-                titleStyle: UiText.sans(13, color: c.ink),
-                control: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 24,
-                  children: [
-                    Text(e.host, style: UiText.mono(12, color: c.faint)),
-                    SizedBox(
-                      width: 64,
-                      child: Text(
-                        e.tone == SettingsTone.error
-                            ? l.set_nwFail
-                            : (e.latencyMs == null
-                                  ? '—'
-                                  : SettingsFormat.ms(e.latencyMs!)),
-                        textAlign: TextAlign.right,
-                        style: UiText.mono(
-                          12,
-                          color: e.tone == SettingsTone.error ? c.error : c.ink,
+        if (!workbench)
+          SettingsSection(
+            title: l.set_nwCheck,
+            subtitle: l.set_nwCheckSub,
+            children: [
+              for (final e in n.endpoints)
+                SettingsRow(
+                  minHeight: 48,
+                  leading: SettingsDot(e.tone),
+                  title: name(e),
+                  titleStyle: UiText.sans(13, color: c.ink),
+                  control: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 24,
+                    children: [
+                      Text(e.host, style: UiText.mono(12, color: c.faint)),
+                      SizedBox(
+                        width: 64,
+                        child: Text(
+                          e.tone == SettingsTone.error
+                              ? l.set_nwFail
+                              : (e.latencyMs == null
+                                    ? '—'
+                                    : SettingsFormat.ms(e.latencyMs!)),
+                          textAlign: TextAlign.right,
+                          style: UiText.mono(
+                            12,
+                            color: e.tone == SettingsTone.error
+                                ? c.error
+                                : c.ink,
+                          ),
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              SettingsBlock(
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    SettingsBtn(
+                      key: const Key('check-endpoints'),
+                      label: n.checking ? l.set_testing : l.set_nwCheckAll,
+                      glyph: UiGlyphs.bolt,
+                      small: true,
+                      onTap: n.checking ? null : s.actions.onCheckEndpoints,
+                    ),
+                    Flexible(
+                      child: Text(
+                        n.checkedAt == null
+                            ? l.set_nwNeverChecked
+                            : '${l.set_nwChecked(SettingsFormat.ago(context, n.checkedAt!, d.now))} · ${n.checkedViaProxy ? l.set_nwViaProxy : l.set_nwDirect}',
+                        style: UiText.sans(11, color: c.faint),
                       ),
                     ),
                   ],
                 ),
               ),
-            SettingsBlock(
-              child: Row(
-                spacing: 8,
-                children: [
-                  SettingsBtn(
-                    key: const Key('check-endpoints'),
-                    label: n.checking ? l.set_testing : l.set_nwCheckAll,
-                    glyph: UiGlyphs.bolt,
-                    small: true,
-                    onTap: n.checking ? null : s.actions.onCheckEndpoints,
-                  ),
-                  Flexible(
-                    child: Text(
-                      n.checkedAt == null
-                          ? l.set_nwNeverChecked
-                          : '${l.set_nwChecked(SettingsFormat.ago(context, n.checkedAt!, d.now))} · ${n.checkedViaProxy ? l.set_nwViaProxy : l.set_nwDirect}',
-                      style: UiText.sans(11, color: c.faint),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+            ],
+          ),
       ],
     );
   }

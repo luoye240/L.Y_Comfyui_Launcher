@@ -9,6 +9,702 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get wbWorkflowImport => '导入工作流';
+
+  @override
+  String get wbWorkflowLoading => '正在转换工作流…';
+
+  @override
+  String get wbWorkflowExport => '导出 API JSON';
+
+  @override
+  String get wbWorkflowDropHint => '把 ComfyUI 工作流 JSON 或内嵌工作流的图片拖到这里。';
+
+  @override
+  String get wbWorkflowFileUnsupported =>
+      '请选择 ComfyUI JSON、PNG、WebP 或 JPEG 文件。';
+
+  @override
+  String get wbWorkflowFileTooLarge => '文件太大，无法导入工作流。';
+
+  @override
+  String get wbWorkflowImageMissing =>
+      '这张图片没有内嵌 ComfyUI 工作流。请尝试使用 ComfyUI 的原始文件。';
+
+  @override
+  String get wbAgentModelSaved => '模型配置已保存。';
+
+  @override
+  String get wbWorkflowImportFailed => '工作流导入失败';
+
+  @override
+  String get wbWorkflowName => '工作流名称';
+
+  @override
+  String get wbWorkflowNewVersion => '更新所选模板的版本';
+
+  @override
+  String get wbWorkflowSelectBranch => '请选择图片输出。生成时只运行通往该输出的分支。';
+
+  @override
+  String get wbWorkflowOutput => '图片输出';
+
+  @override
+  String get wbWorkflowDependencies => '所需节点类型';
+
+  @override
+  String get wbWorkflowNoOutput => '此工作流没有支持的图片输出。';
+
+  @override
+  String get wbWorkflowKeepDefault => '保留原值';
+
+  @override
+  String get wbWorkflowSuggest => '让 Agent 逐项匹配';
+
+  @override
+  String get wbWorkflowSuggestionsReady => '请核对建议的映射。';
+
+  @override
+  String get wbWorkflowSave => '保存到基础生成';
+
+  @override
+  String get wbWorkflowPreserveLora => '此模板保留工作流原有的 LoRA 链。';
+
+  @override
+  String get wbAgentTimeout => '模型请求超时。可以重新发送。';
+
+  @override
+  String get wbAgentRateLimited => '模型接口限流（HTTP 429）。请稍后重试。';
+
+  @override
+  String get wbAgentPaymentRequired => '模型接口要求付费（HTTP 402）。请检查服务商余额或计费账户。';
+
+  @override
+  String get wbAgentModelUnavailable => '当前账户无法使用该模型。请检查模型 ID 和访问权限。';
+
+  @override
+  String get wbAgentRequestRejected => '模型服务拒绝了请求。请确认模型支持工具调用。';
+
+  @override
+  String get wbAgentWorking => '正在等待模型…';
+
+  @override
+  String get wbAgentStop => '停止请求';
+
+  @override
+  String get wbAgentStopped => '模型请求已停止。';
+
+  @override
+  String get wbAgentCheck => '检查连接';
+
+  @override
+  String get wbAgentCheckPassed => '鉴权成功，模型在可用列表中。';
+
+  @override
+  String get wbAgentCheckNotListed => '鉴权成功，当前密钥的模型列表中没有此模型。';
+
+  @override
+  String get wbAgent => 'Agent';
+
+  @override
+  String get wbAgentModelSettings => '模型与接口';
+
+  @override
+  String get wbAgentNewChat => '新对话';
+
+  @override
+  String get wbAgentOpenPanel => '打开 Agent 侧栏';
+
+  @override
+  String get wbAgentHidePanel => '关闭 Agent 侧栏';
+
+  @override
+  String get wbAgentCloseChat => '关闭会话';
+
+  @override
+  String get wbAgentHint => '描述你想要的图片，Agent 会为你准备可编辑的提示词。';
+
+  @override
+  String get wbAgentInput => '描述想生成的图片';
+
+  @override
+  String get wbAgentSend => '发送';
+
+  @override
+  String get wbAgentReview => '生成前确认';
+
+  @override
+  String get wbAgentConfirm => '确认并生成';
+
+  @override
+  String get wbAgentReject => '拒绝草稿';
+
+  @override
+  String get wbAgentStale => '生图设置已变更。请更新卡片并重新核对。';
+
+  @override
+  String get wbAgentRefresh => '更新确认卡';
+
+  @override
+  String get wbAgentMissingLoras => '当前实例缺少以下 LoRA';
+
+  @override
+  String get wbAgentSettingsRequired => '请检查 ComfyUI 连接和生图设置。';
+
+  @override
+  String get wbAgentKeyRequired => '请在「模型与接口」中输入你的 API Key。';
+
+  @override
+  String get wbAgentUnauthorized => '模型接口拒绝了密钥（401）。请检查「模型与接口」。';
+
+  @override
+  String get wbAgentModelFailed => '模型连接失败或未能准备响应。';
+
+  @override
+  String get wbAgentApiUrl => '接口地址';
+
+  @override
+  String get wbAgentModelId => '模型 ID';
+
+  @override
+  String get wbAgentModelHint => '填写支持工具调用的对话模型。你的描述会发送到所选模型服务。';
+
+  @override
+  String get wbAgentKeyStored => '此接口已保存密钥。';
+
+  @override
+  String get wbAgentOpenImage => '在画布查看';
+
+  @override
+  String get wbAgentApiKey => 'API Key';
+
+  @override
+  String get wbTitle => 'ComfyUI 工作台';
+
+  @override
+  String get wbServer => 'ComfyUI 地址';
+
+  @override
+  String get wbConnect => '连接';
+
+  @override
+  String get wbConnecting => '正在连接';
+
+  @override
+  String get wbConnected => '已连接';
+
+  @override
+  String get wbDisconnected => '未连接';
+
+  @override
+  String get wbParameters => '生成设置';
+
+  @override
+  String get wbPresets => '预设';
+
+  @override
+  String get wbUnsaved => '未保存的草稿';
+
+  @override
+  String get wbSaveAs => '另存为预设';
+
+  @override
+  String get wbPresetName => '预设名称';
+
+  @override
+  String get wbTemplate => '工作流';
+
+  @override
+  String get wbDiffusionModels => 'Diffusion Models（扩散模型）';
+
+  @override
+  String get wbWorkflowImageReview => '在 ComfyUI 确认图像';
+
+  @override
+  String get wbWorkflowReviewWarning =>
+      '此分支会暂停等待确认图像。映射确认开关后，可在基础生成页关闭它，再由工作台直接出图。';
+
+  @override
+  String get wbWorkflowRequestRejected =>
+      '模型服务拒绝了映射请求（HTTP 400 或 422）。请核对「模型与 API」中的模型和接口。';
+
+  @override
+  String get wbWorkflowInvalidResponse => '模型已回复，但返回的映射无法解析。可以重试匹配或手动选择。';
+
+  @override
+  String get wbWorkflowNoMatch => 'Agent 没有找到可验证的映射，可以在下方逐项选择。';
+
+  @override
+  String get wbCheckpoint => 'Checkpoint';
+
+  @override
+  String get wbDiffusionModel => '扩散模型';
+
+  @override
+  String get wbTextEncoder => '文本编码器';
+
+  @override
+  String get wbVae => 'VAE';
+
+  @override
+  String get wbPromptUnmapped => '当前模板没有映射此提示词输入。';
+
+  @override
+  String get wbRoles => '角色提示词';
+
+  @override
+  String get wbRoleName => '角色';
+
+  @override
+  String get wbAddRole => '添加角色';
+
+  @override
+  String get wbRoleSlot => '角色文本槽';
+
+  @override
+  String get wbAddRoleSlot => '映射角色文本槽';
+
+  @override
+  String get wbAppendRoles => '按顺序追加到正面提示词';
+
+  @override
+  String get wbAppendRolesNote => '仅追加文本，不设置角色位置。';
+
+  @override
+  String get wbRoleInactive => '此角色尚未绑定，不会写入工作流。';
+
+  @override
+  String get wbRolePrompt => '角色描述';
+
+  @override
+  String get wbEffectivePositive => '实际提交的正面提示词';
+
+  @override
+  String get wbReferenceImages => '参考图';
+
+  @override
+  String get wbReferenceUploadNote => '生成时将本地图片上传到当前连接的 ComfyUI。';
+
+  @override
+  String get wbReferenceMissing => '请选择可读取的图片';
+
+  @override
+  String get wbReferenceBranchDefault => '运行时分支 · 留空沿用工作流里的实例图片';
+
+  @override
+  String get wbChooseReference => '选择参考图';
+
+  @override
+  String get wbReplaceReference => '更换参考图';
+
+  @override
+  String get wbWorkflowSize => '尺寸由工作流决定';
+
+  @override
+  String get wbDimensionInvalid => '检查范围及 16 的倍数';
+
+  @override
+  String get wbUseNearestSize => '使用就近合法尺寸';
+
+  @override
+  String get wbSwapSize => '交换宽高';
+
+  @override
+  String get wbModelComponents => '模型组件';
+
+  @override
+  String get wbDeletePreset => '删除当前预设';
+
+  @override
+  String get wbReferenceFromWorkflow => '沿用工作流图片';
+
+  @override
+  String get wbPromptBlocks => '提示词积木';
+
+  @override
+  String get wbBlockQuality => '质量';
+
+  @override
+  String get wbBlockPhotography => '摄影';
+
+  @override
+  String get wbBlockLighting => '光影';
+
+  @override
+  String get wbBlockTarget => '插入到';
+
+  @override
+  String get wbBlockSearch => '搜索积木';
+
+  @override
+  String get wbBlockEmpty => '没有匹配的积木';
+
+  @override
+  String get wbBlockEdit => '编辑积木';
+
+  @override
+  String get wbBlockNew => '新建积木';
+
+  @override
+  String get wbBlockName => '积木名称';
+
+  @override
+  String get wbBlockText => '提示词正文';
+
+  @override
+  String get wbBlockUndo => '撤销积木插入';
+
+  @override
+  String get wbAgentConversation => '对话';
+
+  @override
+  String get wbAgentArtifacts => '产物';
+
+  @override
+  String get wbAgentInstructions => '指令';
+
+  @override
+  String get wbAgentGlobalInstructions => '全局指令';
+
+  @override
+  String get wbAgentSessionInstructions => '本次会话指令';
+
+  @override
+  String get wbAgentGlobalScope => '从下一条消息起用于所有会话。';
+
+  @override
+  String get wbAgentSessionScope => '从下一条消息起用于本次会话。';
+
+  @override
+  String get wbAgentNoArtifacts => '本次会话暂无草稿或生成结果。';
+
+  @override
+  String get wbClearInstructions => '清空指令';
+
+  @override
+  String get wbAgentLocateGallery => '在画廊中定位';
+
+  @override
+  String get wbAgentLocatedResult => '已定位作品';
+
+  @override
+  String get wbPositive => '正向提示词';
+
+  @override
+  String get wbNegative => '负向提示词';
+
+  @override
+  String get wbWidth => '宽度';
+
+  @override
+  String get wbHeight => '高度';
+
+  @override
+  String get wbSteps => '步数';
+
+  @override
+  String get wbCfg => 'CFG';
+
+  @override
+  String get wbScheduler => '调度器';
+
+  @override
+  String get wbLora => 'LoRA';
+
+  @override
+  String get wbAddLora => '添加 LoRA';
+
+  @override
+  String get wbLoraAllFolders => '全部 LoRA';
+
+  @override
+  String get wbLoraTarget => '工作流节点';
+
+  @override
+  String get wbLoraAdded => '已添加';
+
+  @override
+  String get wbLoraUnmarked => '未标注';
+
+  @override
+  String get wbLivePreview => '实时采样预览';
+
+  @override
+  String get wbModelWeight => '模型权重';
+
+  @override
+  String get wbClipWeight => 'CLIP 权重';
+
+  @override
+  String get wbMoveUp => '上移';
+
+  @override
+  String get wbMoveDown => '下移';
+
+  @override
+  String get wbGenerate => '生成';
+
+  @override
+  String get wbCanvas => '画布';
+
+  @override
+  String get wbGallery => '本地画廊';
+
+  @override
+  String get wbWorkspace => '工作台';
+
+  @override
+  String get wbCanvasFit => '适应视野';
+
+  @override
+  String get wbCanvasAdd => '添加近期结果';
+
+  @override
+  String get wbCanvasRemove => '移出画布';
+
+  @override
+  String get wbCanvasCompare => '并排比较';
+
+  @override
+  String get wbCanvasEndComparison => '退出比较';
+
+  @override
+  String get wbCanvasChooseComparison => '选择第二张图';
+
+  @override
+  String get wbCanvasZoomIn => '放大';
+
+  @override
+  String get wbCanvasZoomOut => '缩小';
+
+  @override
+  String get wbGallerySearch => '搜索提示词、模型、LoRA';
+
+  @override
+  String get wbChatHistory => '对话历史';
+
+  @override
+  String get wbChatSearch => '搜索对话';
+
+  @override
+  String get wbImportedImages => '本地文件夹';
+
+  @override
+  String get wbAddGalleryFolder => '添加图片文件夹';
+
+  @override
+  String get wbRemoveGalleryFolder => '从画廊移除文件夹';
+
+  @override
+  String get wbGalleryCollections => '分类';
+
+  @override
+  String get wbGalleryNewCollection => '新建分类';
+
+  @override
+  String get wbGalleryFolders => '文件夹';
+
+  @override
+  String get wbGalleryRefresh => '刷新文件夹';
+
+  @override
+  String get wbGalleryIndexing => '正在扫描图片';
+
+  @override
+  String get wbGalleryIndexed => '索引已同步';
+
+  @override
+  String get wbGalleryFolderError => '部分文件无法读取';
+
+  @override
+  String get wbGalleryCrop => '填充缩略图';
+
+  @override
+  String get wbGalleryFit => '完整缩略图';
+
+  @override
+  String get wbGalleryRows => '单列浏览';
+
+  @override
+  String get wbGallerySort => '按时间排序';
+
+  @override
+  String get wbGalleryNewest => '最新在前';
+
+  @override
+  String get wbGalleryOldest => '最早在前';
+
+  @override
+  String get wbGalleryGroup => '图片分组';
+
+  @override
+  String get wbGalleryByDay => '按天分组';
+
+  @override
+  String get wbGalleryByMonth => '按月分组';
+
+  @override
+  String get wbGalleryUngrouped => '取消分组';
+
+  @override
+  String get wbGalleryMultiSelect => '多选图片';
+
+  @override
+  String get wbGalleryDateRange => '日期范围';
+
+  @override
+  String get wbGalleryFileSize => '文件大小';
+
+  @override
+  String get wbGalleryModified => '修改时间';
+
+  @override
+  String get wbGalleryNoMetadata => '没有可读取的生成元数据';
+
+  @override
+  String get wbAgentContextLimit => '对话或指令超出了模型的上下文容量。';
+
+  @override
+  String get wbUnknownModel => '未知模型';
+
+  @override
+  String get wbManualSource => '基础生成';
+
+  @override
+  String get wbWorkSource => '生成来源';
+
+  @override
+  String get wbAllWorks => '全部图片';
+
+  @override
+  String get wbThumbnailSize => '缩略图大小';
+
+  @override
+  String get wbSelectWork => '选择一张图片查看详情';
+
+  @override
+  String get wbRestoreSnapshotUnavailable => '归档的工作流版本或必要参数缺失。';
+
+  @override
+  String get wbMissingWorkModels => '当前 ComfyUI 缺少的模型';
+
+  @override
+  String get wbArchivedDate => '日期取自任务文件';
+
+  @override
+  String get wbOpenInWorkspace => '在生图页查看';
+
+  @override
+  String wbMissingWorkFiles(String count) {
+    return '$count 个文件缺失';
+  }
+
+  @override
+  String get wbGalleryFavorite => '收藏';
+
+  @override
+  String get wbGalleryUnfavorite => '取消收藏';
+
+  @override
+  String get wbGalleryFavorites => '收藏';
+
+  @override
+  String get wbGalleryDate => '日期';
+
+  @override
+  String get wbGalleryLora => 'LoRA';
+
+  @override
+  String get wbGalleryAll => '全部';
+
+  @override
+  String get wbGalleryAddToCanvas => '加入画布';
+
+  @override
+  String get wbGalleryDetails => '结果详情';
+
+  @override
+  String get wbNoImages => '暂无图片';
+
+  @override
+  String get wbRestore => '恢复生成参数';
+
+  @override
+  String get wbNotAvailable => '此实例不可用';
+
+  @override
+  String get wbRandomSeed => '随机种子';
+
+  @override
+  String get wbFixedSeed => '固定种子';
+
+  @override
+  String get wbInvalidNumber => '请输入有效数值';
+
+  @override
+  String get wbPickModel => '请选择';
+
+  @override
+  String get wbSubmitting => '正在提交';
+
+  @override
+  String get wbQueued => '已排队';
+
+  @override
+  String get wbRunning => '正在生成';
+
+  @override
+  String get wbCompleted => '已完成';
+
+  @override
+  String get wbFailed => '生成失败';
+
+  @override
+  String get wbCancelled => '已取消';
+
+  @override
+  String get wbUnknown => '提交结果未知';
+
+  @override
+  String get wbLost => '任务无法恢复';
+
+  @override
+  String get wbUnavailable => '暂时无法获取任务状态';
+
+  @override
+  String get wbStopped => '已停止跟踪';
+
+  @override
+  String get wbStopTracking => '停止跟踪';
+
+  @override
+  String get wbResume => '恢复跟踪';
+
+  @override
+  String get wbCancelTask => '取消任务';
+
+  @override
+  String get wbSearchLora => '搜索 LoRA';
+
+  @override
+  String get wbNoMatches => '没有匹配项';
+
+  @override
+  String get wbConnectionFailed => '连接失败';
+
+  @override
+  String get wbSettingsError => '无法读写工作台数据';
+
+  @override
+  String get wbResultRestored => '已将参数恢复到草稿';
+
+  @override
+  String get wbInvalidPrompt => '请输入正向提示词';
+
+  @override
+  String get wbImageUnavailable => '图片不可用';
+
+  @override
   String get set_importInstallation => '从旧版目录迁移';
 
   @override
@@ -19534,11 +20230,968 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get gen_turboSwitchedOffForPrecise => '精准参考需要通常模式，已自动切回 V5 Full';
+
+  @override
+  String get wbLoraEmpty => '此节点未配置 LoRA';
+
+  @override
+  String wbLoraConnected(String node) {
+    return '来自节点 #$node 的连线';
+  }
+
+  @override
+  String get wbLoraFollowsModel => '跟随模型';
+
+  @override
+  String get wbLoraClipUnused => '此分支不生效';
+
+  @override
+  String get wbLoraInactive => '已停用';
+
+  @override
+  String get wbBlockInsertTarget => '选择提示词块的插入位置';
+
+  @override
+  String get wbLoraEnable => '启用 LoRA';
+
+  @override
+  String get wbLoraDisable => '停用 LoRA';
+
+  @override
+  String get wbLoraBranchInactive => '当前分支未启用';
+
+  @override
+  String get wbLoraMoveToNode => '移动到节点';
+
+  @override
+  String get wbCopyOriginalImage => '复制原图（含工作流）';
+
+  @override
+  String get wbCopyPixelImage => '复制纯像素图片（无元数据）';
+
+  @override
+  String get wbCopiedOriginalImage => '已复制原图（含工作流）';
+
+  @override
+  String get wbCopiedPixelImage => '已复制纯像素图片';
+
+  @override
+  String get wbCopyImageFailed => '复制图片失败';
+
+  @override
+  String get wbRevealInFolder => '打开所在目录并选中';
+
+  @override
+  String get wbAvoidDuplicateSave => '仅保留 ComfyUI 保存的图片';
+
+  @override
+  String get wbAvoidDuplicateSaveNote =>
+      '检测到工作流已通过 SaveImage 等节点保存到 ComfyUI 目录时，直接引用该原图而不保存双份副本；仅含预览节点的工作流仍会在本地保存一份。';
+
+  @override
+  String get wbComfyOutputDirectory => 'ComfyUI 输出目录';
+
+  @override
+  String get wbComfyOutputDirectoryHint =>
+      '选择 ComfyUI 的 output 目录（若已在画廊文件夹中添加，也会自动识别）';
+
+  @override
+  String get wbTriggerWordToggleHint => '点击切换是否启用该触发词';
+
+  @override
+  String get wbObfuscationTitle => '图片解混淆 / 混淆';
+
+  @override
+  String get wbObfuscationNav => '解混淆';
+
+  @override
+  String get wbObfuscationModeAuto => '自动识别';
+
+  @override
+  String get wbObfuscationModeDeobfuscate => '解混淆';
+
+  @override
+  String get wbObfuscationModeObfuscate => '混淆';
+
+  @override
+  String get wbObfuscationDropHint => '将图片拖拽到此处，自动本地解混淆 / 混淆（本地处理不上传）';
+
+  @override
+  String get wbObfuscationPickFiles => '选择图片';
+
+  @override
+  String get wbObfuscationPaste => '粘贴图片';
+
+  @override
+  String get wbObfuscationOriginal => '原图';
+
+  @override
+  String get wbObfuscationResult => '处理结果';
+
+  @override
+  String get wbObfuscationActionDeobfuscated => '已解混淆还原';
+
+  @override
+  String get wbObfuscationActionObfuscated => '已混淆处理';
+
+  @override
+  String get wbObfuscationCopyResult => '复制结果图片';
+
+  @override
+  String get wbObfuscationSaveResult => '保存图片';
+
+  @override
+  String get wbObfuscationSaveAll => '批量保存';
+
+  @override
+  String get wbObfuscationCopied => '已复制结果图片';
+
+  @override
+  String wbObfuscationSaved(int count) {
+    return '已保存 $count 张图片';
+  }
+
+  @override
+  String get wbObfuscationProcessing => '正在本地处理...';
+
+  @override
+  String get wbObfuscationEmptyClipboard => '剪贴板中没有可用图片';
+
+  @override
+  String get wbLoraTriggerWords => 'LoRA 触发词';
+
+  @override
+  String get wbTriggerWordsEmpty => '当前已启用 LoRA 暂无触发词';
+
+  @override
+  String get wbWidthShort => '宽';
+
+  @override
+  String get wbHeightShort => '高';
+
+  @override
+  String get wbLoraCombos => 'LoRA 组合';
+
+  @override
+  String get wbSaveLoraCombo => '保存 LoRA 组合';
+
+  @override
+  String get wbLoraComboSaved => '已保存 LoRA 组合';
+
+  @override
+  String get wbApplyLoraCombo => '追加到当前工作流';
+
+  @override
+  String get wbLoraComboApplied => '已追加 LoRA 组合';
+
+  @override
+  String get wbLoraComboName => '组合名称';
+
+  @override
+  String get wbNoLoraCombos => '暂无已保存的 LoRA 组合';
+
+  @override
+  String get wbLoraComboTargetNode => '目标 LoRA 节点';
+
+  @override
+  String get wbRenameWorkflow => '重命名工作流';
+
+  @override
+  String get wbDeleteWorkflow => '删除工作流';
+
+  @override
+  String wbDeleteWorkflowConfirm(String name) {
+    return '确定删除工作流“$name”吗？';
+  }
+
+  @override
+  String get wbCopyImageWithMetadata => '复制图片（带元数据）';
+
+  @override
+  String get wbSendToObfuscation => '发送至混淆';
+
+  @override
+  String get wbPromptCopied => '已复制 Prompt';
+
+  @override
+  String get wbRefreshLoras => '刷新';
+
+  @override
+  String get wbLoraSortDefault => '默认排序';
+
+  @override
+  String get wbLoraSortLatest => '最新排序';
+
+  @override
+  String get wbAgentAddInstruction => '添加指令';
+
+  @override
+  String get wbAgentInstructionTitle => '标题';
+
+  @override
+  String get wbAgentInstructionContent => '指令内容';
+
+  @override
+  String get wbAgentAvailableModels => '可选模型';
+
+  @override
+  String get wbAgentFetchModels => '获取模型列表';
+
+  @override
+  String wbAgentModelsFetched(int count) {
+    return '已获取 $count 个可用模型';
+  }
+
+  @override
+  String get wbNavGroupCreate => '创作';
+
+  @override
+  String get wbNavGroupGallery => '图库';
+
+  @override
+  String get wbNavGroupAssets => '素材';
+
+  @override
+  String get wbNavGroupTools => '工具';
+
+  @override
+  String get wbAgentSupportsVision => '支持图片输入（识图）';
+
+  @override
+  String get wbAgentSupportsVisionSub => '开启后可向该模型发送拖拽、粘贴或选择的参考图片';
+
+  @override
+  String get wbAgentVisionBadge => '识图';
+
+  @override
+  String get wbAgentVisionRequired => '当前模型未开启「支持图片输入（识图）」，请先在模型设置中打开';
+
+  @override
+  String get wbAgentDeepThinking => '深度思考';
+
+  @override
+  String get wbAgentDeepThinkingSub => '开启后允许支持推理的模型展示可折叠的思考过程';
+
+  @override
+  String get wbAgentThinkingOn => '深度思考: 开';
+
+  @override
+  String get wbAgentThinkingOff => '深度思考: 关';
+
+  @override
+  String get wbAgentOnlineLookup => '联网角色与图库检索';
+
+  @override
+  String get wbAgentOnlineLookupSub =>
+      '允许 Agent 检索 Danbooru/Safebooru 在线图库与角色词库（免额外 Key）';
+
+  @override
+  String get wbAgentDropImages => '拖拽图片到此处作为参考图';
+
+  @override
+  String get wbAgentManagedInPanelHint =>
+      '已配置多条指令，请在右侧 Agent 面板「指令」页中分别添加、勾选或删除。';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
 class AppLocalizationsZhTw extends AppLocalizationsZh {
   AppLocalizationsZhTw() : super('zh_TW');
+
+  @override
+  String get wbWorkflowImport => '匯入工作流';
+
+  @override
+  String get wbWorkflowLoading => '正在轉換工作流…';
+
+  @override
+  String get wbWorkflowExport => '匯出 API JSON';
+
+  @override
+  String get wbWorkflowDropHint => '把 ComfyUI 工作流 JSON 或內嵌工作流的圖片拖到這裡。';
+
+  @override
+  String get wbWorkflowFileUnsupported =>
+      '請選擇 ComfyUI JSON、PNG、WebP 或 JPEG 檔案。';
+
+  @override
+  String get wbWorkflowFileTooLarge => '檔案太大，無法匯入工作流。';
+
+  @override
+  String get wbWorkflowImageMissing =>
+      '這張圖片沒有內嵌 ComfyUI 工作流。請嘗試使用 ComfyUI 的原始檔案。';
+
+  @override
+  String get wbAgentModelSaved => '模型配置已儲存。';
+
+  @override
+  String get wbWorkflowImportFailed => '工作流匯入失敗';
+
+  @override
+  String get wbWorkflowName => '工作流名稱';
+
+  @override
+  String get wbWorkflowNewVersion => '更新所選範本的版本';
+
+  @override
+  String get wbWorkflowSelectBranch => '請選擇圖片輸出。生成時只執行通往該輸出的分支。';
+
+  @override
+  String get wbWorkflowOutput => '圖片輸出';
+
+  @override
+  String get wbWorkflowDependencies => '所需節點類型';
+
+  @override
+  String get wbWorkflowNoOutput => '此工作流沒有支援的圖片輸出。';
+
+  @override
+  String get wbWorkflowKeepDefault => '保留原值';
+
+  @override
+  String get wbWorkflowSuggest => '讓 Agent 逐項匹配';
+
+  @override
+  String get wbWorkflowSuggestionsReady => '請核對建議的對應。';
+
+  @override
+  String get wbWorkflowSave => '儲存到基礎生成';
+
+  @override
+  String get wbWorkflowPreserveLora => '此範本保留工作流原有的 LoRA 鏈。';
+
+  @override
+  String get wbAgentTimeout => '模型請求逾時。可以重新發送。';
+
+  @override
+  String get wbAgentRateLimited => '模型介面限流（HTTP 429）。請稍後重試。';
+
+  @override
+  String get wbAgentPaymentRequired => '模型介面要求付費（HTTP 402）。請檢查服務商餘額或計費帳戶。';
+
+  @override
+  String get wbAgentModelUnavailable => '當前帳戶無法使用該模型。請檢查模型 ID 和存取權限。';
+
+  @override
+  String get wbAgentRequestRejected => '模型服務拒絕了請求。請確認模型支援工具呼叫。';
+
+  @override
+  String get wbAgentWorking => '正在等待模型…';
+
+  @override
+  String get wbAgentStop => '停止請求';
+
+  @override
+  String get wbAgentStopped => '模型請求已停止。';
+
+  @override
+  String get wbAgentCheck => '檢查連線';
+
+  @override
+  String get wbAgentCheckPassed => '鑑權成功，模型在可用列表中。';
+
+  @override
+  String get wbAgentCheckNotListed => '鑑權成功，當前金鑰的模型列表中沒有此模型。';
+
+  @override
+  String get wbAgent => 'Agent';
+
+  @override
+  String get wbAgentModelSettings => '模型與介面';
+
+  @override
+  String get wbAgentNewChat => '新對話';
+
+  @override
+  String get wbAgentOpenPanel => '開啟 Agent 側欄';
+
+  @override
+  String get wbAgentHidePanel => '關閉 Agent 側欄';
+
+  @override
+  String get wbAgentCloseChat => '關閉會話';
+
+  @override
+  String get wbAgentHint => '描述你想要的圖片，Agent 會為你準備可編輯的提示詞。';
+
+  @override
+  String get wbAgentInput => '描述想生成的圖片';
+
+  @override
+  String get wbAgentSend => '傳送';
+
+  @override
+  String get wbAgentReview => '生成前確認';
+
+  @override
+  String get wbAgentConfirm => '確認並生成';
+
+  @override
+  String get wbAgentReject => '拒絕草稿';
+
+  @override
+  String get wbAgentStale => '生圖設定已變更。請更新卡片並重新核對。';
+
+  @override
+  String get wbAgentRefresh => '更新確認卡';
+
+  @override
+  String get wbAgentMissingLoras => '當前實例缺少以下 LoRA';
+
+  @override
+  String get wbAgentSettingsRequired => '請檢查 ComfyUI 連線和生圖設定。';
+
+  @override
+  String get wbAgentKeyRequired => '請在「模型與介面」中輸入你的 API Key。';
+
+  @override
+  String get wbAgentUnauthorized => '模型介面拒絕了金鑰（401）。請檢查「模型與介面」。';
+
+  @override
+  String get wbAgentModelFailed => '模型連線失敗或未能準備回應。';
+
+  @override
+  String get wbAgentApiUrl => '介面地址';
+
+  @override
+  String get wbAgentModelId => '模型 ID';
+
+  @override
+  String get wbAgentModelHint => '填寫支援工具呼叫的對話模型。你的描述會發送到所選模型服務。';
+
+  @override
+  String get wbAgentKeyStored => '此介面已儲存金鑰。';
+
+  @override
+  String get wbAgentOpenImage => '在畫布檢視';
+
+  @override
+  String get wbAgentApiKey => 'API Key';
+
+  @override
+  String get wbTitle => 'ComfyUI 工作臺';
+
+  @override
+  String get wbServer => 'ComfyUI 地址';
+
+  @override
+  String get wbConnect => '連線';
+
+  @override
+  String get wbConnecting => '正在連線';
+
+  @override
+  String get wbConnected => '已連線';
+
+  @override
+  String get wbDisconnected => '未連線';
+
+  @override
+  String get wbParameters => '生成設定';
+
+  @override
+  String get wbPresets => '預設';
+
+  @override
+  String get wbUnsaved => '未儲存的草稿';
+
+  @override
+  String get wbSaveAs => '另存為預設';
+
+  @override
+  String get wbPresetName => '預設名稱';
+
+  @override
+  String get wbTemplate => '工作流';
+
+  @override
+  String get wbDiffusionModels => 'Diffusion Models（擴散模型）';
+
+  @override
+  String get wbWorkflowImageReview => '在 ComfyUI 確認影像';
+
+  @override
+  String get wbWorkflowReviewWarning =>
+      '此分支會暫停等待確認影像。對應確認開關後，可在基礎生成頁關閉它，再由工作臺直接出圖。';
+
+  @override
+  String get wbWorkflowRequestRejected =>
+      '模型服務拒絕了對應請求（HTTP 400 或 422）。請核對「模型與 API」中的模型和介面。';
+
+  @override
+  String get wbWorkflowInvalidResponse => '模型已回覆，但返回的對應無法解析。可以重試匹配或手動選擇。';
+
+  @override
+  String get wbWorkflowNoMatch => 'Agent 沒有找到可驗證的對應，可以在下方逐項選擇。';
+
+  @override
+  String get wbCheckpoint => 'Checkpoint';
+
+  @override
+  String get wbDiffusionModel => '擴散模型';
+
+  @override
+  String get wbTextEncoder => '文本編碼器';
+
+  @override
+  String get wbVae => 'VAE';
+
+  @override
+  String get wbPromptUnmapped => '當前範本沒有對應此提示詞輸入。';
+
+  @override
+  String get wbRoles => '角色提示詞';
+
+  @override
+  String get wbRoleName => '角色';
+
+  @override
+  String get wbAddRole => '新增角色';
+
+  @override
+  String get wbRoleSlot => '角色文本槽';
+
+  @override
+  String get wbAddRoleSlot => '對應角色文本槽';
+
+  @override
+  String get wbAppendRoles => '按順序追加到正面提示詞';
+
+  @override
+  String get wbAppendRolesNote => '僅追加文本，不設定角色位置。';
+
+  @override
+  String get wbRoleInactive => '此角色尚未繫結，不會寫入工作流。';
+
+  @override
+  String get wbRolePrompt => '角色描述';
+
+  @override
+  String get wbEffectivePositive => '實際提交的正面提示詞';
+
+  @override
+  String get wbReferenceImages => '參考圖';
+
+  @override
+  String get wbReferenceUploadNote => '生成時將本地圖片上傳到當前連線的 ComfyUI。';
+
+  @override
+  String get wbReferenceMissing => '請選擇可讀取的圖片';
+
+  @override
+  String get wbReferenceBranchDefault => '執行時分支 · 留空沿用工作流裡的實例圖片';
+
+  @override
+  String get wbChooseReference => '選擇參考圖';
+
+  @override
+  String get wbReplaceReference => '更換參考圖';
+
+  @override
+  String get wbWorkflowSize => '尺寸由工作流決定';
+
+  @override
+  String get wbDimensionInvalid => '檢查範圍及 16 的倍數';
+
+  @override
+  String get wbUseNearestSize => '使用就近合法尺寸';
+
+  @override
+  String get wbSwapSize => '交換寬高';
+
+  @override
+  String get wbModelComponents => '模型元件';
+
+  @override
+  String get wbDeletePreset => '刪除當前預設';
+
+  @override
+  String get wbReferenceFromWorkflow => '沿用工作流圖片';
+
+  @override
+  String get wbPromptBlocks => '提示詞積木';
+
+  @override
+  String get wbBlockQuality => '品質';
+
+  @override
+  String get wbBlockPhotography => '攝影';
+
+  @override
+  String get wbBlockLighting => '光影';
+
+  @override
+  String get wbBlockTarget => '插入到';
+
+  @override
+  String get wbBlockSearch => '搜尋積木';
+
+  @override
+  String get wbBlockEmpty => '沒有匹配的積木';
+
+  @override
+  String get wbBlockEdit => '編輯積木';
+
+  @override
+  String get wbBlockNew => '新增積木';
+
+  @override
+  String get wbBlockName => '積木名稱';
+
+  @override
+  String get wbBlockText => '提示詞正文';
+
+  @override
+  String get wbBlockUndo => '復原積木插入';
+
+  @override
+  String get wbAgentConversation => '對話';
+
+  @override
+  String get wbAgentArtifacts => '產物';
+
+  @override
+  String get wbAgentInstructions => '指令';
+
+  @override
+  String get wbAgentGlobalInstructions => '全域指令';
+
+  @override
+  String get wbAgentSessionInstructions => '本次會話指令';
+
+  @override
+  String get wbAgentGlobalScope => '從下一條訊息起用於所有會話。';
+
+  @override
+  String get wbAgentSessionScope => '從下一條訊息起用於本次會話。';
+
+  @override
+  String get wbAgentNoArtifacts => '本次會話暫無草稿或生成結果。';
+
+  @override
+  String get wbClearInstructions => '清空指令';
+
+  @override
+  String get wbAgentLocateGallery => '在畫廊中定位';
+
+  @override
+  String get wbAgentLocatedResult => '已定位作品';
+
+  @override
+  String get wbPositive => '正向提示詞';
+
+  @override
+  String get wbNegative => '負向提示詞';
+
+  @override
+  String get wbWidth => '寬度';
+
+  @override
+  String get wbHeight => '高度';
+
+  @override
+  String get wbSteps => '步數';
+
+  @override
+  String get wbCfg => 'CFG';
+
+  @override
+  String get wbScheduler => '排程器';
+
+  @override
+  String get wbLora => 'LoRA';
+
+  @override
+  String get wbAddLora => '新增 LoRA';
+
+  @override
+  String get wbLoraAllFolders => '全部 LoRA';
+
+  @override
+  String get wbLoraTarget => '工作流節點';
+
+  @override
+  String get wbLoraAdded => '已新增';
+
+  @override
+  String get wbLoraUnmarked => '未標註';
+
+  @override
+  String get wbLivePreview => '即時取樣預覽';
+
+  @override
+  String get wbModelWeight => '模型權重';
+
+  @override
+  String get wbClipWeight => 'CLIP 權重';
+
+  @override
+  String get wbMoveUp => '上移';
+
+  @override
+  String get wbMoveDown => '下移';
+
+  @override
+  String get wbGenerate => '生成';
+
+  @override
+  String get wbCanvas => '畫布';
+
+  @override
+  String get wbGallery => '本地畫廊';
+
+  @override
+  String get wbWorkspace => '工作臺';
+
+  @override
+  String get wbCanvasFit => '適應視野';
+
+  @override
+  String get wbCanvasAdd => '新增近期結果';
+
+  @override
+  String get wbCanvasRemove => '移出畫布';
+
+  @override
+  String get wbCanvasCompare => '並排比較';
+
+  @override
+  String get wbCanvasEndComparison => '退出比較';
+
+  @override
+  String get wbCanvasChooseComparison => '選擇第二張圖';
+
+  @override
+  String get wbCanvasZoomIn => '放大';
+
+  @override
+  String get wbCanvasZoomOut => '縮小';
+
+  @override
+  String get wbGallerySearch => '搜尋提示詞、模型、LoRA';
+
+  @override
+  String get wbChatHistory => '對話歷史';
+
+  @override
+  String get wbChatSearch => '搜尋對話';
+
+  @override
+  String get wbImportedImages => '本地資料夾';
+
+  @override
+  String get wbAddGalleryFolder => '新增圖片資料夾';
+
+  @override
+  String get wbRemoveGalleryFolder => '從畫廊移除資料夾';
+
+  @override
+  String get wbGalleryCollections => '分類';
+
+  @override
+  String get wbGalleryNewCollection => '新增分類';
+
+  @override
+  String get wbGalleryFolders => '資料夾';
+
+  @override
+  String get wbGalleryRefresh => '重新整理資料夾';
+
+  @override
+  String get wbGalleryIndexing => '正在掃描圖片';
+
+  @override
+  String get wbGalleryIndexed => '索引已同步';
+
+  @override
+  String get wbGalleryFolderError => '部分檔案無法讀取';
+
+  @override
+  String get wbGalleryCrop => '填充縮圖';
+
+  @override
+  String get wbGalleryFit => '完整縮圖';
+
+  @override
+  String get wbGalleryRows => '單列瀏覽';
+
+  @override
+  String get wbGallerySort => '按時間排序';
+
+  @override
+  String get wbGalleryNewest => '最新在前';
+
+  @override
+  String get wbGalleryOldest => '最早在前';
+
+  @override
+  String get wbGalleryGroup => '圖片分組';
+
+  @override
+  String get wbGalleryByDay => '按天分組';
+
+  @override
+  String get wbGalleryByMonth => '按月分組';
+
+  @override
+  String get wbGalleryUngrouped => '取消分組';
+
+  @override
+  String get wbGalleryMultiSelect => '多選圖片';
+
+  @override
+  String get wbGalleryDateRange => '日期範圍';
+
+  @override
+  String get wbGalleryFileSize => '檔案大小';
+
+  @override
+  String get wbGalleryModified => '修改時間';
+
+  @override
+  String get wbGalleryNoMetadata => '沒有可讀取的生成後設資料';
+
+  @override
+  String get wbAgentContextLimit => '對話或指令超出了模型的上下文容量。';
+
+  @override
+  String get wbUnknownModel => '未知模型';
+
+  @override
+  String get wbManualSource => '基礎生成';
+
+  @override
+  String get wbWorkSource => '生成來源';
+
+  @override
+  String get wbAllWorks => '全部圖片';
+
+  @override
+  String get wbThumbnailSize => '縮圖大小';
+
+  @override
+  String get wbSelectWork => '選擇一張圖片檢視詳情';
+
+  @override
+  String get wbRestoreSnapshotUnavailable => '歸檔的工作流版本或必要參數缺失。';
+
+  @override
+  String get wbMissingWorkModels => '當前 ComfyUI 缺少的模型';
+
+  @override
+  String get wbArchivedDate => '日期取自任務檔案';
+
+  @override
+  String get wbOpenInWorkspace => '在生圖頁檢視';
+
+  @override
+  String wbMissingWorkFiles(String count) {
+    return '$count 個檔案缺失';
+  }
+
+  @override
+  String get wbGalleryFavorite => '收藏';
+
+  @override
+  String get wbGalleryUnfavorite => '取消收藏';
+
+  @override
+  String get wbGalleryFavorites => '收藏';
+
+  @override
+  String get wbGalleryDate => '日期';
+
+  @override
+  String get wbGalleryLora => 'LoRA';
+
+  @override
+  String get wbGalleryAll => '全部';
+
+  @override
+  String get wbGalleryAddToCanvas => '加入畫布';
+
+  @override
+  String get wbGalleryDetails => '結果詳情';
+
+  @override
+  String get wbNoImages => '暫無圖片';
+
+  @override
+  String get wbRestore => '恢復生成參數';
+
+  @override
+  String get wbNotAvailable => '此實例不可用';
+
+  @override
+  String get wbRandomSeed => '隨機種子';
+
+  @override
+  String get wbFixedSeed => '固定種子';
+
+  @override
+  String get wbInvalidNumber => '請輸入有效數值';
+
+  @override
+  String get wbPickModel => '請選擇';
+
+  @override
+  String get wbSubmitting => '正在提交';
+
+  @override
+  String get wbQueued => '已排隊';
+
+  @override
+  String get wbRunning => '正在生成';
+
+  @override
+  String get wbCompleted => '已完成';
+
+  @override
+  String get wbFailed => '生成失敗';
+
+  @override
+  String get wbCancelled => '已取消';
+
+  @override
+  String get wbUnknown => '提交結果未知';
+
+  @override
+  String get wbLost => '任務無法恢復';
+
+  @override
+  String get wbUnavailable => '暫時無法取得任務狀態';
+
+  @override
+  String get wbStopped => '已停止跟蹤';
+
+  @override
+  String get wbStopTracking => '停止跟蹤';
+
+  @override
+  String get wbResume => '恢復跟蹤';
+
+  @override
+  String get wbCancelTask => '取消任務';
+
+  @override
+  String get wbSearchLora => '搜尋 LoRA';
+
+  @override
+  String get wbNoMatches => '沒有匹配項';
+
+  @override
+  String get wbConnectionFailed => '連線失敗';
+
+  @override
+  String get wbSettingsError => '無法讀寫工作臺資料';
+
+  @override
+  String get wbResultRestored => '已將參數恢復到草稿';
+
+  @override
+  String get wbInvalidPrompt => '請輸入正向提示詞';
+
+  @override
+  String get wbImageUnavailable => '圖片不可用';
 
   @override
   String get set_importInstallation => '從舊版目錄遷移';
@@ -39066,4 +40719,265 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get gen_turboSwitchedOffForPrecise => '精準參考需要通常模式，已自動切回 V5 Full';
+
+  @override
+  String get wbLoraEmpty => '此節點未配置 LoRA';
+
+  @override
+  String wbLoraConnected(String node) {
+    return '來自節點 #$node 的連線';
+  }
+
+  @override
+  String get wbLoraFollowsModel => '跟隨模型';
+
+  @override
+  String get wbLoraClipUnused => '此分支不生效';
+
+  @override
+  String get wbLoraInactive => '已停用';
+
+  @override
+  String get wbBlockInsertTarget => '選擇提示詞塊的插入位置';
+
+  @override
+  String get wbLoraEnable => '啟用 LoRA';
+
+  @override
+  String get wbLoraDisable => '停用 LoRA';
+
+  @override
+  String get wbLoraBranchInactive => '當前分支未啟用';
+
+  @override
+  String get wbLoraMoveToNode => '移動到節點';
+
+  @override
+  String get wbCopyOriginalImage => '複製原圖（含工作流）';
+
+  @override
+  String get wbCopyPixelImage => '複製純像素圖片（無後設資料）';
+
+  @override
+  String get wbCopiedOriginalImage => '已複製原圖（含工作流）';
+
+  @override
+  String get wbCopiedPixelImage => '已複製純像素圖片';
+
+  @override
+  String get wbCopyImageFailed => '複製圖片失敗';
+
+  @override
+  String get wbRevealInFolder => '開啟所在目錄並選中';
+
+  @override
+  String get wbAvoidDuplicateSave => '僅保留 ComfyUI 儲存的圖片';
+
+  @override
+  String get wbAvoidDuplicateSaveNote =>
+      '偵測到工作流程已透過 SaveImage 等節點儲存到 ComfyUI 目錄時，直接引用該原圖而不儲存雙份副本；僅含預覽節點的工作流程仍會在本機儲存一份。';
+
+  @override
+  String get wbComfyOutputDirectory => 'ComfyUI 輸出目錄';
+
+  @override
+  String get wbComfyOutputDirectoryHint =>
+      '選擇 ComfyUI 的 output 目錄（若已在畫廊資料夾中新增，亦會自動識別）';
+
+  @override
+  String get wbTriggerWordToggleHint => '點擊切換是否啟用該觸發詞';
+
+  @override
+  String get wbObfuscationTitle => '圖片解混淆 / 混淆';
+
+  @override
+  String get wbObfuscationNav => '解混淆';
+
+  @override
+  String get wbObfuscationModeAuto => '自動識別';
+
+  @override
+  String get wbObfuscationModeDeobfuscate => '解混淆';
+
+  @override
+  String get wbObfuscationModeObfuscate => '混淆';
+
+  @override
+  String get wbObfuscationDropHint => '將圖片拖曳到此處，自動本機解混淆 / 混淆（本機處理不上傳）';
+
+  @override
+  String get wbObfuscationPickFiles => '選擇圖片';
+
+  @override
+  String get wbObfuscationPaste => '貼上圖片';
+
+  @override
+  String get wbObfuscationOriginal => '原圖';
+
+  @override
+  String get wbObfuscationResult => '處理結果';
+
+  @override
+  String get wbObfuscationActionDeobfuscated => '已解混淆還原';
+
+  @override
+  String get wbObfuscationActionObfuscated => '已混淆處理';
+
+  @override
+  String get wbObfuscationCopyResult => '複製結果圖片';
+
+  @override
+  String get wbObfuscationSaveResult => '儲存圖片';
+
+  @override
+  String get wbObfuscationSaveAll => '批次儲存';
+
+  @override
+  String get wbObfuscationCopied => '已複製結果圖片';
+
+  @override
+  String wbObfuscationSaved(int count) {
+    return '已儲存 $count 張圖片';
+  }
+
+  @override
+  String get wbObfuscationProcessing => '正在本機處理...';
+
+  @override
+  String get wbObfuscationEmptyClipboard => '剪貼簿中沒有可用圖片';
+
+  @override
+  String get wbLoraTriggerWords => 'LoRA 觸發詞';
+
+  @override
+  String get wbTriggerWordsEmpty => '目前啟用 LoRA 暫無觸發詞';
+
+  @override
+  String get wbWidthShort => '寬';
+
+  @override
+  String get wbHeightShort => '高';
+
+  @override
+  String get wbLoraCombos => 'LoRA 組合';
+
+  @override
+  String get wbSaveLoraCombo => '儲存 LoRA 組合';
+
+  @override
+  String get wbLoraComboSaved => '已儲存 LoRA 組合';
+
+  @override
+  String get wbApplyLoraCombo => '追加到目前工作流';
+
+  @override
+  String get wbLoraComboApplied => '已追加 LoRA 組合';
+
+  @override
+  String get wbLoraComboName => '組合名稱';
+
+  @override
+  String get wbNoLoraCombos => '尚無已儲存的 LoRA 組合';
+
+  @override
+  String get wbLoraComboTargetNode => '目標 LoRA 節點';
+
+  @override
+  String get wbRenameWorkflow => '重新命名工作流';
+
+  @override
+  String get wbDeleteWorkflow => '刪除工作流';
+
+  @override
+  String wbDeleteWorkflowConfirm(String name) {
+    return '確定刪除工作流「$name」嗎？';
+  }
+
+  @override
+  String get wbCopyImageWithMetadata => '複製圖片（含詮釋資料）';
+
+  @override
+  String get wbSendToObfuscation => '傳送至混淆';
+
+  @override
+  String get wbPromptCopied => '已複製 Prompt';
+
+  @override
+  String get wbRefreshLoras => '重新整理';
+
+  @override
+  String get wbLoraSortDefault => '預設排序';
+
+  @override
+  String get wbLoraSortLatest => '最新排序';
+
+  @override
+  String get wbAgentAddInstruction => '新增指令';
+
+  @override
+  String get wbAgentInstructionTitle => '標題';
+
+  @override
+  String get wbAgentInstructionContent => '指令內容';
+
+  @override
+  String get wbAgentAvailableModels => '可用模型';
+
+  @override
+  String get wbAgentFetchModels => '取得模型清單';
+
+  @override
+  String wbAgentModelsFetched(int count) {
+    return '已取得 $count 個可用模型';
+  }
+
+  @override
+  String get wbNavGroupCreate => '創作';
+
+  @override
+  String get wbNavGroupGallery => '圖庫';
+
+  @override
+  String get wbNavGroupAssets => '素材';
+
+  @override
+  String get wbNavGroupTools => '工具';
+
+  @override
+  String get wbAgentSupportsVision => '支援圖片輸入（識圖）';
+
+  @override
+  String get wbAgentSupportsVisionSub => '開啟後可向該模型傳送拖曳、貼上或選取的參考圖片';
+
+  @override
+  String get wbAgentVisionBadge => '識圖';
+
+  @override
+  String get wbAgentVisionRequired => '目前模型未開啟「支援圖片輸入（識圖）」，請先於模型設定啟用';
+
+  @override
+  String get wbAgentDeepThinking => '深度思考';
+
+  @override
+  String get wbAgentDeepThinkingSub => '開啟後允許支援推理的模型顯示可展開的思考過程';
+
+  @override
+  String get wbAgentThinkingOn => '深度思考: 開';
+
+  @override
+  String get wbAgentThinkingOff => '深度思考: 關';
+
+  @override
+  String get wbAgentOnlineLookup => '聯網角色與圖庫檢索';
+
+  @override
+  String get wbAgentOnlineLookupSub =>
+      '允許 Agent 檢索 Danbooru/Safebooru 線上圖庫與角色詞庫';
+
+  @override
+  String get wbAgentDropImages => '拖曳圖片至此作為參考圖';
+
+  @override
+  String get wbAgentManagedInPanelHint =>
+      '已設定多條指令，請於右側 Agent 面板「指令」分頁個別新增、勾選或刪除。';
 }

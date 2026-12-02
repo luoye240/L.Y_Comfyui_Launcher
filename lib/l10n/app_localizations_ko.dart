@@ -9,6 +9,710 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get wbWorkflowImport => '워크플로 가져오기';
+
+  @override
+  String get wbWorkflowLoading => '워크플로 변환 중…';
+
+  @override
+  String get wbWorkflowExport => 'API JSON 내보내기';
+
+  @override
+  String get wbWorkflowDropHint =>
+      'ComfyUI JSON 파일이나 워크플로가 포함된 이미지를 여기에 끌어 놓으세요.';
+
+  @override
+  String get wbWorkflowFileUnsupported =>
+      'ComfyUI JSON, PNG, WebP 또는 JPEG 파일을 사용하세요.';
+
+  @override
+  String get wbWorkflowFileTooLarge => '파일이 너무 커서 워크플로를 가져올 수 없습니다.';
+
+  @override
+  String get wbWorkflowImageMissing =>
+      '이 이미지에 ComfyUI 워크플로가 포함되어 있지 않습니다. ComfyUI에서 저장한 원본 파일을 사용하세요.';
+
+  @override
+  String get wbAgentModelSaved => '모델 설정을 저장했습니다.';
+
+  @override
+  String get wbWorkflowImportFailed => '워크플로를 가져오지 못했습니다';
+
+  @override
+  String get wbWorkflowName => '워크플로 이름';
+
+  @override
+  String get wbWorkflowNewVersion => '선택된 템플릿의 새 버전 저장';
+
+  @override
+  String get wbWorkflowSelectBranch => '이미지 출력을 선택하세요. 해당 출력까지의 분기만 실행됩니다.';
+
+  @override
+  String get wbWorkflowOutput => '이미지 출력';
+
+  @override
+  String get wbWorkflowDependencies => '필수 노드 유형';
+
+  @override
+  String get wbWorkflowNoOutput => '지원되는 이미지 출력이 없습니다.';
+
+  @override
+  String get wbWorkflowKeepDefault => '원래 값 유지';
+
+  @override
+  String get wbWorkflowSuggest => 'Agent가 항목별로 매핑';
+
+  @override
+  String get wbWorkflowSuggestionsReady => '제안한 매핑을 확인하세요.';
+
+  @override
+  String get wbWorkflowSave => '기본 생성에 저장';
+
+  @override
+  String get wbWorkflowPreserveLora => '원래 LoRA 체인을 유지합니다.';
+
+  @override
+  String get wbAgentTimeout => '모델 요청 시간이 초과되었습니다. 다시 보낼 수 있습니다.';
+
+  @override
+  String get wbAgentRateLimited =>
+      '모델 API 호출 한도에 도달했습니다(HTTP 429). 잠시 후 다시 시도하세요.';
+
+  @override
+  String get wbAgentPaymentRequired =>
+      '모델 API 결제가 필요합니다(HTTP 402). 제공업체 잔액과 결제 설정을 확인하세요.';
+
+  @override
+  String get wbAgentModelUnavailable =>
+      '현재 계정에서 모델을 이용할 수 없습니다. 모델 ID와 권한을 확인하세요.';
+
+  @override
+  String get wbAgentRequestRejected =>
+      '모델 서비스가 요청을 거부했습니다. 도구 호출 지원 여부를 확인하세요.';
+
+  @override
+  String get wbAgentWorking => '모델 응답을 기다리는 중…';
+
+  @override
+  String get wbAgentStop => '요청 중지';
+
+  @override
+  String get wbAgentStopped => '모델 요청을 중지했습니다.';
+
+  @override
+  String get wbAgentCheck => '연결 확인';
+
+  @override
+  String get wbAgentCheckPassed => '인증에 성공했고 모델이 목록에 있습니다.';
+
+  @override
+  String get wbAgentCheckNotListed => '인증에 성공했습니다. 이 키에 해당하는 목록에 모델이 없습니다.';
+
+  @override
+  String get wbAgent => '에이전트';
+
+  @override
+  String get wbAgentModelSettings => '모델 및 API';
+
+  @override
+  String get wbAgentNewChat => '새 대화';
+
+  @override
+  String get wbAgentOpenPanel => 'Agent 패널 열기';
+
+  @override
+  String get wbAgentHidePanel => 'Agent 패널 닫기';
+
+  @override
+  String get wbAgentCloseChat => '대화 닫기';
+
+  @override
+  String get wbAgentHint => '원하는 이미지를 설명하면 검토할 수 있는 프롬프트를 작성합니다.';
+
+  @override
+  String get wbAgentInput => '생성할 이미지 설명';
+
+  @override
+  String get wbAgentSend => '보내기';
+
+  @override
+  String get wbAgentReview => '생성 전 확인';
+
+  @override
+  String get wbAgentConfirm => '확인하고 생성';
+
+  @override
+  String get wbAgentReject => '초안 거절';
+
+  @override
+  String get wbAgentStale => '생성 설정이 변경되었습니다. 카드를 갱신하고 다시 확인하세요.';
+
+  @override
+  String get wbAgentRefresh => '확인 카드 갱신';
+
+  @override
+  String get wbAgentMissingLoras => '이 인스턴스에 없는 LoRA';
+
+  @override
+  String get wbAgentSettingsRequired => 'ComfyUI 연결 및 생성 설정을 확인하세요.';
+
+  @override
+  String get wbAgentKeyRequired => '모델 및 API에서 키를 입력하세요.';
+
+  @override
+  String get wbAgentUnauthorized => '모델 API가 키를 거부했습니다(401). 모델 및 API를 확인하세요.';
+
+  @override
+  String get wbAgentModelFailed => '모델에 연결하거나 응답을 준비하지 못했습니다.';
+
+  @override
+  String get wbAgentApiUrl => '기본 URL';
+
+  @override
+  String get wbAgentModelId => '모델 ID';
+
+  @override
+  String get wbAgentModelHint =>
+      '도구 호출을 지원하는 채팅 모델을 입력하세요. 설명은 선택한 모델 서비스에 전송됩니다.';
+
+  @override
+  String get wbAgentKeyStored => '이 엔드포인트의 키가 저장되어 있습니다.';
+
+  @override
+  String get wbAgentOpenImage => '캔버스에서 보기';
+
+  @override
+  String get wbAgentApiKey => 'API 키';
+
+  @override
+  String get wbTitle => 'ComfyUI 작업대';
+
+  @override
+  String get wbServer => 'ComfyUI 주소';
+
+  @override
+  String get wbConnect => '연결';
+
+  @override
+  String get wbConnecting => '연결 중';
+
+  @override
+  String get wbConnected => '연결됨';
+
+  @override
+  String get wbDisconnected => '연결 안 됨';
+
+  @override
+  String get wbParameters => '생성 설정';
+
+  @override
+  String get wbPresets => '프리셋';
+
+  @override
+  String get wbUnsaved => '저장하지 않은 초안';
+
+  @override
+  String get wbSaveAs => '새 프리셋으로 저장';
+
+  @override
+  String get wbPresetName => '프리셋 이름';
+
+  @override
+  String get wbTemplate => '워크플로';
+
+  @override
+  String get wbDiffusionModels => 'Diffusion Models (확산 모델)';
+
+  @override
+  String get wbWorkflowImageReview => 'ComfyUI에서 이미지 확인';
+
+  @override
+  String get wbWorkflowReviewWarning =>
+      '이 분기는 이미지 확인을 기다립니다. 이 화면에서 실행하려면 확인 스위치를 연결하고 기본 생성에서 끄세요.';
+
+  @override
+  String get wbWorkflowRequestRejected =>
+      '모델 서비스가 매핑 요청을 거부했습니다(HTTP 400 또는 422). 모델 및 API 설정을 확인하세요.';
+
+  @override
+  String get wbWorkflowInvalidResponse =>
+      '모델 응답에서 매핑을 읽을 수 없습니다. 다시 시도하거나 직접 선택하세요.';
+
+  @override
+  String get wbWorkflowNoMatch =>
+      'Agent가 확인된 매핑을 찾지 못했습니다. 아래에서 직접 선택할 수 있습니다.';
+
+  @override
+  String get wbCheckpoint => '체크포인트';
+
+  @override
+  String get wbDiffusionModel => '확산 모델';
+
+  @override
+  String get wbTextEncoder => '텍스트 인코더';
+
+  @override
+  String get wbVae => 'VAE';
+
+  @override
+  String get wbPromptUnmapped => '선택한 템플릿에 이 프롬프트 입력이 연결되어 있지 않습니다.';
+
+  @override
+  String get wbRoles => '캐릭터 프롬프트';
+
+  @override
+  String get wbRoleName => '캐릭터';
+
+  @override
+  String get wbAddRole => '캐릭터 추가';
+
+  @override
+  String get wbRoleSlot => '캐릭터 텍스트 입력';
+
+  @override
+  String get wbAddRoleSlot => '캐릭터 텍스트 입력 연결';
+
+  @override
+  String get wbAppendRoles => '순서대로 긍정 프롬프트에 추가';
+
+  @override
+  String get wbAppendRolesNote => '텍스트만 추가됩니다. 캐릭터 위치는 지정되지 않습니다.';
+
+  @override
+  String get wbRoleInactive => '이 캐릭터는 전송되지 않습니다.';
+
+  @override
+  String get wbRolePrompt => '캐릭터 설명';
+
+  @override
+  String get wbEffectivePositive => 'ComfyUI에 전송할 긍정 프롬프트';
+
+  @override
+  String get wbReferenceImages => '참조 이미지';
+
+  @override
+  String get wbReferenceUploadNote => '생성할 때 로컬 이미지가 연결된 ComfyUI에 업로드됩니다.';
+
+  @override
+  String get wbReferenceMissing => '읽을 수 있는 이미지를 선택하세요';
+
+  @override
+  String get wbReferenceBranchDefault => '실행 시간 분기 · 비워 두면 워크플로 이미지 사용';
+
+  @override
+  String get wbChooseReference => '참조 이미지 선택';
+
+  @override
+  String get wbReplaceReference => '참조 이미지 바꾸기';
+
+  @override
+  String get wbWorkflowSize => '크기는 워크플로에서 결정';
+
+  @override
+  String get wbDimensionInvalid => '범위와 16의 배수 확인';
+
+  @override
+  String get wbUseNearestSize => '가장 가까운 유효 크기 사용';
+
+  @override
+  String get wbSwapSize => '너비와 높이 바꾸기';
+
+  @override
+  String get wbModelComponents => '모델 구성 요소';
+
+  @override
+  String get wbDeletePreset => '현재 프리셋 삭제';
+
+  @override
+  String get wbReferenceFromWorkflow => '워크플로 이미지 사용';
+
+  @override
+  String get wbPromptBlocks => '프롬프트 블록';
+
+  @override
+  String get wbBlockQuality => '품질';
+
+  @override
+  String get wbBlockPhotography => '사진 표현';
+
+  @override
+  String get wbBlockLighting => '조명';
+
+  @override
+  String get wbBlockTarget => '삽입 위치';
+
+  @override
+  String get wbBlockSearch => '블록 검색';
+
+  @override
+  String get wbBlockEmpty => '일치하는 블록이 없습니다';
+
+  @override
+  String get wbBlockEdit => '블록 편집';
+
+  @override
+  String get wbBlockNew => '새 블록';
+
+  @override
+  String get wbBlockName => '블록 이름';
+
+  @override
+  String get wbBlockText => '프롬프트 본문';
+
+  @override
+  String get wbBlockUndo => '블록 삽입 실행 취소';
+
+  @override
+  String get wbAgentConversation => '대화';
+
+  @override
+  String get wbAgentArtifacts => '결과물';
+
+  @override
+  String get wbAgentInstructions => '지침';
+
+  @override
+  String get wbAgentGlobalInstructions => '전역 지침';
+
+  @override
+  String get wbAgentSessionInstructions => '이 대화의 지침';
+
+  @override
+  String get wbAgentGlobalScope => '다음 메시지부터 모든 대화에 적용됩니다.';
+
+  @override
+  String get wbAgentSessionScope => '다음 메시지부터 이 대화에 적용됩니다.';
+
+  @override
+  String get wbAgentNoArtifacts => '이 대화에 초안이나 생성 결과가 아직 없습니다.';
+
+  @override
+  String get wbClearInstructions => '지침 지우기';
+
+  @override
+  String get wbAgentLocateGallery => '갤러리에서 찾기';
+
+  @override
+  String get wbAgentLocatedResult => '찾은 작품';
+
+  @override
+  String get wbPositive => '긍정 프롬프트';
+
+  @override
+  String get wbNegative => '부정 프롬프트';
+
+  @override
+  String get wbWidth => '너비';
+
+  @override
+  String get wbHeight => '높이';
+
+  @override
+  String get wbSteps => '스텝 수';
+
+  @override
+  String get wbCfg => 'CFG';
+
+  @override
+  String get wbScheduler => '스케줄러';
+
+  @override
+  String get wbLora => 'LoRA';
+
+  @override
+  String get wbAddLora => 'LoRA 추가';
+
+  @override
+  String get wbLoraAllFolders => '전체 LoRA';
+
+  @override
+  String get wbLoraTarget => '워크플로 노드';
+
+  @override
+  String get wbLoraAdded => '추가됨';
+
+  @override
+  String get wbLoraUnmarked => '미표기';
+
+  @override
+  String get wbLivePreview => '실시간 샘플링 미리보기';
+
+  @override
+  String get wbModelWeight => '모델 강도';
+
+  @override
+  String get wbClipWeight => 'CLIP 강도';
+
+  @override
+  String get wbMoveUp => '위로 이동';
+
+  @override
+  String get wbMoveDown => '아래로 이동';
+
+  @override
+  String get wbGenerate => '생성';
+
+  @override
+  String get wbCanvas => '캔버스';
+
+  @override
+  String get wbGallery => '로컬 갤러리';
+
+  @override
+  String get wbWorkspace => '작업대';
+
+  @override
+  String get wbCanvasFit => '화면에 맞추기';
+
+  @override
+  String get wbCanvasAdd => '최근 결과 추가';
+
+  @override
+  String get wbCanvasRemove => '캔버스에서 제거';
+
+  @override
+  String get wbCanvasCompare => '나란히 비교';
+
+  @override
+  String get wbCanvasEndComparison => '비교 종료';
+
+  @override
+  String get wbCanvasChooseComparison => '두 번째 이미지 선택';
+
+  @override
+  String get wbCanvasZoomIn => '확대';
+
+  @override
+  String get wbCanvasZoomOut => '축소';
+
+  @override
+  String get wbGallerySearch => '프롬프트, 모델, LoRA 검색';
+
+  @override
+  String get wbChatHistory => '대화 기록';
+
+  @override
+  String get wbChatSearch => '대화 검색';
+
+  @override
+  String get wbImportedImages => '로컬 폴더';
+
+  @override
+  String get wbAddGalleryFolder => '이미지 폴더 추가';
+
+  @override
+  String get wbRemoveGalleryFolder => '갤러리에서 폴더 제외';
+
+  @override
+  String get wbGalleryCollections => '컬렉션';
+
+  @override
+  String get wbGalleryNewCollection => '새 컬렉션';
+
+  @override
+  String get wbGalleryFolders => '폴더';
+
+  @override
+  String get wbGalleryRefresh => '폴더 새로 고침';
+
+  @override
+  String get wbGalleryIndexing => '이미지 검색 중';
+
+  @override
+  String get wbGalleryIndexed => '인덱스 동기화됨';
+
+  @override
+  String get wbGalleryFolderError => '일부 파일을 읽을 수 없습니다';
+
+  @override
+  String get wbGalleryCrop => '썸네일 채우기';
+
+  @override
+  String get wbGalleryFit => '썸네일 전체 표시';
+
+  @override
+  String get wbGalleryRows => '한 열 보기';
+
+  @override
+  String get wbGallerySort => '날짜순';
+
+  @override
+  String get wbGalleryNewest => '최신순';
+
+  @override
+  String get wbGalleryOldest => '오래된 순';
+
+  @override
+  String get wbGalleryGroup => '이미지 그룹화';
+
+  @override
+  String get wbGalleryByDay => '일별';
+
+  @override
+  String get wbGalleryByMonth => '월별';
+
+  @override
+  String get wbGalleryUngrouped => '그룹화 안 함';
+
+  @override
+  String get wbGalleryMultiSelect => '이미지 여러 개 선택';
+
+  @override
+  String get wbGalleryDateRange => '날짜 범위';
+
+  @override
+  String get wbGalleryFileSize => '파일 크기';
+
+  @override
+  String get wbGalleryModified => '수정 시간';
+
+  @override
+  String get wbGalleryNoMetadata => '읽을 수 있는 생성 메타데이터가 없습니다';
+
+  @override
+  String get wbAgentContextLimit => '대화 또는 지시가 모델의 컨텍스트 한도를 초과했습니다。';
+
+  @override
+  String get wbUnknownModel => '알 수 없는 모델';
+
+  @override
+  String get wbManualSource => '수동 생성';
+
+  @override
+  String get wbWorkSource => '생성 출처';
+
+  @override
+  String get wbAllWorks => '모든 이미지';
+
+  @override
+  String get wbThumbnailSize => '썸네일 크기';
+
+  @override
+  String get wbSelectWork => '이미지를 선택하여 상세 정보를 보세요';
+
+  @override
+  String get wbRestoreSnapshotUnavailable => '저장된 워크플로 버전 또는 필수 설정이 없습니다.';
+
+  @override
+  String get wbMissingWorkModels => '이 ComfyUI에 없는 모델';
+
+  @override
+  String get wbArchivedDate => '작업 파일 기준 날짜';
+
+  @override
+  String get wbOpenInWorkspace => '생성 화면에서 보기';
+
+  @override
+  String wbMissingWorkFiles(String count) {
+    return '누락된 파일 $count개';
+  }
+
+  @override
+  String get wbGalleryFavorite => '즐겨찾기 추가';
+
+  @override
+  String get wbGalleryUnfavorite => '즐겨찾기 제거';
+
+  @override
+  String get wbGalleryFavorites => '즐겨찾기';
+
+  @override
+  String get wbGalleryDate => '날짜';
+
+  @override
+  String get wbGalleryLora => 'LoRA';
+
+  @override
+  String get wbGalleryAll => '전체';
+
+  @override
+  String get wbGalleryAddToCanvas => '캔버스에 추가';
+
+  @override
+  String get wbGalleryDetails => '결과 세부 정보';
+
+  @override
+  String get wbNoImages => '아직 이미지가 없습니다';
+
+  @override
+  String get wbRestore => '생성 설정 복원';
+
+  @override
+  String get wbNotAvailable => '이 인스턴스에서 사용할 수 없음';
+
+  @override
+  String get wbRandomSeed => '무작위 시드';
+
+  @override
+  String get wbFixedSeed => '고정 시드';
+
+  @override
+  String get wbInvalidNumber => '유효한 숫자를 입력하세요';
+
+  @override
+  String get wbPickModel => '값을 선택하세요';
+
+  @override
+  String get wbSubmitting => '제출 중';
+
+  @override
+  String get wbQueued => '대기 중';
+
+  @override
+  String get wbRunning => '생성 중';
+
+  @override
+  String get wbCompleted => '완료';
+
+  @override
+  String get wbFailed => '생성 실패';
+
+  @override
+  String get wbCancelled => '취소됨';
+
+  @override
+  String get wbUnknown => '제출 결과를 확인할 수 없음';
+
+  @override
+  String get wbLost => '작업을 복구할 수 없음';
+
+  @override
+  String get wbUnavailable => '작업 상태를 확인할 수 없음';
+
+  @override
+  String get wbStopped => '추적 중지됨';
+
+  @override
+  String get wbStopTracking => '추적 중지';
+
+  @override
+  String get wbResume => '추적 재개';
+
+  @override
+  String get wbCancelTask => '작업 취소';
+
+  @override
+  String get wbSearchLora => 'LoRA 검색';
+
+  @override
+  String get wbNoMatches => '일치하는 항목이 없습니다';
+
+  @override
+  String get wbConnectionFailed => '연결 실패';
+
+  @override
+  String get wbSettingsError => '작업 공간 데이터를 읽거나 쓸 수 없습니다';
+
+  @override
+  String get wbResultRestored => '초안에 설정을 복원했습니다';
+
+  @override
+  String get wbInvalidPrompt => '긍정 프롬프트를 입력하세요';
+
+  @override
+  String get wbImageUnavailable => '이미지를 표시할 수 없습니다';
+
+  @override
   String get set_importInstallation => '이전 설치 폴더에서 가져오기';
 
   @override
@@ -19829,4 +20533,269 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get gen_turboSwitchedOffForPrecise =>
       '정밀 참조는 일반 모드가 필요해 V5 Full로 자동 전환했습니다';
+
+  @override
+  String get wbLoraEmpty => '설정된 LoRA 없음';
+
+  @override
+  String wbLoraConnected(String node) {
+    return '노드 #$node에서 연결됨';
+  }
+
+  @override
+  String get wbLoraFollowsModel => '모델 값 사용';
+
+  @override
+  String get wbLoraClipUnused => '이 분기에서는 사용 안 함';
+
+  @override
+  String get wbLoraInactive => '비활성';
+
+  @override
+  String get wbBlockInsertTarget => '블록을 삽입할 위치';
+
+  @override
+  String get wbLoraEnable => 'LoRA 사용';
+
+  @override
+  String get wbLoraDisable => 'LoRA 사용 안 함';
+
+  @override
+  String get wbLoraBranchInactive => '현재 분기에서 비활성';
+
+  @override
+  String get wbLoraMoveToNode => '노드로 이동';
+
+  @override
+  String get wbCopyOriginalImage => '원본 이미지 복사 (워크플로 포함)';
+
+  @override
+  String get wbCopyPixelImage => '순수 픽셀 이미지 복사 (메타데이터 없음)';
+
+  @override
+  String get wbCopiedOriginalImage => '워크플로가 포함된 원본 이미지를 복사했습니다';
+
+  @override
+  String get wbCopiedPixelImage => '메타데이터 없는 픽셀 이미지를 복사했습니다';
+
+  @override
+  String get wbCopyImageFailed => '이미지 복사에 실패했습니다';
+
+  @override
+  String get wbRevealInFolder => '폴더에서 열기 및 선택';
+
+  @override
+  String get wbAvoidDuplicateSave => 'Only keep ComfyUI saved images';
+
+  @override
+  String get wbAvoidDuplicateSaveNote =>
+      'When a workflow saves output via SaveImage locally, reference ComfyUI\'s file directly instead of keeping a duplicate copy. Preview-only workflows still save locally.';
+
+  @override
+  String get wbComfyOutputDirectory => 'ComfyUI output folder';
+
+  @override
+  String get wbComfyOutputDirectoryHint =>
+      'Select ComfyUI output folder (optional if added to gallery folders)';
+
+  @override
+  String get wbTriggerWordToggleHint =>
+      'Click to enable or disable trigger word';
+
+  @override
+  String get wbObfuscationTitle => 'Image Deobfuscator';
+
+  @override
+  String get wbObfuscationNav => 'Deobfuscate';
+
+  @override
+  String get wbObfuscationModeAuto => 'Auto';
+
+  @override
+  String get wbObfuscationModeDeobfuscate => 'Deobfuscate';
+
+  @override
+  String get wbObfuscationModeObfuscate => 'Obfuscate';
+
+  @override
+  String get wbObfuscationDropHint =>
+      'Drop images here to auto deobfuscate / obfuscate locally (never uploaded)';
+
+  @override
+  String get wbObfuscationPickFiles => 'Choose Images';
+
+  @override
+  String get wbObfuscationPaste => 'Paste Image';
+
+  @override
+  String get wbObfuscationOriginal => 'Original';
+
+  @override
+  String get wbObfuscationResult => 'Output';
+
+  @override
+  String get wbObfuscationActionDeobfuscated => 'Deobfuscated';
+
+  @override
+  String get wbObfuscationActionObfuscated => 'Obfuscated';
+
+  @override
+  String get wbObfuscationCopyResult => 'Copy Result';
+
+  @override
+  String get wbObfuscationSaveResult => 'Save PNG';
+
+  @override
+  String get wbObfuscationSaveAll => 'Save All';
+
+  @override
+  String get wbObfuscationCopied => 'Copied result image';
+
+  @override
+  String wbObfuscationSaved(int count) {
+    return 'Saved $count image(s)';
+  }
+
+  @override
+  String get wbObfuscationProcessing => 'Processing locally...';
+
+  @override
+  String get wbObfuscationEmptyClipboard =>
+      'Clipboard does not contain an image';
+
+  @override
+  String get wbLoraTriggerWords => 'LoRA 트리거 워드';
+
+  @override
+  String get wbTriggerWordsEmpty => '활성 LoRA에 트리거 워드가 없습니다';
+
+  @override
+  String get wbWidthShort => '너비';
+
+  @override
+  String get wbHeightShort => '높이';
+
+  @override
+  String get wbLoraCombos => 'LoRA 조합';
+
+  @override
+  String get wbSaveLoraCombo => 'LoRA 조합 저장';
+
+  @override
+  String get wbLoraComboSaved => 'LoRA 조합이 저장되었습니다';
+
+  @override
+  String get wbApplyLoraCombo => '워크플로에 추가';
+
+  @override
+  String get wbLoraComboApplied => 'LoRA 조합을 추가했습니다';
+
+  @override
+  String get wbLoraComboName => '조합 이름';
+
+  @override
+  String get wbNoLoraCombos => '저장된 LoRA 조합이 없습니다';
+
+  @override
+  String get wbLoraComboTargetNode => '대상 LoRA 노드';
+
+  @override
+  String get wbRenameWorkflow => '워크플로 이름 바꾸기';
+
+  @override
+  String get wbDeleteWorkflow => '워크플로 삭제';
+
+  @override
+  String wbDeleteWorkflowConfirm(String name) {
+    return '워크플로 \"$name\"을(를) 삭제하시겠습니까?';
+  }
+
+  @override
+  String get wbCopyImageWithMetadata => '이미지 복사(메타데이터 포함)';
+
+  @override
+  String get wbSendToObfuscation => '난독화로 보내기';
+
+  @override
+  String get wbPromptCopied => 'Prompt 복사됨';
+
+  @override
+  String get wbRefreshLoras => '새로고침';
+
+  @override
+  String get wbLoraSortDefault => '기본 정렬';
+
+  @override
+  String get wbLoraSortLatest => '최신순';
+
+  @override
+  String get wbAgentAddInstruction => '지침 추가';
+
+  @override
+  String get wbAgentInstructionTitle => '제목';
+
+  @override
+  String get wbAgentInstructionContent => '지침 내용';
+
+  @override
+  String get wbAgentAvailableModels => '사용 가능한 모델';
+
+  @override
+  String get wbAgentFetchModels => '모델 목록 가져오기';
+
+  @override
+  String wbAgentModelsFetched(int count) {
+    return '사용 가능한 모델 $count개를 불러왔습니다';
+  }
+
+  @override
+  String get wbNavGroupCreate => '생성';
+
+  @override
+  String get wbNavGroupGallery => '갤러리';
+
+  @override
+  String get wbNavGroupAssets => '에셋';
+
+  @override
+  String get wbNavGroupTools => '도구';
+
+  @override
+  String get wbAgentSupportsVision => '이미지 입력 지원(비전)';
+
+  @override
+  String get wbAgentSupportsVisionSub => '드래그, 붙여넣기 또는 선택한 참조 이미지를 모델로 전송합니다';
+
+  @override
+  String get wbAgentVisionBadge => '이미지 지원';
+
+  @override
+  String get wbAgentVisionRequired =>
+      '이미지를 보내려면 모델 설정에서 \'이미지 입력 지원(비전)\'을 켜세요';
+
+  @override
+  String get wbAgentDeepThinking => '깊은 사고';
+
+  @override
+  String get wbAgentDeepThinkingSub => '추론 모델이 생각 과정을 펼칠 수 있게 허용합니다';
+
+  @override
+  String get wbAgentThinkingOn => '사고: 켜짐';
+
+  @override
+  String get wbAgentThinkingOff => '사고: 꺼짐';
+
+  @override
+  String get wbAgentOnlineLookup => '온라인 캐릭터 및 갤러리 검색';
+
+  @override
+  String get wbAgentOnlineLookupSub =>
+      'Danbooru/Safebooru 등 온라인 갤러리 및 태그 사전을 조회합니다';
+
+  @override
+  String get wbAgentDropImages => '참조 이미지를 여기에 드롭하세요';
+
+  @override
+  String get wbAgentManagedInPanelHint =>
+      '여러 지침이 설정되어 있습니다. Agent 패널의 \'지침\' 탭에서 개별 추가·전환·삭제하세요.';
 }

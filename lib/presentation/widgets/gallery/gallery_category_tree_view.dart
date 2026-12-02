@@ -183,10 +183,10 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
   List<Widget> _buildLibraryEntries() {
     final l10n = context.l10n;
     return [
-      _SidebarSectionHeader(label: l10n.localGallery_sectionLibrary),
+      GallerySidebarSectionHeader(label: l10n.localGallery_sectionLibrary),
       _buildImageDropTarget(
         categoryId: null,
-        child: _CategoryItem(
+        child: GalleryCategoryItem(
           key: const Key('gallery-sidebar-all'),
           icon: StudioIcons.galleryImage,
           label: l10n.localGallery_allImages,
@@ -196,7 +196,7 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
           onTap: () => widget.onCategorySelected(null),
         ),
       ),
-      _CategoryItem(
+      GalleryCategoryItem(
         key: const Key('gallery-sidebar-favorites'),
         icon: widget.selectedCategoryId == 'favorites'
             ? StudioIcons.galleryHeartFilled
@@ -208,7 +208,7 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
         onTap: () => widget.onCategorySelected('favorites'),
       ),
       if (widget.onOpenTrash != null)
-        _CategoryItem(
+        GalleryCategoryItem(
           key: const Key('gallery-sidebar-recent'),
           icon: Icons.history_outlined,
           label: l10n.localGallery_recentViews,
@@ -217,7 +217,7 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
           onTap: () => widget.onCategorySelected('recent'),
         ),
       if (widget.onOpenTrash != null)
-        _CategoryItem(
+        GalleryCategoryItem(
           key: const Key('gallery-sidebar-trash'),
           icon: StudioIcons.galleryTrash,
           label: l10n.localGallery_trashTitle,
@@ -250,7 +250,7 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
               children: [
                 ..._buildLibraryEntries(),
-                _SidebarSectionHeader(
+                GallerySidebarSectionHeader(
                   key: const Key('gallery-sidebar-section-collections'),
                   label: l10n.localGallery_sectionCollections,
                   expanded: collectionsOpen,
@@ -261,7 +261,7 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
                       : null,
                 ),
                 if (collectionsOpen) ..._buildCollectionItems(theme),
-                _SidebarSectionHeader(
+                GallerySidebarSectionHeader(
                   key: const Key('gallery-sidebar-section-folders'),
                   label: l10n.localGallery_sectionFolders,
                   expanded: foldersOpen,
@@ -334,7 +334,7 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
     final uncategorized = category.isUncategorizedFolder;
     final isReadOnly = category.isExternal || uncategorized;
 
-    Widget categoryItem = _CategoryItem(
+    Widget categoryItem = GalleryCategoryItem(
       key: uncategorized ? const Key('gallery-sidebar-uncategorized') : null,
       icon: uncategorized
           ? StudioIcons.galleryArchive
@@ -529,7 +529,7 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
     final hasChildren = widget.collections.any((c) => c.parentId == folder.id);
     final isExpanded = _expandedIds.contains(folder.id);
 
-    Widget row = _CategoryItem(
+    Widget row = GalleryCategoryItem(
       icon: StudioIcons.galleryFolder,
       label: folder.name,
       count: folder.imageCount,
@@ -589,7 +589,7 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
   ) {
     final selectedId = '$collectionSelectedIdPrefix${collection.id}';
 
-    final row = _CategoryItem(
+    final row = GalleryCategoryItem(
       icon: StudioIcons.galleryCollection,
       label: collection.name,
       count: collection.imageCount,
@@ -1101,7 +1101,7 @@ class _GalleryCategoryTreeViewState extends State<GalleryCategoryTreeView> {
   }
 }
 
-class _CategoryItem extends StatefulWidget {
+class GalleryCategoryItem extends StatefulWidget {
   final IconData icon;
   final String label;
   final int? count;
@@ -1117,6 +1117,7 @@ class _CategoryItem extends StatefulWidget {
   final VoidCallback? onAddSubCollection;
   final VoidCallback? onAddSubFolder;
   final VoidCallback? onMoveToRoot;
+  final Widget? trailing;
 
   /// 是否显示拖拽小点（悬停时；与 onRename 解耦，外部图源根级排序也显示）
   final bool showDragHandle;
@@ -1124,7 +1125,7 @@ class _CategoryItem extends StatefulWidget {
   /// 树形行预留展开箭头位，资料库行不需要
   final bool showChevronSlot;
 
-  const _CategoryItem({
+  const GalleryCategoryItem({
     super.key,
     required this.icon,
     required this.label,
@@ -1141,15 +1142,16 @@ class _CategoryItem extends StatefulWidget {
     this.onAddSubCollection,
     this.onAddSubFolder,
     this.onMoveToRoot,
+    this.trailing,
     this.showDragHandle = false,
     this.showChevronSlot = true,
   });
 
   @override
-  State<_CategoryItem> createState() => _CategoryItemState();
+  State<GalleryCategoryItem> createState() => _GalleryCategoryItemState();
 }
 
-class _CategoryItemState extends State<_CategoryItem> {
+class _GalleryCategoryItemState extends State<GalleryCategoryItem> {
   bool _isHovering = false;
   bool _isEditing = false;
   late TextEditingController _editController;
@@ -1161,7 +1163,7 @@ class _CategoryItemState extends State<_CategoryItem> {
   }
 
   @override
-  void didUpdateWidget(covariant _CategoryItem oldWidget) {
+  void didUpdateWidget(covariant GalleryCategoryItem oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.label != widget.label && !_isEditing) {
       _editController.text = widget.label;
@@ -1268,6 +1270,7 @@ class _CategoryItemState extends State<_CategoryItem> {
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
+            if (_isHovering && widget.trailing != null) widget.trailing!,
           ],
         ),
       ),
@@ -1412,8 +1415,8 @@ class _CategoryItemState extends State<_CategoryItem> {
 }
 
 /// 侧栏分组标题（资料库 / 收藏集 / 文件夹）：可收起，右侧可带新建按钮。
-class _SidebarSectionHeader extends StatefulWidget {
-  const _SidebarSectionHeader({
+class GallerySidebarSectionHeader extends StatefulWidget {
+  const GallerySidebarSectionHeader({
     super.key,
     required this.label,
     this.expanded,
@@ -1431,10 +1434,12 @@ class _SidebarSectionHeader extends StatefulWidget {
   final String? addTooltip;
 
   @override
-  State<_SidebarSectionHeader> createState() => _SidebarSectionHeaderState();
+  State<GallerySidebarSectionHeader> createState() =>
+      _GallerySidebarSectionHeaderState();
 }
 
-class _SidebarSectionHeaderState extends State<_SidebarSectionHeader> {
+class _GallerySidebarSectionHeaderState
+    extends State<GallerySidebarSectionHeader> {
   bool _hovered = false;
 
   @override
@@ -1444,6 +1449,8 @@ class _SidebarSectionHeaderState extends State<_SidebarSectionHeader> {
     final collapsible = widget.expanded != null && widget.onToggle != null;
     final label = Text(
       widget.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: theme.textTheme.labelSmall?.copyWith(
         fontSize: 12,
         color: colors.onSurfaceVariant,
@@ -1459,35 +1466,37 @@ class _SidebarSectionHeaderState extends State<_SidebarSectionHeader> {
           height: 26,
           child: Row(
             children: [
-              if (collapsible)
-                InkWell(
-                  onTap: widget.onToggle,
-                  borderRadius: BorderRadius.circular(4),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        label,
-                        const SizedBox(width: 2),
-                        AnimatedOpacity(
-                          opacity: _hovered || widget.expanded == false ? 1 : 0,
-                          duration: const Duration(milliseconds: 120),
-                          child: Icon(
-                            widget.expanded!
-                                ? StudioIcons.galleryChevronDown
-                                : StudioIcons.galleryChevronRight,
-                            size: 14,
-                            color: colors.onSurfaceVariant,
+              Expanded(
+                child: collapsible
+                    ? InkWell(
+                        onTap: widget.onToggle,
+                        borderRadius: BorderRadius.circular(4),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(child: label),
+                              const SizedBox(width: 2),
+                              AnimatedOpacity(
+                                opacity: _hovered || widget.expanded == false
+                                    ? 1
+                                    : 0,
+                                duration: const Duration(milliseconds: 120),
+                                child: Icon(
+                                  widget.expanded!
+                                      ? StudioIcons.galleryChevronDown
+                                      : StudioIcons.galleryChevronRight,
+                                  size: 14,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                label,
-              const Spacer(),
+                      )
+                    : label,
+              ),
               if (widget.onAdd != null)
                 IconButton(
                   onPressed: widget.onAdd,

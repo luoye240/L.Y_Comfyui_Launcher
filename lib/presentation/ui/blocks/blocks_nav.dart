@@ -652,15 +652,18 @@ class _BlocksNavState extends State<BlocksNav> {
                 spacing: 8,
                 children: [
                   Icon(StudioIcons.promptBlocks, size: 18, color: c.accent),
-                  Text(
-                    l10n.blocks_title,
-                    style: UiText.sans(
-                      14,
-                      weight: FontWeight.w700,
-                      color: c.ink,
+                  Expanded(
+                    child: Text(
+                      l10n.blocks_title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: UiText.sans(
+                        14,
+                        weight: FontWeight.w700,
+                        color: c.ink,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   UiIconBox(
                     key: const Key('blocks-collapse-nav'),
                     glyph: UiGlyphs.doubleLeft,
@@ -680,71 +683,74 @@ class _BlocksNavState extends State<BlocksNav> {
               ),
             ),
           ),
-          Builder(
-            builder: (ctx) => UiPressable(
-              key: const Key('blocks-io'),
-              onTap: () {
-                final box = ctx.findRenderObject()! as RenderBox;
-                ctrl.openMenu(
-                  UiPopoverAnchor(
-                    box.localToGlobal(box.size.topRight(const Offset(-8, -6))),
-                    alignBottom: true,
-                    alignRight: true,
-                  ),
-                  width: 220,
-                  [
-                    UiMenuItem(
-                      glyph: UiGlyphs.file,
-                      label: l10n.blocks_importTxt,
-                      onTap: a.onImportTxt,
-                    ),
-                    UiMenuItem(
-                      glyph: UiGlyphs.folder,
-                      label: l10n.blocks_importFolder,
-                      onTap: a.onImportFolder,
-                    ),
-                    UiMenuItem(
-                      glyph: UiGlyphs.sort,
-                      label: l10n.blocks_importCuration,
-                      onTap: a.onImportCuration,
-                    ),
-                    UiMenuItem(
-                      glyph: UiGlyphs.upload,
-                      label: l10n.blocks_exportBackup,
-                      divider: true,
-                      onTap: a.onExportBackup,
-                    ),
-                    UiMenuItem(
-                      glyph: UiGlyphs.download,
-                      label: l10n.blocks_importBackup,
-                      onTap: a.onImportBackup,
-                    ),
-                  ],
-                );
-              },
-              builder: (context, hover) => Container(
-                height: 44,
-                padding: const EdgeInsets.only(left: 18, right: 12),
-                decoration: BoxDecoration(
-                  color: hover ? c.hover : null,
-                  border: Border(top: BorderSide(color: c.line)),
-                ),
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    UiGlyph(UiGlyphs.upload, size: 15, color: c.muted),
-                    Expanded(
-                      child: Text(
-                        l10n.blocks_importExport,
-                        style: UiText.sans(12.5, color: c.muted),
+          if (!d.workbench)
+            Builder(
+              builder: (ctx) => UiPressable(
+                key: const Key('blocks-io'),
+                onTap: () {
+                  final box = ctx.findRenderObject()! as RenderBox;
+                  ctrl.openMenu(
+                    UiPopoverAnchor(
+                      box.localToGlobal(
+                        box.size.topRight(const Offset(-8, -6)),
                       ),
+                      alignBottom: true,
+                      alignRight: true,
                     ),
-                    UiGlyph(UiGlyphs.chevronRight, size: 14, color: c.faint),
-                  ],
+                    width: 220,
+                    [
+                      UiMenuItem(
+                        glyph: UiGlyphs.file,
+                        label: l10n.blocks_importTxt,
+                        onTap: a.onImportTxt,
+                      ),
+                      UiMenuItem(
+                        glyph: UiGlyphs.folder,
+                        label: l10n.blocks_importFolder,
+                        onTap: a.onImportFolder,
+                      ),
+                      UiMenuItem(
+                        glyph: UiGlyphs.sort,
+                        label: l10n.blocks_importCuration,
+                        onTap: a.onImportCuration,
+                      ),
+                      UiMenuItem(
+                        glyph: UiGlyphs.upload,
+                        label: l10n.blocks_exportBackup,
+                        divider: true,
+                        onTap: a.onExportBackup,
+                      ),
+                      UiMenuItem(
+                        glyph: UiGlyphs.download,
+                        label: l10n.blocks_importBackup,
+                        onTap: a.onImportBackup,
+                      ),
+                    ],
+                  );
+                },
+                builder: (context, hover) => Container(
+                  height: 44,
+                  padding: const EdgeInsets.only(left: 18, right: 12),
+                  decoration: BoxDecoration(
+                    color: hover ? c.hover : null,
+                    border: Border(top: BorderSide(color: c.line)),
+                  ),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      UiGlyph(UiGlyphs.upload, size: 15, color: c.muted),
+                      Expanded(
+                        child: Text(
+                          l10n.blocks_importExport,
+                          style: UiText.sans(12.5, color: c.muted),
+                        ),
+                      ),
+                      UiGlyph(UiGlyphs.chevronRight, size: 14, color: c.faint),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

@@ -9,6 +9,729 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get wbWorkflowImport => 'Import workflow';
+
+  @override
+  String get wbWorkflowLoading => 'Converting workflow…';
+
+  @override
+  String get wbWorkflowExport => 'Export API JSON';
+
+  @override
+  String get wbWorkflowDropHint =>
+      'Drop a ComfyUI JSON file or an image with an embedded workflow here.';
+
+  @override
+  String get wbWorkflowFileUnsupported =>
+      'Use a ComfyUI JSON, PNG, WebP, or JPEG file.';
+
+  @override
+  String get wbWorkflowFileTooLarge =>
+      'The workflow file is too large to import.';
+
+  @override
+  String get wbWorkflowImageMissing =>
+      'This image has no embedded ComfyUI workflow. Try the original ComfyUI file.';
+
+  @override
+  String get wbAgentModelSaved => 'Model settings saved.';
+
+  @override
+  String get wbWorkflowImportFailed => 'Workflow import failed';
+
+  @override
+  String get wbWorkflowName => 'Workflow name';
+
+  @override
+  String get wbWorkflowNewVersion => 'Save a new version of';
+
+  @override
+  String get wbWorkflowSelectBranch =>
+      'Select an output. Only its upstream branch will run.';
+
+  @override
+  String get wbWorkflowOutput => 'Image output';
+
+  @override
+  String get wbWorkflowDependencies => 'Required node types';
+
+  @override
+  String get wbWorkflowNoOutput =>
+      'No supported image output in this workflow.';
+
+  @override
+  String get wbWorkflowKeepDefault => 'Keep original value';
+
+  @override
+  String get wbWorkflowSuggest => 'Ask Agent to match each field';
+
+  @override
+  String get wbWorkflowSuggestionsReady => 'Review the suggested mappings.';
+
+  @override
+  String get wbWorkflowSave => 'Save to basic generation';
+
+  @override
+  String get wbWorkflowPreserveLora =>
+      'This workflow preserves its original LoRA chain.';
+
+  @override
+  String get wbAgentTimeout =>
+      'Model request timed out. You can send it again.';
+
+  @override
+  String get wbAgentRateLimited =>
+      'Model API rate limit (HTTP 429). Wait before trying again.';
+
+  @override
+  String get wbAgentPaymentRequired =>
+      'Model API payment required (HTTP 402). Check the provider balance or billing.';
+
+  @override
+  String get wbAgentModelUnavailable =>
+      'Model unavailable for this account. Check the model ID and access.';
+
+  @override
+  String get wbAgentRequestRejected =>
+      'The model provider rejected the request. Check that the model supports tool calling.';
+
+  @override
+  String get wbAgentWorking => 'Waiting for the model…';
+
+  @override
+  String get wbAgentStop => 'Stop request';
+
+  @override
+  String get wbAgentStopped => 'Model request stopped.';
+
+  @override
+  String get wbAgentCheck => 'Check connection';
+
+  @override
+  String get wbAgentCheckPassed =>
+      'Authentication succeeded and the model is listed.';
+
+  @override
+  String get wbAgentCheckNotListed =>
+      'Authentication succeeded. The model was not listed for this API key.';
+
+  @override
+  String get wbAgent => 'Agent';
+
+  @override
+  String get wbAgentModelSettings => 'Model & API';
+
+  @override
+  String get wbAgentNewChat => 'New chat';
+
+  @override
+  String get wbAgentOpenPanel => 'Open Agent panel';
+
+  @override
+  String get wbAgentHidePanel => 'Close Agent panel';
+
+  @override
+  String get wbAgentCloseChat => 'Close conversation';
+
+  @override
+  String get wbAgentHint =>
+      'Describe an image. The Agent will prepare a prompt for you to review.';
+
+  @override
+  String get wbAgentInput => 'Describe the image';
+
+  @override
+  String get wbAgentSend => 'Send';
+
+  @override
+  String get wbAgentReview => 'Review before generating';
+
+  @override
+  String get wbAgentConfirm => 'Confirm and generate';
+
+  @override
+  String get wbAgentReject => 'Reject draft';
+
+  @override
+  String get wbAgentStale =>
+      'Settings changed. Update the card and review it again.';
+
+  @override
+  String get wbAgentRefresh => 'Update card';
+
+  @override
+  String get wbAgentMissingLoras => 'Missing LoRAs on this instance';
+
+  @override
+  String get wbAgentSettingsRequired =>
+      'Check the ComfyUI connection and generation settings.';
+
+  @override
+  String get wbAgentKeyRequired => 'Enter your key under Model & API.';
+
+  @override
+  String get wbAgentUnauthorized =>
+      'Model API rejected the key (401). Check Model & API.';
+
+  @override
+  String get wbAgentModelFailed =>
+      'Could not connect to the model or prepare the response.';
+
+  @override
+  String get wbAgentApiUrl => 'Base URL';
+
+  @override
+  String get wbAgentModelId => 'Model ID';
+
+  @override
+  String get wbAgentModelHint =>
+      'Enter a tool-capable chat model. Your description is sent to the selected model provider.';
+
+  @override
+  String get wbAgentKeyStored => 'A key is saved for this endpoint.';
+
+  @override
+  String get wbAgentOpenImage => 'View in canvas';
+
+  @override
+  String get wbAgentApiKey => 'API Key';
+
+  @override
+  String get wbTitle => 'ComfyUI Workbench';
+
+  @override
+  String get wbServer => 'ComfyUI address';
+
+  @override
+  String get wbConnect => 'Connect';
+
+  @override
+  String get wbConnecting => 'Connecting';
+
+  @override
+  String get wbConnected => 'Connected';
+
+  @override
+  String get wbDisconnected => 'Disconnected';
+
+  @override
+  String get wbParameters => 'Settings';
+
+  @override
+  String get wbPresets => 'Presets';
+
+  @override
+  String get wbUnsaved => 'Unsaved draft';
+
+  @override
+  String get wbSaveAs => 'Save as new preset';
+
+  @override
+  String get wbPresetName => 'Preset name';
+
+  @override
+  String get wbTemplate => 'Workflow';
+
+  @override
+  String get wbDiffusionModels => 'Diffusion Models';
+
+  @override
+  String get wbWorkflowImageReview => 'Review image in ComfyUI';
+
+  @override
+  String get wbWorkflowReviewWarning =>
+      'This branch pauses for image review. Map its review switch and turn it off in Basic Generation to run here.';
+
+  @override
+  String get wbWorkflowRequestRejected =>
+      'The model service rejected the mapping request (HTTP 400 or 422). Check the model and endpoint under Model & API.';
+
+  @override
+  String get wbWorkflowInvalidResponse =>
+      'The model replied without a readable mapping. Retry the mapping or select fields manually.';
+
+  @override
+  String get wbWorkflowNoMatch =>
+      'The Agent found no verified mappings. Review the nodes below.';
+
+  @override
+  String get wbCheckpoint => 'Checkpoint';
+
+  @override
+  String get wbDiffusionModel => 'Diffusion model';
+
+  @override
+  String get wbTextEncoder => 'Text encoder';
+
+  @override
+  String get wbVae => 'VAE';
+
+  @override
+  String get wbPromptUnmapped =>
+      'This prompt has no input mapped in the selected template.';
+
+  @override
+  String get wbRoles => 'Character prompts';
+
+  @override
+  String get wbRoleName => 'Character';
+
+  @override
+  String get wbAddRole => 'Add character';
+
+  @override
+  String get wbRoleSlot => 'Character text input';
+
+  @override
+  String get wbAddRoleSlot => 'Map a character text input';
+
+  @override
+  String get wbAppendRoles => 'Append in order to positive prompt';
+
+  @override
+  String get wbAppendRolesNote =>
+      'Appends text only. Character positions are not set.';
+
+  @override
+  String get wbRoleInactive => 'This character will not be sent.';
+
+  @override
+  String get wbRolePrompt => 'Character prompt';
+
+  @override
+  String get wbEffectivePositive => 'Positive prompt sent to ComfyUI';
+
+  @override
+  String get wbReferenceImages => 'Reference images';
+
+  @override
+  String get wbReferenceUploadNote =>
+      'Local files are uploaded to the connected ComfyUI instance when you generate.';
+
+  @override
+  String get wbReferenceMissing => 'Select an available image';
+
+  @override
+  String get wbReferenceBranchDefault =>
+      'Runtime branch · uses the workflow image if left empty';
+
+  @override
+  String get wbChooseReference => 'Choose reference image';
+
+  @override
+  String get wbReplaceReference => 'Replace reference image';
+
+  @override
+  String get wbWorkflowSize => 'Size determined by workflow';
+
+  @override
+  String get wbDimensionInvalid => 'Check range and 16×';
+
+  @override
+  String get wbUseNearestSize => 'Use nearest valid size';
+
+  @override
+  String get wbSwapSize => 'Swap width and height';
+
+  @override
+  String get wbModelComponents => 'Model components';
+
+  @override
+  String get wbDeletePreset => 'Delete current preset';
+
+  @override
+  String get wbReferenceFromWorkflow => 'Use workflow image';
+
+  @override
+  String get wbPromptBlocks => 'Prompt blocks';
+
+  @override
+  String get wbBlockQuality => 'Quality';
+
+  @override
+  String get wbBlockPhotography => 'Photography';
+
+  @override
+  String get wbBlockLighting => 'Lighting';
+
+  @override
+  String get wbBlockTarget => 'Insert into';
+
+  @override
+  String get wbBlockSearch => 'Search blocks';
+
+  @override
+  String get wbBlockEmpty => 'No matching blocks';
+
+  @override
+  String get wbBlockEdit => 'Edit block';
+
+  @override
+  String get wbBlockNew => 'New block';
+
+  @override
+  String get wbBlockName => 'Block name';
+
+  @override
+  String get wbBlockText => 'Prompt text';
+
+  @override
+  String get wbBlockUndo => 'Undo block insertion';
+
+  @override
+  String get wbAgentConversation => 'Conversation';
+
+  @override
+  String get wbAgentArtifacts => 'Artifacts';
+
+  @override
+  String get wbAgentInstructions => 'Instructions';
+
+  @override
+  String get wbAgentGlobalInstructions => 'Global instructions';
+
+  @override
+  String get wbAgentSessionInstructions => 'Conversation instructions';
+
+  @override
+  String get wbAgentGlobalScope => 'Used in every chat from the next message.';
+
+  @override
+  String get wbAgentSessionScope => 'Used in this chat from the next message.';
+
+  @override
+  String get wbAgentNoArtifacts =>
+      'No drafts or generated results in this chat yet.';
+
+  @override
+  String get wbClearInstructions => 'Clear instructions';
+
+  @override
+  String get wbAgentLocateGallery => 'Locate in gallery';
+
+  @override
+  String get wbAgentLocatedResult => 'Located result';
+
+  @override
+  String get wbPositive => 'Positive prompt';
+
+  @override
+  String get wbNegative => 'Negative prompt';
+
+  @override
+  String get wbWidth => 'Width';
+
+  @override
+  String get wbHeight => 'Height';
+
+  @override
+  String get wbSteps => 'Steps';
+
+  @override
+  String get wbCfg => 'CFG';
+
+  @override
+  String get wbScheduler => 'Scheduler';
+
+  @override
+  String get wbLora => 'LoRA';
+
+  @override
+  String get wbAddLora => 'Add LoRA';
+
+  @override
+  String get wbLoraAllFolders => 'All LoRAs';
+
+  @override
+  String get wbLoraTarget => 'Workflow node';
+
+  @override
+  String get wbLoraAdded => 'Added';
+
+  @override
+  String get wbLoraUnmarked => 'Unspecified';
+
+  @override
+  String get wbLivePreview => 'Live sampling preview';
+
+  @override
+  String get wbModelWeight => 'Model weight';
+
+  @override
+  String get wbClipWeight => 'CLIP weight';
+
+  @override
+  String get wbMoveUp => 'Move up';
+
+  @override
+  String get wbMoveDown => 'Move down';
+
+  @override
+  String get wbGenerate => 'Generate';
+
+  @override
+  String get wbCanvas => 'Canvas';
+
+  @override
+  String get wbGallery => 'Local gallery';
+
+  @override
+  String get wbWorkspace => 'Workbench';
+
+  @override
+  String get wbCanvasFit => 'Fit canvas';
+
+  @override
+  String get wbCanvasAdd => 'Add recent result';
+
+  @override
+  String get wbCanvasRemove => 'Remove from canvas';
+
+  @override
+  String get wbCanvasCompare => 'Compare images';
+
+  @override
+  String get wbCanvasEndComparison => 'Exit comparison';
+
+  @override
+  String get wbCanvasChooseComparison => 'Choose a second image';
+
+  @override
+  String get wbCanvasZoomIn => 'Zoom in';
+
+  @override
+  String get wbCanvasZoomOut => 'Zoom out';
+
+  @override
+  String get wbGallerySearch => 'Search prompts, models, LoRA';
+
+  @override
+  String get wbChatHistory => 'Chat history';
+
+  @override
+  String get wbChatSearch => 'Search conversations';
+
+  @override
+  String get wbImportedImages => 'Local folders';
+
+  @override
+  String get wbAddGalleryFolder => 'Add image folder';
+
+  @override
+  String get wbRemoveGalleryFolder => 'Remove folder from gallery';
+
+  @override
+  String get wbGalleryCollections => 'Collections';
+
+  @override
+  String get wbGalleryNewCollection => 'New collection';
+
+  @override
+  String get wbGalleryFolders => 'Folders';
+
+  @override
+  String get wbGalleryRefresh => 'Refresh folders';
+
+  @override
+  String get wbGalleryIndexing => 'Indexing images';
+
+  @override
+  String get wbGalleryIndexed => 'Index synchronized';
+
+  @override
+  String get wbGalleryFolderError => 'Some files are inaccessible';
+
+  @override
+  String get wbGalleryCrop => 'Fill thumbnails';
+
+  @override
+  String get wbGalleryFit => 'Fit thumbnails';
+
+  @override
+  String get wbGalleryRows => 'Single column';
+
+  @override
+  String get wbGallerySort => 'Sort by date';
+
+  @override
+  String get wbGalleryNewest => 'Newest first';
+
+  @override
+  String get wbGalleryOldest => 'Oldest first';
+
+  @override
+  String get wbGalleryGroup => 'Group images';
+
+  @override
+  String get wbGalleryByDay => 'Group by day';
+
+  @override
+  String get wbGalleryByMonth => 'Group by month';
+
+  @override
+  String get wbGalleryUngrouped => 'Ungrouped';
+
+  @override
+  String get wbGalleryMultiSelect => 'Select multiple images';
+
+  @override
+  String get wbGalleryDateRange => 'Date range';
+
+  @override
+  String get wbGalleryFileSize => 'File size';
+
+  @override
+  String get wbGalleryModified => 'Modified';
+
+  @override
+  String get wbGalleryNoMetadata => 'No readable generation metadata';
+
+  @override
+  String get wbAgentContextLimit =>
+      'This conversation exceeds the model’s context window.';
+
+  @override
+  String get wbUnknownModel => 'Unknown model';
+
+  @override
+  String get wbManualSource => 'Manual generation';
+
+  @override
+  String get wbWorkSource => 'Source';
+
+  @override
+  String get wbAllWorks => 'All images';
+
+  @override
+  String get wbThumbnailSize => 'Thumbnail size';
+
+  @override
+  String get wbSelectWork => 'Select an image to view details';
+
+  @override
+  String get wbRestoreSnapshotUnavailable =>
+      'The archived workflow version or required parameters are missing.';
+
+  @override
+  String get wbMissingWorkModels => 'Models unavailable on this ComfyUI server';
+
+  @override
+  String get wbArchivedDate => 'Date from the task file';
+
+  @override
+  String get wbOpenInWorkspace => 'View in generation';
+
+  @override
+  String wbMissingWorkFiles(String count) {
+    return '$count missing files';
+  }
+
+  @override
+  String get wbGalleryFavorite => 'Add to favorites';
+
+  @override
+  String get wbGalleryUnfavorite => 'Remove from favorites';
+
+  @override
+  String get wbGalleryFavorites => 'Favorites';
+
+  @override
+  String get wbGalleryDate => 'Date';
+
+  @override
+  String get wbGalleryLora => 'LoRA';
+
+  @override
+  String get wbGalleryAll => 'All';
+
+  @override
+  String get wbGalleryAddToCanvas => 'Add to canvas';
+
+  @override
+  String get wbGalleryDetails => 'Result details';
+
+  @override
+  String get wbNoImages => 'No images yet';
+
+  @override
+  String get wbRestore => 'Restore settings';
+
+  @override
+  String get wbNotAvailable => 'Unavailable on this instance';
+
+  @override
+  String get wbRandomSeed => 'Random seed';
+
+  @override
+  String get wbFixedSeed => 'Fixed seed';
+
+  @override
+  String get wbInvalidNumber => 'Enter a valid number';
+
+  @override
+  String get wbPickModel => 'Choose a value';
+
+  @override
+  String get wbSubmitting => 'Submitting';
+
+  @override
+  String get wbQueued => 'Queued';
+
+  @override
+  String get wbRunning => 'Generating';
+
+  @override
+  String get wbCompleted => 'Completed';
+
+  @override
+  String get wbFailed => 'Generation failed';
+
+  @override
+  String get wbCancelled => 'Cancelled';
+
+  @override
+  String get wbUnknown => 'Submission outcome unknown';
+
+  @override
+  String get wbLost => 'Task could not be recovered';
+
+  @override
+  String get wbUnavailable => 'Task status unavailable';
+
+  @override
+  String get wbStopped => 'Tracking stopped';
+
+  @override
+  String get wbStopTracking => 'Stop tracking';
+
+  @override
+  String get wbResume => 'Resume tracking';
+
+  @override
+  String get wbCancelTask => 'Cancel task';
+
+  @override
+  String get wbSearchLora => 'Search LoRA';
+
+  @override
+  String get wbNoMatches => 'No matches';
+
+  @override
+  String get wbConnectionFailed => 'Connection failed';
+
+  @override
+  String get wbSettingsError => 'Could not save or load workspace data';
+
+  @override
+  String get wbResultRestored => 'Settings restored to the draft';
+
+  @override
+  String get wbInvalidPrompt => 'Enter a positive prompt';
+
+  @override
+  String get wbImageUnavailable => 'Image unavailable';
+
+  @override
   String get set_importInstallation => 'Migrate from an older installation';
 
   @override
@@ -20477,4 +21200,272 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get gen_turboSwitchedOffForPrecise =>
       'Precise Reference needs High effort — switched back to V5 Full';
+
+  @override
+  String get wbLoraEmpty => 'No LoRA configured';
+
+  @override
+  String wbLoraConnected(String node) {
+    return 'Connected from #$node';
+  }
+
+  @override
+  String get wbLoraFollowsModel => 'Follows model';
+
+  @override
+  String get wbLoraClipUnused => 'Unused on this branch';
+
+  @override
+  String get wbLoraInactive => 'Disabled';
+
+  @override
+  String get wbBlockInsertTarget => 'Insert prompt block into';
+
+  @override
+  String get wbLoraEnable => 'Enable LoRA';
+
+  @override
+  String get wbLoraDisable => 'Disable LoRA';
+
+  @override
+  String get wbLoraBranchInactive => 'Inactive on current branch';
+
+  @override
+  String get wbLoraMoveToNode => 'Move to node';
+
+  @override
+  String get wbCopyOriginalImage => 'Copy original image (with workflow)';
+
+  @override
+  String get wbCopyPixelImage => 'Copy pixel image (no metadata)';
+
+  @override
+  String get wbCopiedOriginalImage => 'Copied original image with workflow';
+
+  @override
+  String get wbCopiedPixelImage => 'Copied pixel image without metadata';
+
+  @override
+  String get wbCopyImageFailed => 'Failed to copy image';
+
+  @override
+  String get wbRevealInFolder => 'Show in Explorer';
+
+  @override
+  String get wbAvoidDuplicateSave => 'Only keep ComfyUI saved images';
+
+  @override
+  String get wbAvoidDuplicateSaveNote =>
+      'When a workflow saves output via SaveImage locally, reference ComfyUI\'s file directly instead of keeping a duplicate copy. Preview-only workflows still save locally.';
+
+  @override
+  String get wbComfyOutputDirectory => 'ComfyUI output folder';
+
+  @override
+  String get wbComfyOutputDirectoryHint =>
+      'Select ComfyUI output folder (optional if added to gallery folders)';
+
+  @override
+  String get wbTriggerWordToggleHint =>
+      'Click to enable or disable trigger word';
+
+  @override
+  String get wbObfuscationTitle => 'Image Deobfuscator';
+
+  @override
+  String get wbObfuscationNav => 'Deobfuscate';
+
+  @override
+  String get wbObfuscationModeAuto => 'Auto';
+
+  @override
+  String get wbObfuscationModeDeobfuscate => 'Deobfuscate';
+
+  @override
+  String get wbObfuscationModeObfuscate => 'Obfuscate';
+
+  @override
+  String get wbObfuscationDropHint =>
+      'Drop images here to auto deobfuscate / obfuscate locally (never uploaded)';
+
+  @override
+  String get wbObfuscationPickFiles => 'Choose Images';
+
+  @override
+  String get wbObfuscationPaste => 'Paste Image';
+
+  @override
+  String get wbObfuscationOriginal => 'Original';
+
+  @override
+  String get wbObfuscationResult => 'Output';
+
+  @override
+  String get wbObfuscationActionDeobfuscated => 'Deobfuscated';
+
+  @override
+  String get wbObfuscationActionObfuscated => 'Obfuscated';
+
+  @override
+  String get wbObfuscationCopyResult => 'Copy Result';
+
+  @override
+  String get wbObfuscationSaveResult => 'Save PNG';
+
+  @override
+  String get wbObfuscationSaveAll => 'Save All';
+
+  @override
+  String get wbObfuscationCopied => 'Copied result image';
+
+  @override
+  String wbObfuscationSaved(int count) {
+    return 'Saved $count image(s)';
+  }
+
+  @override
+  String get wbObfuscationProcessing => 'Processing locally...';
+
+  @override
+  String get wbObfuscationEmptyClipboard =>
+      'Clipboard does not contain an image';
+
+  @override
+  String get wbLoraTriggerWords => 'LoRA trigger words';
+
+  @override
+  String get wbTriggerWordsEmpty => 'No trigger words from active LoRAs';
+
+  @override
+  String get wbWidthShort => 'W';
+
+  @override
+  String get wbHeightShort => 'H';
+
+  @override
+  String get wbLoraCombos => 'LoRA Combos';
+
+  @override
+  String get wbSaveLoraCombo => 'Save LoRA combo';
+
+  @override
+  String get wbLoraComboSaved => 'Saved LoRA combo';
+
+  @override
+  String get wbApplyLoraCombo => 'Append to workflow';
+
+  @override
+  String get wbLoraComboApplied => 'Appended LoRA combo';
+
+  @override
+  String get wbLoraComboName => 'Combo name';
+
+  @override
+  String get wbNoLoraCombos => 'No saved LoRA combos';
+
+  @override
+  String get wbLoraComboTargetNode => 'Target LoRA node';
+
+  @override
+  String get wbRenameWorkflow => 'Rename workflow';
+
+  @override
+  String get wbDeleteWorkflow => 'Delete workflow';
+
+  @override
+  String wbDeleteWorkflowConfirm(String name) {
+    return 'Delete workflow \"$name\"?';
+  }
+
+  @override
+  String get wbCopyImageWithMetadata => 'Copy image (with metadata)';
+
+  @override
+  String get wbSendToObfuscation => 'Send to Obfuscator';
+
+  @override
+  String get wbPromptCopied => 'Prompt copied';
+
+  @override
+  String get wbRefreshLoras => 'Refresh LoRAs';
+
+  @override
+  String get wbLoraSortDefault => 'Default';
+
+  @override
+  String get wbLoraSortLatest => 'Latest';
+
+  @override
+  String get wbAgentAddInstruction => 'Add instruction';
+
+  @override
+  String get wbAgentInstructionTitle => 'Title';
+
+  @override
+  String get wbAgentInstructionContent => 'Instruction content';
+
+  @override
+  String get wbAgentAvailableModels => 'Available models';
+
+  @override
+  String get wbAgentFetchModels => 'Fetch models';
+
+  @override
+  String wbAgentModelsFetched(int count) {
+    return 'Loaded $count models';
+  }
+
+  @override
+  String get wbNavGroupCreate => 'Create';
+
+  @override
+  String get wbNavGroupGallery => 'Gallery';
+
+  @override
+  String get wbNavGroupAssets => 'Assets';
+
+  @override
+  String get wbNavGroupTools => 'Tools';
+
+  @override
+  String get wbAgentSupportsVision => 'Supports image input (Vision)';
+
+  @override
+  String get wbAgentSupportsVisionSub =>
+      'Allow sending dropped, pasted, or selected reference images to this model';
+
+  @override
+  String get wbAgentVisionBadge => 'Vision';
+
+  @override
+  String get wbAgentVisionRequired =>
+      'Enable \"Supports image input (Vision)\" in Agent model settings before sending images';
+
+  @override
+  String get wbAgentDeepThinking => 'Deep thinking';
+
+  @override
+  String get wbAgentDeepThinkingSub =>
+      'Allow reasoning models to think and show expandable thought steps';
+
+  @override
+  String get wbAgentThinkingOn => 'Thinking: On';
+
+  @override
+  String get wbAgentThinkingOff => 'Thinking: Off';
+
+  @override
+  String get wbAgentOnlineLookup => 'Online character & gallery lookup';
+
+  @override
+  String get wbAgentOnlineLookupSub =>
+      'Allow Agent to search Danbooru/Safebooru galleries and local tag/wiki entries';
+
+  @override
+  String get wbAgentDropImages =>
+      'Drop images here to attach as visual reference';
+
+  @override
+  String get wbAgentManagedInPanelHint =>
+      'Multiple instructions configured; add, toggle, edit, or remove individual items in the Agent panel Instructions tab.';
 }

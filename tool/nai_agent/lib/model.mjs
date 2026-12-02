@@ -171,6 +171,7 @@ export async function createStudioModelRuntime(config, { acquireRequest, transfo
     cost,
     promptCache,
     headers: config.headers ?? {},
+    ...(config.compat && typeof config.compat === 'object' ? { compat: config.compat } : {}),
   };
   const wrap = method => (current, context, options = {}) => lazyStream(current, async () => {
     if (config.vision !== true && context.messages.some(message =>
@@ -197,7 +198,10 @@ export async function createStudioModelRuntime(config, { acquireRequest, transfo
         ...(subscription ? {
           headers: undefined,
           fetch: (url, init) => fetch(url, { ...init, redirect: 'error' }),
-        } : { headers: { ...options.headers, ...config.headers } }),
+        } : {
+          headers: { ...options.headers, ...config.headers },
+          ...(config.blockRedirects ? { fetch: (url, init) => fetch(url, { ...init, redirect: 'error' }) } : {}),
+        }),
         onPayload: async payload => {
           const previous = await options.onPayload?.(payload, current) ?? payload;
           const result = mergeObjects(previous, patch);
@@ -252,7 +256,10 @@ export async function createStudioModelRuntime(config, { acquireRequest, transfo
               // deliberately permit an empty answer; interactive requests do not.
               if (event.type === 'done' && !studioSuggestion && !(options.maxTokens === 1 && options.maxRetries === 0)
                 && !event.message.content.some(part => part.type === 'toolCall' || part.type === 'text' && part.text.trim())) {
-                output.push(failure(event.message, 'STUDIO_EMPTY_RESPONSE: The model returned no text or tool calls.'));
+                const reason = event.message.rawStopReason ?? event.message.stopReason ?? 'unknown';
+                const outTokens = event.message.usage?.output ?? 0;
+                const thinkCount = event.message.content.filter(part => part.type === 'thinking' && part.thinking?.trim()).length;
+                output.push(failure(event.message, `STUDIO_EMPTY_RESPONSE: The model returned no text or tool calls (stopReason=${reason}, outputTokens=${outTokens}, thinkingParts=${thinkCount}).`));
               } else output.push(event.type === 'error' ? sanitize(event) : event);
             } else output.push(event);
           }

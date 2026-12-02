@@ -31,6 +31,7 @@ class SecureStorageService {
 
   final SandboxCredentialStore _storage;
   final String? _sandbox;
+  final String galleryCredentialPrefix;
 
   static final RegExp _bearerPrefixRegex = RegExp(
     r'^Bearer\s+',
@@ -47,12 +48,14 @@ class SecureStorageService {
   /// 当前认证写入版本；同一个 Token 的重新登录也属于新会话。
   int get authRevision => _authRevision;
 
-  SecureStorageService({FlutterSecureStorage? storage})
-    : _sandbox = studioSandboxRoot(),
-      _storage = SandboxCredentialStore(
-        sandbox: studioSandboxRoot(),
-        storage: storage,
-      );
+  SecureStorageService({
+    FlutterSecureStorage? storage,
+    this.galleryCredentialPrefix = '',
+  }) : _sandbox = studioSandboxRoot(),
+       _storage = SandboxCredentialStore(
+         sandbox: studioSandboxRoot(),
+         storage: storage,
+       );
 
   // ==================== Access Token ====================
 
@@ -232,39 +235,39 @@ class SecureStorageService {
 
   Future<void> saveDanbooruCredentials(String credentialsJson) async {
     await _saveOnlineGalleryCredentials(
-      StorageKeys.onlineGalleryDanbooruCredentialsV1,
+      '$galleryCredentialPrefix${StorageKeys.onlineGalleryDanbooruCredentialsV1}',
       credentialsJson,
     );
   }
 
   Future<String?> getDanbooruCredentials() {
     return _getOnlineGalleryCredentials(
-      StorageKeys.onlineGalleryDanbooruCredentialsV1,
+      '$galleryCredentialPrefix${StorageKeys.onlineGalleryDanbooruCredentialsV1}',
     );
   }
 
   Future<void> deleteDanbooruCredentials() {
     return _deleteOnlineGalleryCredentials(
-      StorageKeys.onlineGalleryDanbooruCredentialsV1,
+      '$galleryCredentialPrefix${StorageKeys.onlineGalleryDanbooruCredentialsV1}',
     );
   }
 
   Future<void> saveGelbooruCredentials(String credentialsJson) async {
     await _saveOnlineGalleryCredentials(
-      StorageKeys.onlineGalleryGelbooruCredentialsV1,
+      '$galleryCredentialPrefix${StorageKeys.onlineGalleryGelbooruCredentialsV1}',
       credentialsJson,
     );
   }
 
   Future<String?> getGelbooruCredentials() {
     return _getOnlineGalleryCredentials(
-      StorageKeys.onlineGalleryGelbooruCredentialsV1,
+      '$galleryCredentialPrefix${StorageKeys.onlineGalleryGelbooruCredentialsV1}',
     );
   }
 
   Future<void> deleteGelbooruCredentials() {
     return _deleteOnlineGalleryCredentials(
-      StorageKeys.onlineGalleryGelbooruCredentialsV1,
+      '$galleryCredentialPrefix${StorageKeys.onlineGalleryGelbooruCredentialsV1}',
     );
   }
 

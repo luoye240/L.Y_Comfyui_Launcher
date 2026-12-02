@@ -41,14 +41,21 @@ class AppLogger {
   /// 当前日志文件路径
   static String? _currentLogFile;
 
+  static String? _customLogDirectory;
+
   /// 初始化日志系统
   ///
   /// [isTestEnvironment] - 是否为测试环境（影响日志文件名前缀）
   /// [enableFileLogging] - 是否写入日志文件。应用启动时由设置项控制。
+  /// [logDirectory] - 可选的自定义日志目录（用于独立便携入口）。
   static Future<void> initialize({
     bool isTestEnvironment = false,
     bool enableFileLogging = true,
+    String? logDirectory,
   }) async {
+    if (logDirectory != null && logDirectory.trim().isNotEmpty) {
+      _customLogDirectory = logDirectory.trim();
+    }
     if (_initialized) {
       final environmentChanged = isTestEnvironment != _isTestEnvironment;
       _isTestEnvironment = isTestEnvironment;
@@ -200,7 +207,7 @@ class AppLogger {
   /// 日志目录：Documents/NAI_Launcher/logs/ (与 images/ 平级)
   static Future<void> _setupLogDirectory() async {
     // 测试注入点：每套件唯一目录（见 debugLogDirectoryOverride）
-    final override = debugLogDirectoryOverride;
+    final override = debugLogDirectoryOverride ?? _customLogDirectory;
     if (override != null) {
       _logDirectory = override;
       final dir = Directory(override);

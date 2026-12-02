@@ -41,6 +41,9 @@ class WorkflowSlot {
   /// 目标节点输入字段名（direction 为 input/parameter 时必填）
   final String? field;
 
+  /// Optional member inside an input whose value is a JSON object string.
+  final String? jsonMember;
+
   /// UI 显示标签
   final String label;
 
@@ -70,6 +73,7 @@ class WorkflowSlot {
     required this.dataType,
     required this.nodeId,
     this.field,
+    this.jsonMember,
     required this.label,
     this.required = false,
     this.defaultValue,
@@ -90,6 +94,7 @@ class WorkflowSlot {
       dataType: SlotDataType.values.firstWhere((e) => e.name == json['type']),
       nodeId: json['node_id'] as String,
       field: json['field'] as String?,
+      jsonMember: json['json_member'] as String?,
       label: json['label'] as String,
       required: json['required'] as bool? ?? false,
       defaultValue: json['default'],
@@ -112,6 +117,7 @@ class WorkflowSlot {
     'type': dataType.name,
     'node_id': nodeId,
     if (field != null) 'field': field,
+    if (jsonMember != null) 'json_member': jsonMember,
     'label': label,
     if (required) 'required': required,
     if (defaultValue != null) 'default': defaultValue,

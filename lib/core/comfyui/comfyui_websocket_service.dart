@@ -18,6 +18,8 @@ class ComfyUIWebSocketService {
 
   final String baseUrl;
   final String clientId;
+  final bool includeExecutionEvents;
+  final bool requestPreviewMetadata;
   final ComfyUIBinaryFrameDecoder _binaryFrameDecoder;
 
   WebSocketChannel? _channel;
@@ -26,12 +28,14 @@ class ComfyUIWebSocketService {
 
   final _progressController = StreamController<ComfyUIProgress>.broadcast();
   final _imageController = StreamController<ComfyUIImageFrame>.broadcast();
+  final _disconnectionController = StreamController<void>.broadcast();
 
   /// 进度事件流
   Stream<ComfyUIProgress> get progressStream => _progressController.stream;
 
   /// 从 SaveImageWebsocket 接收的图像帧流（含预览/最终标记）
   Stream<ComfyUIImageFrame> get imageStream => _imageController.stream;
+  Stream<void> get disconnections => _disconnectionController.stream;
 
   /// 当前追踪的 promptId
   String? _trackingPromptId;
@@ -39,6 +43,8 @@ class ComfyUIWebSocketService {
   ComfyUIWebSocketService({
     required String baseUrl,
     required this.clientId,
+    this.includeExecutionEvents = false,
+    this.requestPreviewMetadata = false,
     ComfyUIBinaryFrameDecoder? binaryFrameDecoder,
   }) : baseUrl = normalizeComfyUIBaseUrl(baseUrl),
        _binaryFrameDecoder = binaryFrameDecoder ?? ComfyUIBinaryFrameDecoder();
@@ -64,11 +70,21 @@ class ComfyUIWebSocketService {
         _onMessage,
         onError: (error) {
           AppLogger.e('WebSocket error: $error', _tag);
+          if (!_disposed) _disconnectionController.add(null);
         },
         onDone: () {
           AppLogger.i('WebSocket closed', _tag);
+          if (!_disposed) _disconnectionController.add(null);
         },
       );
+      if (requestPreviewMetadata) {
+        channel.sink.add(
+          jsonEncode({
+            'type': 'feature_flags',
+            'data': {'supports_preview_metadata': true},
+          }),
+        );
+      }
     } catch (e) {
       AppLogger.e('WebSocket connection failed: $e', _tag);
       rethrow;
@@ -94,6 +110,7 @@ class ComfyUIWebSocketService {
     disconnect();
     _progressController.close();
     _imageController.close();
+    _disconnectionController.close();
   }
 
   void _onMessage(dynamic message) {
@@ -161,6 +178,7 @@ class ComfyUIWebSocketService {
                 ComfyUIProgress(
                   promptId: promptId ?? '',
                   status: ComfyUITaskStatus.running,
+                  currentNodeId: progData['node'] as String?,
                   currentStep: progData['value'] as int? ?? 0,
                   totalSteps: progData['max'] as int? ?? 0,
                 ),
@@ -170,6 +188,23 @@ class ComfyUIWebSocketService {
           break;
 
         case 'execution_cached':
+          break;
+
+        case 'execution_success':
+        case 'execution_interrupted':
+          if (!includeExecutionEvents) break;
+          final execData = data['data'] as Map<String, dynamic>?;
+          final promptId = execData?['prompt_id'] as String?;
+          if (promptId != null && promptId == _trackingPromptId) {
+            _progressController.add(
+              ComfyUIProgress(
+                promptId: promptId,
+                status: type == 'execution_success'
+                    ? ComfyUITaskStatus.completed
+                    : ComfyUITaskStatus.cancelled,
+              ),
+            );
+          }
           break;
 
         case 'execution_error':
@@ -231,6 +266,26 @@ class ComfyUIBinaryFrameDecoder {
 
     final bd = ByteData.sublistView(data, 0, 8);
     final eventType = bd.getUint32(0, Endian.big);
+    if (eventType == 4) {
+      final length = bd.getUint32(4, Endian.big);
+      final start = 8 + length;
+      if (length > 16384 || start >= data.length) return null;
+      try {
+        final metadata = jsonDecode(
+          utf8.decode(Uint8List.sublistView(data, 8, start)),
+        );
+        if (metadata is! Map || !_shouldEmitPreview()) return null;
+        return ComfyUIImageFrame(
+          data: Uint8List.sublistView(data, start),
+          isPreview: true,
+          promptId: metadata['prompt_id'] is String
+              ? metadata['prompt_id'] as String
+              : null,
+        );
+      } on FormatException {
+        return null;
+      }
+    }
     if (eventType != 1 && eventType != 2) {
       return null;
     }
@@ -266,6 +321,11 @@ class ComfyUIBinaryFrameDecoder {
 class ComfyUIImageFrame {
   final Uint8List data;
   final bool isPreview;
+  final String? promptId;
 
-  const ComfyUIImageFrame({required this.data, this.isPreview = false});
+  const ComfyUIImageFrame({
+    required this.data,
+    this.isPreview = false,
+    this.promptId,
+  });
 }

@@ -47,7 +47,9 @@ _AgentTab? _agentTabFor(String? anchor) => switch (anchor) {
 var _lastAgentTab = _AgentTab.general;
 
 class SettingsAgentPage extends StatefulWidget {
-  const SettingsAgentPage({super.key});
+  const SettingsAgentPage({super.key, this.openWorkbenchModels});
+
+  final VoidCallback? openWorkbenchModels;
 
   /// 测试之间清掉记住的分页。
   @visibleForTesting
@@ -58,7 +60,8 @@ class SettingsAgentPage extends StatefulWidget {
 }
 
 class _SettingsAgentPageState extends State<SettingsAgentPage> {
-  var _tab = _lastAgentTab;
+  late var _tab = _workbench ? _AgentTab.general : _lastAgentTab;
+  bool get _workbench => widget.openWorkbenchModels != null;
   var _viewWorkspace = false;
   var _scopeChanging = false;
   String? _jumped;
@@ -90,52 +93,55 @@ class _SettingsAgentPageState extends State<SettingsAgentPage> {
           spacing: 4,
           children: [
             for (final t in _AgentTab.values)
-              UiPressable(
-                key: Key('agent-tab-${t.name}'),
-                onTap: () => _select(t),
-                builder: (context, hover) {
-                  final on = t == _tab;
-                  final (label, count) = labels[t]!;
-                  final dirty = t == _AgentTab.instructions && _protected;
-                  return Container(
-                    height: 38,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: on ? c.ink : Colors.transparent,
-                          width: 2,
+              if (!_workbench ||
+                  t == _AgentTab.general ||
+                  t == _AgentTab.instructions)
+                UiPressable(
+                  key: Key('agent-tab-${t.name}'),
+                  onTap: () => _select(t),
+                  builder: (context, hover) {
+                    final on = t == _tab;
+                    final (label, count) = labels[t]!;
+                    final dirty = t == _AgentTab.instructions && _protected;
+                    return Container(
+                      height: 38,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: on ? c.ink : Colors.transparent,
+                            width: 2,
+                          ),
                         ),
                       ),
-                    ),
-                    child: Row(
-                      spacing: 6,
-                      children: [
-                        Text(
-                          label,
-                          style: UiText.sans(
-                            13,
-                            weight: on ? FontWeight.w600 : FontWeight.w400,
-                            color: on || hover ? c.ink : c.muted,
-                          ),
-                        ),
-                        if (count != null)
-                          Text(count, style: UiText.mono(11, color: c.faint)),
-                        if (dirty)
-                          Container(
-                            key: const Key('agent-tab-dirty'),
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: c.accent,
-                              shape: BoxShape.circle,
+                      child: Row(
+                        spacing: 6,
+                        children: [
+                          Text(
+                            label,
+                            style: UiText.sans(
+                              13,
+                              weight: on ? FontWeight.w600 : FontWeight.w400,
+                              color: on || hover ? c.ink : c.muted,
                             ),
                           ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                          if (count != null)
+                            Text(count, style: UiText.mono(11, color: c.faint)),
+                          if (dirty)
+                            Container(
+                              key: const Key('agent-tab-dirty'),
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: c.accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
           ],
         ),
       ),
@@ -804,18 +810,24 @@ class _SettingsAgentPageState extends State<SettingsAgentPage> {
           SettingKey.agentModel,
           title: l.set_agModel,
           subtitle: l.set_agModelSub,
-          control: SetSelect(
-            SettingKey.agentModel,
-            width: 230,
-            leading: model == null || !model.hasLogo
-                ? null
-                : SettingsLogo(
-                    mark: model.mark,
-                    color: model.color ?? 0xFF555555,
-                    logoAsset: model.logoAsset,
-                    size: 18,
-                  ),
-          ),
+          control: _workbench
+              ? SettingsBtn(
+                  label: model?.label ?? l.set_pageModels,
+                  onTap: widget.openWorkbenchModels,
+                  small: true,
+                )
+              : SetSelect(
+                  SettingKey.agentModel,
+                  width: 230,
+                  leading: model == null || !model.hasLogo
+                      ? null
+                      : SettingsLogo(
+                          mark: model.mark,
+                          color: model.color ?? 0xFF555555,
+                          logoAsset: model.logoAsset,
+                          size: 18,
+                        ),
+                ),
         ),
         SettingKeyRow(
           SettingKey.agentEnterToSend,
@@ -832,26 +844,42 @@ class _SettingsAgentPageState extends State<SettingsAgentPage> {
             unit: l.set_agTimesUnit,
           ),
         ),
-        SettingKeyRow(
-          SettingKey.agentSkipPaidConfirmation,
-          title: l.set_agSkipPaidConfirmation,
-          subtitle: l.set_agSkipPaidConfirmationSub,
-          control: const SetSwitch(SettingKey.agentSkipPaidConfirmation),
-        ),
-        SettingKeyRow(
-          SettingKey.agentNextSuggestion,
-          title: l.set_agNextSuggestion,
-          subtitle: l.set_agNextSuggestionSub,
-          control: const SetSwitch(SettingKey.agentNextSuggestion),
-        ),
-        SettingKeyRow(
-          SettingKey.agentCacheWarming,
-          title: l.set_agCacheWarming,
-          subtitle: s.data.values.text(SettingKey.agentCacheWarming) == 'idle'
-              ? '${l.set_agCacheWarmingSub} ${l.set_agCacheIdleCost}'
-              : l.set_agCacheWarmingSub,
-          control: const SetSelect(SettingKey.agentCacheWarming, width: 200),
-        ),
+        if (_workbench) ...[
+          SettingKeyRow(
+            SettingKey.agentThinking,
+            title: l.wbAgentDeepThinking,
+            subtitle: l.wbAgentDeepThinkingSub,
+            control: const SetSwitch(SettingKey.agentThinking),
+          ),
+          SettingKeyRow(
+            SettingKey.agentOnlineLookup,
+            title: l.wbAgentOnlineLookup,
+            subtitle: l.wbAgentOnlineLookupSub,
+            control: const SetSwitch(SettingKey.agentOnlineLookup),
+          ),
+        ],
+        if (!_workbench) ...[
+          SettingKeyRow(
+            SettingKey.agentSkipPaidConfirmation,
+            title: l.set_agSkipPaidConfirmation,
+            subtitle: l.set_agSkipPaidConfirmationSub,
+            control: const SetSwitch(SettingKey.agentSkipPaidConfirmation),
+          ),
+          SettingKeyRow(
+            SettingKey.agentNextSuggestion,
+            title: l.set_agNextSuggestion,
+            subtitle: l.set_agNextSuggestionSub,
+            control: const SetSwitch(SettingKey.agentNextSuggestion),
+          ),
+          SettingKeyRow(
+            SettingKey.agentCacheWarming,
+            title: l.set_agCacheWarming,
+            subtitle: s.data.values.text(SettingKey.agentCacheWarming) == 'idle'
+                ? '${l.set_agCacheWarmingSub} ${l.set_agCacheIdleCost}'
+                : l.set_agCacheWarmingSub,
+            control: const SetSelect(SettingKey.agentCacheWarming, width: 200),
+          ),
+        ],
       ],
     );
     final instructionScopeCard = SettingsAsideCard(
@@ -905,26 +933,27 @@ class _SettingsAgentPageState extends State<SettingsAgentPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(
-                  key: const Key('agent-instruction-order'),
-                  spacing: 6,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    for (final (i, t) in order.indexed) ...[
-                      SettingsChip(
-                        label: t,
-                        selected: i == (_viewWorkspace ? 3 : 2),
-                      ),
-                      if (i < order.length - 1)
-                        UiGlyph(
-                          UiGlyphs.chevronRight,
-                          size: 12,
-                          color: c.faint,
+                if (!_workbench)
+                  Wrap(
+                    key: const Key('agent-instruction-order'),
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (final (i, t) in order.indexed) ...[
+                        SettingsChip(
+                          label: t,
+                          selected: i == (_viewWorkspace ? 3 : 2),
                         ),
+                        if (i < order.length - 1)
+                          UiGlyph(
+                            UiGlyphs.chevronRight,
+                            size: 12,
+                            color: c.faint,
+                          ),
+                      ],
                     ],
-                  ],
-                ),
+                  ),
                 const SizedBox(height: 14),
                 if (_viewWorkspace) ...[
                   Row(
@@ -1018,6 +1047,15 @@ class _SettingsAgentPageState extends State<SettingsAgentPage> {
                         ),
                       ),
                     ),
+                ] else if (_workbench && _global!.text.trimLeft().startsWith('[')) ...[
+                  _label(context, l.set_agGlobal, false),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      l.wbAgentManagedInPanelHint,
+                      style: UiText.sans(12, color: c.muted, height: 1.5),
+                    ),
+                  ),
                 ] else ...[
                   _label(
                     context,
@@ -1031,19 +1069,21 @@ class _SettingsAgentPageState extends State<SettingsAgentPage> {
                     hint: l.set_agGlobalHint,
                     onSave: _save,
                   ),
-                  const SizedBox(height: 16),
-                  _label(
-                    context,
-                    l.set_agPrefix,
-                    _instrDirty && _prefix!.text != _instrSaved.$2,
-                  ),
-                  _TextArea(
-                    key: const Key('agent-prefix'),
-                    controller: _prefix!,
-                    minHeight: 58,
-                    hint: l.set_agPrefixHint,
-                    onSave: _save,
-                  ),
+                  if (!_workbench) ...[
+                    const SizedBox(height: 16),
+                    _label(
+                      context,
+                      l.set_agPrefix,
+                      _instrDirty && _prefix!.text != _instrSaved.$2,
+                    ),
+                    _TextArea(
+                      key: const Key('agent-prefix'),
+                      controller: _prefix!,
+                      minHeight: 58,
+                      hint: l.set_agPrefixHint,
+                      onSave: _save,
+                    ),
+                  ],
                 ],
                 if (_instrSaving || _instrFailed)
                   Padding(
@@ -1061,25 +1101,26 @@ class _SettingsAgentPageState extends State<SettingsAgentPage> {
                     ),
                   ),
                 const SizedBox(height: 14),
-                Row(
-                  key: const Key('agent-prompt-actions'),
-                  spacing: 8,
-                  children: [
-                    SettingsBtn(
-                      label: l.set_agBuiltin,
-                      small: true,
-                      tone: SettingsBtnTone.ghost,
-                      trailingChevron: true,
-                      onTap: a.onViewBuiltinPrompt,
-                    ),
-                    SettingsBtn(
-                      label: l.set_agFinal,
-                      glyph: UiGlyphs.eye,
-                      small: true,
-                      onTap: a.onViewFinalPrompt,
-                    ),
-                  ],
-                ),
+                if (!_workbench)
+                  Row(
+                    key: const Key('agent-prompt-actions'),
+                    spacing: 8,
+                    children: [
+                      SettingsBtn(
+                        label: l.set_agBuiltin,
+                        small: true,
+                        tone: SettingsBtnTone.ghost,
+                        trailingChevron: true,
+                        onTap: a.onViewBuiltinPrompt,
+                      ),
+                      SettingsBtn(
+                        label: l.set_agFinal,
+                        glyph: UiGlyphs.eye,
+                        small: true,
+                        onTap: a.onViewFinalPrompt,
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -1293,17 +1334,22 @@ class _SettingsAgentPageState extends State<SettingsAgentPage> {
         description: l.set_agDesc,
       ),
       top: [_tabs(context, ag)],
-      aside: switch (tab) {
-        _AgentTab.general => [dataCard, trashCard, costHint],
-        _AgentTab.instructions => [?contextCard, instructionScopeCard],
-        _AgentTab.skills => [
-          ?ag.skillFolders.isEmpty ? null : placesCard,
-          ?contextCard,
-        ],
-        _AgentTab.tools => [toolsCard, costHint],
-      },
+      aside: _workbench
+          ? const []
+          : switch (tab) {
+              _AgentTab.general => [dataCard, trashCard, costHint],
+              _AgentTab.instructions => [?contextCard, instructionScopeCard],
+              _AgentTab.skills => [
+                ?ag.skillFolders.isEmpty ? null : placesCard,
+                ?contextCard,
+              ],
+              _AgentTab.tools => [toolsCard, costHint],
+            },
       children: switch (tab) {
-        _AgentTab.general => [modelSection, const _QuickSection()],
+        _AgentTab.general => [
+          modelSection,
+          if (!_workbench) const _QuickSection(),
+        ],
         _AgentTab.instructions => [instrSection],
         _AgentTab.skills => [skillSection],
         _AgentTab.tools => [

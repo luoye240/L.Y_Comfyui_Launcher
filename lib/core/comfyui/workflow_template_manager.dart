@@ -107,7 +107,19 @@ class WorkflowTemplateManager {
         case SlotDirection.parameter:
           final value = paramValues[slot.id] ?? slot.defaultValue;
           if (value != null && slot.field != null) {
-            _setNodeInput(workflow, slot.nodeId, slot.field!, value);
+            if (slot.jsonMember case final member?) {
+              final field = (workflow[slot.nodeId] as Map)['inputs'] as Map;
+              final object = jsonDecode(field[slot.field] as String) as Map;
+              object[member] = value;
+              _setNodeInput(
+                workflow,
+                slot.nodeId,
+                slot.field!,
+                jsonEncode(object),
+              );
+            } else {
+              _setNodeInput(workflow, slot.nodeId, slot.field!, value);
+            }
           }
           break;
 

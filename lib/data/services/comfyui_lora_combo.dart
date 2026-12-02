@@ -1,0 +1,66 @@
+import '../../core/comfyui/comfyui_text_to_image.dart';
+
+class ComfyUILoraCombo {
+  const ComfyUILoraCombo({
+    required this.id,
+    required this.name,
+    required this.loras,
+    this.folder,
+    this.tags = const {},
+    this.favorite = false,
+    this.color,
+    this.createdAt,
+    this.updatedAt,
+    this.usedAt,
+    this.uses = 0,
+  });
+
+  final String id;
+  final String name;
+  final List<ComfyUILora> loras;
+  final String? folder;
+  final Map<String, int> tags;
+  final bool favorite;
+  final int? color;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final DateTime? usedAt;
+  final int uses;
+
+  factory ComfyUILoraCombo.fromJson(Map<String, dynamic> data) {
+    DateTime? time(String key) => DateTime.tryParse(data[key] as String? ?? '');
+    return ComfyUILoraCombo(
+      id: data['id'] as String,
+      name: data['name'] as String,
+      loras: [
+        for (final item in (data['loras'] as List? ?? []).whereType<Map>())
+          ComfyUILora.fromJson(item.cast<String, dynamic>()),
+      ],
+      folder: data['folder'] as String?,
+      tags: (data['tags'] as Map? ?? {}).cast<String, int>(),
+      favorite: data['favorite'] == true,
+      color: data['color'] as int?,
+      createdAt: time('created'),
+      updatedAt: time('updated'),
+      usedAt: time('used'),
+      uses: data['uses'] as int? ?? 0,
+    );
+  }
+
+  Map<String, Object> toJson() => {
+    'id': id,
+    'name': name,
+    'loras': loras.map((lora) => lora.toJson()).toList(),
+    if (folder case final value?) 'folder': value,
+    if (tags.isNotEmpty) 'tags': tags,
+    if (favorite) 'favorite': true,
+    if (color case final value?) 'color': value,
+    if (createdAt case final value?) 'created': value.toIso8601String(),
+    if (updatedAt case final value?) 'updated': value.toIso8601String(),
+    if (usedAt case final value?) 'used': value.toIso8601String(),
+    if (uses > 0) 'uses': uses,
+  };
+
+  ComfyUILoraCombo patch(Map<String, Object?> changes) =>
+      ComfyUILoraCombo.fromJson({...toJson(), ...changes});
+}

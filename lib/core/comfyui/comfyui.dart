@@ -8,7 +8,10 @@
 
 export 'comfyui_api_service.dart';
 export 'comfyui_connection_manager.dart';
+export 'comfyui_generation_record.dart';
+export 'comfyui_generation_service.dart';
 export 'comfyui_models.dart';
+export 'comfyui_text_to_image.dart';
 export 'comfyui_url_utils.dart';
 export 'comfyui_websocket_service.dart'
     show ComfyUIWebSocketService, ComfyUIImageFrame;

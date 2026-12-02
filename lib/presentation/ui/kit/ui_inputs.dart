@@ -23,6 +23,7 @@ class UiSearchField extends StatefulWidget {
     this.focusNode,
     this.height = 36,
     this.enabled = true,
+    this.showShortcut = true,
     this.trailing,
   });
 
@@ -34,6 +35,7 @@ class UiSearchField extends StatefulWidget {
   final FocusNode? focusNode;
   final double height;
   final bool enabled;
+  final bool showShortcut;
   final Widget? trailing;
 
   @override
@@ -166,7 +168,7 @@ class _UiSearchFieldState extends State<UiSearchField> {
                     _submit('');
                   },
                 )
-              else if (!on)
+              else if (!on && widget.showShortcut)
                 const UiKeycap('/'),
             ],
           ),

@@ -324,7 +324,7 @@ class _LocalGalleryToolbarState extends ConsumerState<LocalGalleryToolbar> {
         if (state.browseScope != GalleryBrowseScope.recent)
           _buildSortButton(theme, state, showLabel: !compact),
         const SizedBox(width: 4),
-        _ViewModeSegment(
+        GalleryViewModeSegment(
           value: state.viewMode,
           onChanged: (mode) {
             ref.read(localGalleryNotifierProvider.notifier).setViewMode(mode);
@@ -805,8 +805,12 @@ class _LocalGalleryToolbarState extends ConsumerState<LocalGalleryToolbar> {
 }
 
 /// 视图切换（网格 / 瀑布流 / 火车流）分段控件
-class _ViewModeSegment extends StatelessWidget {
-  const _ViewModeSegment({required this.value, required this.onChanged});
+class GalleryViewModeSegment extends StatelessWidget {
+  const GalleryViewModeSegment({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
 
   final GalleryViewMode value;
   final ValueChanged<GalleryViewMode> onChanged;

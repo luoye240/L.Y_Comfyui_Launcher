@@ -61,6 +61,43 @@ void main() {
   });
 
   testWidgets(
+    'the Workbench bridge reuses online browsing and transfers prompts',
+    (tester) async {
+      var captured = false;
+      (OnlineSendMode, int, bool, String?)? received;
+      final fixture = await _pump(
+        tester,
+        page: OnlineWiring(
+          draftSummary: (24, 2),
+          captureTransfer: () {
+            captured = true;
+            return (detail, mode, media, alive) async {
+              received = (mode, media, alive(), detail.promptForMedia(media));
+            };
+          },
+        ),
+      );
+      expect(_data(tester).send.allowParameters, isFalse);
+      expect(_data(tester).send.promptLength, 24);
+      _actions(tester).onSelect('ai_tag:2');
+      await tester.pumpAndSettle();
+      expect(_data(tester).detail?.media.firstOrNull?.prompt, 'prompt2');
+      _actions(
+        tester,
+      ).onSend('ai_tag:2', OnlineSendMode.promptOnly, remember: true);
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(captured, isTrue);
+      expect(received, (OnlineSendMode.promptOnly, 0, true, 'prompt2'));
+      expect(fixture.platform.generated, 0);
+      expect(
+        fixture.container.read(onlineGalleryNotifierProvider).posts,
+        isNotEmpty,
+      );
+    },
+  );
+
+  testWidgets(
     'source and mode actions use backend state without editing the shell',
     (tester) async {
       final harness = await _pump(tester);
@@ -434,6 +471,7 @@ OnlineViewData _data(WidgetTester tester) =>
 Future<_Harness> _pump(
   WidgetTester tester, {
   GallerySourceAdapter? source,
+  OnlineWiring page = const OnlineWiring(),
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(1600, 1000);
@@ -479,7 +517,7 @@ Future<_Harness> _pump(
           data: MediaQuery.of(context).copyWith(disableAnimations: true),
           child: child!,
         ),
-        home: const Scaffold(body: WindowChromeScope(child: OnlineWiring())),
+        home: Scaffold(body: WindowChromeScope(child: page)),
       ),
     ),
   );

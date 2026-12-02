@@ -28,12 +28,16 @@ class AgentPanel extends StatefulWidget {
     required this.actions,
     this.slots = const AgentSlots(),
     this.initialTab = AgentTab.chat,
+    this.selectedTab,
+    this.onTabChanged,
   });
 
   final AgentViewData data;
   final AgentActions actions;
   final AgentSlots slots;
   final AgentTab initialTab;
+  final AgentTab? selectedTab;
+  final ValueChanged<AgentTab>? onTabChanged;
 
   @override
   State<AgentPanel> createState() => _AgentPanelState();
@@ -340,6 +344,7 @@ class _AgentPanelState extends State<AgentPanel> {
   Widget build(BuildContext context) {
     final d = widget.data;
     final c = context.ui;
+    final tab = widget.selectedTab ?? _tab;
     if (_composerChat != d.chat.id) {
       _composerChat = d.chat.id;
       _composer = GlobalKey<AgentComposerState>();
@@ -372,10 +377,12 @@ class _AgentPanelState extends State<AgentPanel> {
       body = Column(
         children: [
           AgentHeader(
-            tab: _tab,
-            onTab: (t) => setState(() => _tab = t),
-            historyOpen: _history.isShowing,
-            onHistory: _toggleHistory,
+            tab: tab,
+            onTab: widget.onTabChanged ?? (t) => setState(() => _tab = t),
+            historyOpen: widget.slots.onHistory == null
+                ? _history.isShowing
+                : widget.slots.historyOpen,
+            onHistory: widget.slots.onHistory ?? _toggleHistory,
             onClose: () {
               _closeHistory();
               widget.actions.onClose();
@@ -415,7 +422,7 @@ class _AgentPanelState extends State<AgentPanel> {
           else
             const SizedBox(height: 2),
           Expanded(
-            child: switch (_tab) {
+            child: _renderTab(tab, switch (tab) {
               AgentTab.chat =>
                 d.thread.isEmpty &&
                         d.composer.pending.isEmpty &&
@@ -437,7 +444,7 @@ class _AgentPanelState extends State<AgentPanel> {
                 d.memory == null
                     ? const SizedBox.shrink()
                     : const AgentMemory(),
-            },
+            }),
           ),
           composer,
         ],
@@ -505,6 +512,9 @@ class _AgentPanelState extends State<AgentPanel> {
       ),
     );
   }
+
+  Widget _renderTab(AgentTab tab, Widget original) =>
+      widget.slots.renderTab?.call(tab, original) ?? original;
 }
 
 class _InitError extends StatelessWidget {

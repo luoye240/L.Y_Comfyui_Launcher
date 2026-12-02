@@ -404,7 +404,9 @@ class AgentComposerState extends State<AgentComposer> {
     final l = context.l10n;
     final focused = _focus.hasFocus;
     return Container(
-      key: const Key('agent-composer'),
+      key: Key(
+        s.slots.workbench ? 'workbench-agent-composer' : 'agent-composer',
+      ),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         color: c.bg,
@@ -508,8 +510,13 @@ class AgentComposerState extends State<AgentComposer> {
                           onFocusChange: (_) => setState(() {}),
                           child: ContinuousTextSelection(
                             child: TextField(
-                              key: const Key('agent-input'),
+                              key: Key(
+                                s.slots.workbench
+                                    ? 'workbench-agent-input'
+                                    : 'agent-input',
+                              ),
                               controller: _text,
+                              enabled: s.slots.workbench ? true : null,
                               focusNode: _focus,
                               minLines: 1,
                               maxLines: 8,
@@ -634,68 +641,147 @@ class AgentComposerState extends State<AgentComposer> {
                     glyph: AgentGlyphs.clip,
                     tooltip: l.ag_attach,
                     active: _attach != null,
-                    onPressed: () => setState(() => _attach = _above(context)),
+                    onPressed: () =>
+                        setState(() => _attach = _above(context)),
                   ),
                 ),
               ),
-              AgentIconButton(
-                key: const Key('agent-mention'),
-                small: true,
-                glyph: AgentGlyphs.at,
-                tooltip: l.ag_mention,
-                onPressed: () {
-                  if (_toggleBareMention()) return;
-                  final v = _text.value;
-                  final before = v.selection.isValid
-                      ? v.text.substring(0, v.selection.start)
-                      : v.text;
-                  insert(
-                    before.isEmpty ||
-                            before.endsWith(' ') ||
-                            before.endsWith('\n')
-                        ? '@'
-                        : ' @',
-                  );
-                  _detect();
-                },
-              ),
-              const SizedBox(width: 2),
-              UiPopover(
-                anchor: _permission,
-                onDismiss: () => setState(() => _permission = null),
-                builder: (_) => AgentPermissionPopover(
-                  onClose: () => setState(() => _permission = null),
-                ),
-                child: Builder(
-                  builder: (context) => _Pill(
-                    key: const Key('agent-permission'),
-                    open: _permission != null,
-                    warn: d.permission == AgentPermissionMode.bypass,
-                    tooltip: agentPermissionHint(context, d.permission),
-                    onTap: () => setState(() => _permission = _above(context)),
-                    children: [
-                      AgentIcon(
-                        agentPermissionGlyph(d.permission),
-                        size: 12,
-                        color: d.permission == AgentPermissionMode.bypass
-                            ? c.error
-                            : c.ink,
+              if (s.slots.workbench && d.thinking.options.isNotEmpty)
+                Builder(
+                  builder: (context) {
+                    final thinkingOn =
+                        d.thinking.selected != null &&
+                        d.thinking.selected != 'off';
+                    final showLabel = box.maxWidth >= 360;
+                    if (!showLabel) {
+                      return AgentIconButton(
+                        key: const Key('workbench-agent-thinking-toggle'),
+                        small: true,
+                        glyph: AgentGlyphs.gen,
+                        tooltip:
+                            '${l.wbAgentDeepThinking}: '
+                            '${thinkingOn ? l.wbAgentThinkingOn : l.wbAgentThinkingOff}',
+                        active: thinkingOn,
+                        onPressed: () => s.run(
+                          () => s.actions.onThinking(
+                            thinkingOn ? 'off' : 'medium',
+                          ),
+                        ),
+                      );
+                    }
+                    return Tooltip(
+                      message: l.wbAgentDeepThinkingSub,
+                      waitDuration: const Duration(milliseconds: 500),
+                      child: InkWell(
+                        key: const Key('workbench-agent-thinking-toggle'),
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => s.run(
+                          () => s.actions.onThinking(
+                            thinkingOn ? 'off' : 'medium',
+                          ),
+                        ),
+                        child: Container(
+                          height: 26,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: thinkingOn
+                                ? c.accent.withValues(alpha: .14)
+                                : c.control,
+                            borderRadius: BorderRadius.circular(8),
+                            border: thinkingOn
+                                ? Border.all(
+                                    color: c.accent.withValues(alpha: .4),
+                                  )
+                                : null,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 4,
+                            children: [
+                              AgentIcon(
+                                AgentGlyphs.gen,
+                                size: 12,
+                                color: thinkingOn ? c.accent : c.faint,
+                              ),
+                              Text(
+                                thinkingOn
+                                    ? l.wbAgentThinkingOn
+                                    : l.wbAgentThinkingOff,
+                                style: UiText.sans(
+                                  11,
+                                  weight: FontWeight.w500,
+                                  color: thinkingOn ? c.accent : c.muted,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      Text(
-                        agentPermissionLabel(context, d.permission),
-                        style: UiText.sans(
-                          11.5,
-                          weight: FontWeight.w500,
+                    );
+                  },
+                ),
+              if (!s.slots.workbench) ...[
+                AgentIconButton(
+                  key: const Key('agent-mention'),
+                  small: true,
+                  glyph: AgentGlyphs.at,
+                  tooltip: l.ag_mention,
+                  onPressed: () {
+                    if (_toggleBareMention()) return;
+                    final v = _text.value;
+                    final before = v.selection.isValid
+                        ? v.text.substring(0, v.selection.start)
+                        : v.text;
+                    insert(
+                      before.isEmpty ||
+                              before.endsWith(' ') ||
+                              before.endsWith('\n')
+                          ? '@'
+                          : ' @',
+                    );
+                    _detect();
+                  },
+                ),
+                const SizedBox(width: 2),
+                UiPopover(
+                  anchor: _permission,
+                  onDismiss: () => setState(() => _permission = null),
+                  builder: (_) => AgentPermissionPopover(
+                    onClose: () => setState(() => _permission = null),
+                  ),
+                  child: Builder(
+                    builder: (context) => _Pill(
+                      key: const Key('agent-permission'),
+                      open: _permission != null,
+                      warn: d.permission == AgentPermissionMode.bypass,
+                      tooltip: agentPermissionHint(context, d.permission),
+                      onTap: () =>
+                          setState(() => _permission = _above(context)),
+                      children: [
+                        AgentIcon(
+                          agentPermissionGlyph(d.permission),
+                          size: 12,
                           color: d.permission == AgentPermissionMode.bypass
                               ? c.error
                               : c.ink,
-                          height: 1.2,
                         ),
-                      ),
-                    ],
+                        Text(
+                          agentPermissionLabel(context, d.permission),
+                          style: UiText.sans(
+                            11.5,
+                            weight: FontWeight.w500,
+                            color: d.permission == AgentPermissionMode.bypass
+                                ? c.error
+                                : c.ink,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+              ],
               Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
@@ -708,14 +794,20 @@ class AgentComposerState extends State<AgentComposer> {
                     child: Builder(
                       key: _modelKey,
                       builder: (context) => _Pill(
-                        key: const Key('agent-model'),
+                        key: Key(
+                          s.slots.workbench
+                              ? 'workbench-agent-model-badge'
+                              : 'agent-model',
+                        ),
                         open: _model != null,
                         tooltip: model?.chatGptUsageUrl == null
                             ? l.ag_modelPicker
                             : l.naiAgent_chatGptUsingPlan,
-                        onTap: () => setState(
-                          () => _model = _above(context, right: true),
-                        ),
+                        onTap: s.slots.workbench
+                            ? s.actions.onOpenModelSettings
+                            : () => setState(
+                                () => _model = _above(context, right: true),
+                              ),
                         children: [
                           Flexible(
                             child: ConstrainedBox(
@@ -736,7 +828,8 @@ class AgentComposerState extends State<AgentComposer> {
                             ),
                           ),
                           // 档位名是英文（Medium、XHigh…），窄宽时和模型名一起让位。
-                          if (thinking != null)
+                          if (thinking != null &&
+                              !(s.slots.workbench && narrow))
                             Flexible(
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(
@@ -787,10 +880,12 @@ class AgentComposerState extends State<AgentComposer> {
                   ),
                 )
               else if (running &&
-                  _text.text.trim().isEmpty &&
-                  comp.attachments.isEmpty)
+                  (s.slots.workbench ||
+                      (_text.text.trim().isEmpty && comp.attachments.isEmpty)))
                 AgentButton(
-                  key: const Key('agent-stop'),
+                  key: Key(
+                    s.slots.workbench ? 'workbench-agent-stop' : 'agent-stop',
+                  ),
                   label: l.ag_stop,
                   glyph: AgentGlyphs.stop,
                   style: AgentButtonStyle.danger,
@@ -811,7 +906,9 @@ class AgentComposerState extends State<AgentComposer> {
                 ),
               ] else
                 AgentButton(
-                  key: const Key('agent-send'),
+                  key: Key(
+                    s.slots.workbench ? 'workbench-agent-send' : 'agent-send',
+                  ),
                   label: l.ag_send,
                   style: AgentButtonStyle.primary,
                   height: 28,

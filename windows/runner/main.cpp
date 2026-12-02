@@ -15,6 +15,7 @@ constexpr const wchar_t kFlutterRunnerWindowClassName[] =
     L"FLUTTER_RUNNER_WIN32_WINDOW";
 constexpr const wchar_t kLauncherWindowTitle[] = L"W.O.F NAI Studio";
 constexpr const wchar_t kLegacyLauncherWindowTitle[] = L"NAI Launcher";
+constexpr const wchar_t kComfyUIWorkbenchTitle[] = L"ComfyUI Workbench";
 constexpr const wchar_t kWakeUpMessageName[] =
     L"NAI_Launcher_WakeUp_Message";
 constexpr DWORD kExistingWindowWaitTimeoutMs = 3000;
@@ -61,7 +62,8 @@ bool IsLauncherWindow(HWND hwnd) {
 
   const std::wstring title = GetWindowTitle(hwnd);
   if (title != studio_sandbox::Title(kLauncherWindowTitle) &&
-      title != studio_sandbox::Title(kLegacyLauncherWindowTitle)) {
+      title != studio_sandbox::Title(kLegacyLauncherWindowTitle) &&
+      title != studio_sandbox::Title(kComfyUIWorkbenchTitle)) {
     return false;
   }
 

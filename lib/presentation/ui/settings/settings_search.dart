@@ -79,6 +79,8 @@ String settingTitle(BuildContext context, SettingKey k) {
     SettingKey.agentNextSuggestion => l.set_agNextSuggestion,
     SettingKey.agentSkipPaidConfirmation => l.set_agSkipPaidConfirmation,
     SettingKey.agentCacheWarming => l.set_agCacheWarming,
+    SettingKey.agentThinking => l.wbAgentDeepThinking,
+    SettingKey.agentOnlineLookup => l.wbAgentOnlineLookup,
     SettingKey.ragEnabled => l.set_pageRag,
     SettingKey.ragDevice => l.set_rgDevice,
     SettingKey.ragEmbedPath => l.set_rgEmbedPath,
@@ -150,6 +152,8 @@ String settingSection(BuildContext context, SettingKey k) {
     SettingKey.agentMaxRequests ||
     SettingKey.agentNextSuggestion ||
     SettingKey.agentSkipPaidConfirmation ||
+    SettingKey.agentThinking ||
+    SettingKey.agentOnlineLookup ||
     SettingKey.agentCacheWarming => l.set_agModelSec,
     SettingKey.ragEnabled => l.set_pageRag,
     SettingKey.ragDevice ||

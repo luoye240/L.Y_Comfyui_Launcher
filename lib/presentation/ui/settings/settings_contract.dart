@@ -107,6 +107,8 @@ enum SettingKey {
   agentModel, // 选项由 options 给
   agentEnterToSend,
   agentMaxRequests, // 1–200
+  agentThinking,
+  agentOnlineLookup,
   agentCacheWarming,
   agentNextSuggestion,
   agentSkipPaidConfirmation,
@@ -329,6 +331,8 @@ class SettingSpec {
       max: 200,
       defaultValue: 32.0,
     ),
+    SettingKey.agentThinking: SettingSpec._(_t, _ag, defaultValue: false),
+    SettingKey.agentOnlineLookup: SettingSpec._(_t, _ag, defaultValue: true),
     SettingKey.ragEnabled: SettingSpec._(_t, _rg, defaultValue: false),
     SettingKey.ragDevice: SettingSpec._(
       _c,

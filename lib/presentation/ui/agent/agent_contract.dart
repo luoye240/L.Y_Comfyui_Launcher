@@ -1621,10 +1621,24 @@ enum AgentMemoryTarget { global, chatPrefix, workspace, skills, quick }
 /// 转接层提供的可选显示与平台交互。
 @immutable
 class AgentSlots {
-  const AgentSlots({this.headerMark, this.dropTarget, this.imageDrag});
+  const AgentSlots({
+    this.headerMark,
+    this.dropTarget,
+    this.imageDrag,
+    this.workbench = false,
+    this.renderTab,
+    this.onHistory,
+    this.historyOpen = false,
+    this.closeFocus,
+  });
 
   /// The status mark subscribes independently of the conversation panel.
   final Widget? headerMark;
+  final bool workbench;
+  final Widget Function(AgentTab tab, Widget original)? renderTab;
+  final VoidCallback? onHistory;
+  final bool historyOpen;
+  final FocusNode? closeFocus;
 
   /// 包住输入卡片的系统拖放区（外部文件、历史缩略图拖进来 = 附图）。
   /// [onHover] 由转接层在拖入 / 离开时调用，界面据此显示「松开以附加」。

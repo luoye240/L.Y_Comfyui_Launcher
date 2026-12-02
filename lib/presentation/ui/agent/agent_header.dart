@@ -107,8 +107,13 @@ class _AgentHeaderState extends State<AgentHeader> {
                                       ? '${d.workspace.name}$number'
                                       : '${l.ag_external} · ${d.chat.externalClient}',
                                   title: d.chat.title,
-                                  onTap: () =>
-                                      setState(() => _chats = _below(context)),
+                                  onTap:
+                                      s.slots.workbench &&
+                                          widget.onHistory != null
+                                      ? widget.onHistory!
+                                      : () => setState(
+                                          () => _chats = _below(context),
+                                        ),
                                 ),
                               ),
                             ),
@@ -116,7 +121,11 @@ class _AgentHeaderState extends State<AgentHeader> {
                         ),
                         if (!compact)
                           AgentIconButton(
-                            key: const Key('agent-new-chat'),
+                            key: Key(
+                              s.slots.workbench
+                                  ? 'workbench-agent-new'
+                                  : 'agent-new-chat',
+                            ),
                             glyph: AgentGlyphs.plus,
                             tooltip: l.ag_newChat,
                             onPressed: () => s.run(a.onNewChat),
@@ -138,11 +147,19 @@ class _AgentHeaderState extends State<AgentHeader> {
                             ),
                           ),
                         ),
-                        AgentIconButton(
-                          key: const Key('agent-close'),
-                          glyph: AgentGlyphs.side,
-                          tooltip: l.ag_close,
-                          onPressed: widget.onClose ?? a.onClose,
+                        Focus(
+                          focusNode: s.slots.closeFocus,
+                          skipTraversal: s.slots.closeFocus == null,
+                          child: AgentIconButton(
+                            key: Key(
+                              s.slots.workbench
+                                  ? 'workbench-hide-agent'
+                                  : 'agent-close',
+                            ),
+                            glyph: AgentGlyphs.side,
+                            tooltip: l.ag_close,
+                            onPressed: widget.onClose ?? a.onClose,
+                          ),
                         ),
                       ],
                     );
@@ -157,6 +174,40 @@ class _AgentHeaderState extends State<AgentHeader> {
               padding: const EdgeInsets.only(left: 16, right: 12),
               child: LayoutBuilder(
                 builder: (context, box) {
+                  if (s.slots.workbench) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 8,
+                      children: [
+                        for (final (tab, label, id) in [
+                          (AgentTab.chat, l.ag_tabChat, 'conversation'),
+                          (AgentTab.shelf, l.ag_tabShelf, 'artifacts'),
+                          (AgentTab.memory, l.ag_tabMemory, 'instructions'),
+                        ])
+                          Flexible(
+                            flex: label.length.clamp(3, 16),
+                            child: _Tab(
+                              key: Key('workbench-agent-tab-$id'),
+                              label: label,
+                              on: widget.tab == tab,
+                              onTap: () => widget.onTab(tab),
+                              truncate: true,
+                            ),
+                          ),
+                        const Spacer(),
+                        Center(
+                          child: _HistoryButton(
+                            workbench: true,
+                            on: widget.historyOpen,
+                            label: l.ag_historyButton,
+                            tooltip: l.ag_historyTitle,
+                            iconOnly: box.maxWidth < 350,
+                            onTap: widget.onHistory,
+                          ),
+                        ),
+                      ],
+                    );
+                  }
                   // Narrow panels tighten tab gaps so the history toggle fits.
                   final gap = box.maxWidth < 320 ? 12.0 : 18.0;
                   return Row(
@@ -192,6 +243,7 @@ class _AgentHeaderState extends State<AgentHeader> {
                           builder: (context, rest) => Align(
                             alignment: Alignment.centerRight,
                             child: _HistoryButton(
+                              workbench: s.slots.workbench,
                               on: widget.historyOpen,
                               label: l.ag_historyButton,
                               tooltip: l.ag_historyTitle,
@@ -234,6 +286,25 @@ class _AgentHeaderState extends State<AgentHeader> {
     final s = AgentScope.of(context);
     final d = s.data, a = s.actions;
     final l = context.l10n;
+    if (s.slots.workbench) {
+      return UiMenu(
+        width: 220,
+        onClose: _closeMore,
+        items: [
+          if (_compact)
+            UiMenuItem(
+              label: l.ag_newChat,
+              glyph: AgentGlyphs.plus,
+              onTap: () => s.run(a.onNewChat),
+            ),
+          UiMenuItem(
+            label: l.wbAgentModelSettings,
+            glyph: AgentGlyphs.sliders,
+            onTap: a.onOpenModelSettings,
+          ),
+        ],
+      );
+    }
     final busy = d.status != AgentRunStatus.idle;
     void arm(String? v) {
       if (_arming != v) setState(() => _arming = v);
@@ -412,9 +483,10 @@ class _Tab extends StatefulWidget {
     required this.on,
     required this.onTap,
     this.count,
+    this.truncate = false,
   });
   final String label;
-  final bool on;
+  final bool on, truncate;
   final int? count;
   final VoidCallback onTap;
 
@@ -429,6 +501,17 @@ class _TabState extends State<_Tab> {
   Widget build(BuildContext context) {
     final c = context.ui;
     final ink = widget.on || _hover ? c.ink : c.muted;
+    final label = Text(
+      widget.label,
+      maxLines: 1,
+      overflow: widget.truncate ? TextOverflow.ellipsis : null,
+      style: UiText.sans(
+        12.5,
+        weight: widget.on ? FontWeight.w500 : FontWeight.w400,
+        color: ink,
+        height: 1.2,
+      ),
+    );
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
@@ -449,15 +532,7 @@ class _TabState extends State<_Tab> {
           child: Row(
             spacing: 6,
             children: [
-              Text(
-                widget.label,
-                style: UiText.sans(
-                  12.5,
-                  weight: widget.on ? FontWeight.w500 : FontWeight.w400,
-                  color: ink,
-                  height: 1.2,
-                ),
-              ),
+              if (widget.truncate) Flexible(child: label) else label,
               if (widget.count != null && widget.count! > 0)
                 AgentCount(widget.count!),
             ],
@@ -519,6 +594,7 @@ class _UsageButtonState extends State<_UsageButton> {
 /// 「历史」：与右侧上下文按钮同高同圆角（24 / 6），开着时控件底 + 墨色加粗。
 class _HistoryButton extends StatelessWidget {
   const _HistoryButton({
+    this.workbench = false,
     required this.on,
     required this.label,
     required this.tooltip,
@@ -526,6 +602,7 @@ class _HistoryButton extends StatelessWidget {
     required this.onTap,
   });
   final bool on, iconOnly;
+  final bool workbench;
   final String label, tooltip;
   final VoidCallback? onTap;
 
@@ -538,7 +615,9 @@ class _HistoryButton extends StatelessWidget {
         button: true,
         selected: on,
         child: UiPressable(
-          key: const Key('agent-history-toggle'),
+          key: Key(
+            workbench ? 'workbench-agent-open-history' : 'agent-history-toggle',
+          ),
           onTap: onTap,
           builder: (context, hover) {
             final fg = on || hover ? c.ink : c.muted;

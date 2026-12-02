@@ -137,7 +137,7 @@ class BlocksToolbar extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, box) {
             final compact = box.maxWidth < 860;
-            final tight = box.maxWidth < 620;
+            final tight = box.maxWidth < (d.workbench ? 740 : 620);
             return Row(
               spacing: 8,
               children: [
@@ -182,6 +182,7 @@ class BlocksToolbar extends StatelessWidget {
                               key: ValueKey(d.scope),
                               value: d.query,
                               hint: l10n.blocks_searchLibrary,
+                              showShortcut: !d.workbench || !tight,
                               focusNode: ctrl.searchFocus,
                               enabled: !empty,
                               onChanged: a.onQueryChanged,
@@ -370,9 +371,11 @@ class BlocksFilterRow extends StatelessWidget {
             selected: d.quick.isEmpty,
             onTap: () => a.onQuickChanged(const {}),
           ),
-          chip(BlocksQuick.image, UiGlyphs.picture, l10n.blocks_quickImage),
+          if (!d.workbench)
+            chip(BlocksQuick.image, UiGlyphs.picture, l10n.blocks_quickImage),
           chip(BlocksQuick.negative, _negGlyph, l10n.blocks_quickNegative),
-          chip(BlocksQuick.params, UiGlyphs.bolt, l10n.blocks_quickParams),
+          if (!d.workbench)
+            chip(BlocksQuick.params, UiGlyphs.bolt, l10n.blocks_quickParams),
           const Spacer(),
           if (d.view != BlocksView.list) ...[
             Text(l10n.blocks_cardSize, style: UiText.sans(12, color: c.faint)),
@@ -1689,18 +1692,20 @@ class BlocksSelectionBar extends StatelessWidget {
                 ),
             ]),
           ),
-          btn(
-            'palette',
-            UiGlyphs.box,
-            l10n.blocks_addToPalette,
-            (_) => a.onAddToPalette(ids),
-          ),
-          btn(
-            'export',
-            UiGlyphs.upload,
-            l10n.blocks_export,
-            (_) => a.onExport(ids),
-          ),
+          if (!d.workbench)
+            btn(
+              'palette',
+              UiGlyphs.box,
+              l10n.blocks_addToPalette,
+              (_) => a.onAddToPalette(ids),
+            ),
+          if (!d.workbench)
+            btn(
+              'export',
+              UiGlyphs.upload,
+              l10n.blocks_export,
+              (_) => a.onExport(ids),
+            ),
           btn(
             'delete',
             UiGlyphs.trash,
@@ -1755,7 +1760,9 @@ class BlocksEmpty extends StatelessWidget {
               style: UiText.sans(16, weight: FontWeight.w700, color: c.ink),
             ),
             Text(
-              l10n.blocks_emptyBody,
+              scope.data.workbench
+                  ? l10n.blocks_newBlockHint
+                  : l10n.blocks_emptyBody,
               textAlign: TextAlign.center,
               style: UiText.sans(12.5, color: c.muted, height: 1.7),
             ),
@@ -1772,20 +1779,22 @@ class BlocksEmpty extends StatelessWidget {
                     Text(l10n.blocks_newBlock),
                   ],
                 ),
-                UiBtn(
-                  onTap: a.onImportTxt,
-                  children: [
-                    const UiGlyph(UiGlyphs.file, size: 14),
-                    Text(l10n.blocks_importTxt),
-                  ],
-                ),
-                UiBtn(
-                  onTap: a.onImportCuration,
-                  children: [
-                    const UiGlyph(UiGlyphs.sort, size: 14),
-                    Text(l10n.blocks_importCuration),
-                  ],
-                ),
+                if (!scope.data.workbench)
+                  UiBtn(
+                    onTap: a.onImportTxt,
+                    children: [
+                      const UiGlyph(UiGlyphs.file, size: 14),
+                      Text(l10n.blocks_importTxt),
+                    ],
+                  ),
+                if (!scope.data.workbench)
+                  UiBtn(
+                    onTap: a.onImportCuration,
+                    children: [
+                      const UiGlyph(UiGlyphs.sort, size: 14),
+                      Text(l10n.blocks_importCuration),
+                    ],
+                  ),
               ],
             ),
           ],

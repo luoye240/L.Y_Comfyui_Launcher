@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 
 import '../utils/app_logger.dart';
 import 'comfyui_models.dart';
@@ -22,17 +24,36 @@ class ComfyUIApiService {
   final Dio _dio;
   final String baseUrl;
 
-  ComfyUIApiService({required String baseUrl})
-    : this._(normalizeComfyUIBaseUrl(baseUrl));
+  ComfyUIApiService({
+    required String baseUrl,
+    Duration receiveTimeout = const Duration(seconds: 300),
+    bool followRedirects = true,
+  }) : this._(
+         normalizeComfyUIBaseUrl(baseUrl),
+         receiveTimeout,
+         followRedirects,
+       );
 
-  ComfyUIApiService._(this.baseUrl)
-    : _dio = Dio(
+  ComfyUIApiService._(
+    this.baseUrl,
+    Duration receiveTimeout,
+    bool followRedirects,
+  ) : _dio = Dio(
         BaseOptions(
           baseUrl: baseUrl,
           connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 300),
+          receiveTimeout: receiveTimeout,
+          followRedirects: followRedirects,
         ),
+      ) {
+    final host = Uri.parse(baseUrl).host.toLowerCase();
+    if (host == 'localhost' ||
+        InternetAddress.tryParse(host)?.isLoopback == true) {
+      _dio.httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () => HttpClient()..findProxy = (_) => 'DIRECT',
       );
+    }
+  }
 
   /// 测试连接是否可用
   Future<bool> testConnection() async {
@@ -51,15 +72,18 @@ class ComfyUIApiService {
       final response = await _dio.get('/system_stats');
       final data = response.data as Map<String, dynamic>;
       final devices = data['devices'] as List?;
+      final system = data['system'] as Map<String, dynamic>?;
+      final version = system?['comfyui_version'] as String?;
       if (devices != null && devices.isNotEmpty) {
         final gpu = devices[0] as Map<String, dynamic>;
         return ComfyUISystemStats(
           cudaDevice: gpu['name'] as String?,
           vramTotal: gpu['vram_total'] as int?,
           vramFree: gpu['vram_free'] as int?,
+          version: version,
         );
       }
-      return const ComfyUISystemStats();
+      return ComfyUISystemStats(version: version);
     } catch (e) {
       AppLogger.w('Failed to get system stats: $e', _tag);
       rethrow;
@@ -73,11 +97,20 @@ class ComfyUIApiService {
   Future<ComfyUIPromptResult> queuePrompt({
     required Map<String, dynamic> workflow,
     required String clientId,
+    String? promptId,
+    String? previewMethod,
   }) async {
     try {
       final response = await _dio.post(
         '/prompt',
-        data: {'prompt': workflow, 'client_id': clientId},
+        data: {
+          'prompt': workflow,
+          'client_id': clientId,
+          if (promptId != null) 'prompt_id': promptId,
+          if (previewMethod != null)
+            'extra_data': {'preview_method': previewMethod},
+        },
+        options: Options(followRedirects: false),
       );
       final data = response.data as Map<String, dynamic>;
       return ComfyUIPromptResult(
@@ -87,7 +120,10 @@ class ComfyUIApiService {
     } on DioException catch (e) {
       final detail = _extractErrorDetail(e);
       AppLogger.e('Queue prompt failed: $detail', _tag);
-      throw ComfyUIApiException(currentL10n.comfyui_submitFailed(detail));
+      throw ComfyUIApiException(
+        currentL10n.comfyui_submitFailed(detail),
+        statusCode: e.response?.statusCode,
+      );
     }
   }
 
@@ -100,6 +136,7 @@ class ComfyUIApiService {
     bool overwrite = true,
     String type = 'input',
     String? subfolder,
+    bool includeSubfolder = false,
   }) async {
     try {
       final formData = FormData.fromMap({
@@ -110,7 +147,11 @@ class ComfyUIApiService {
       });
       final response = await _dio.post('/upload/image', data: formData);
       final data = response.data as Map<String, dynamic>;
-      return data['name'] as String;
+      final name = data['name'] as String;
+      final folder = data['subfolder'];
+      return includeSubfolder && folder is String && folder.isNotEmpty
+          ? '$folder/$name'
+          : name;
     } on DioException catch (e) {
       AppLogger.e('Upload image failed: ${e.message}', _tag);
       throw ComfyUIApiException(
@@ -122,13 +163,77 @@ class ComfyUIApiService {
   /// 获取任务历史
   Future<Map<String, dynamic>?> getHistory(String promptId) async {
     try {
-      final response = await _dio.get('/history/$promptId');
-      final data = response.data as Map<String, dynamic>;
-      return data[promptId] as Map<String, dynamic>?;
+      return await readHistory(promptId);
     } catch (e) {
       AppLogger.w('Failed to get history for $promptId: $e', _tag);
       return null;
     }
+  }
+
+  /// A successful empty history and a failed request have different meanings.
+  Future<Map<String, dynamic>?> readHistory(String promptId) async {
+    final response = await _dio.get(
+      '/history/${Uri.encodeComponent(promptId)}',
+    );
+    final data = response.data;
+    if (data is! Map<String, dynamic>) {
+      throw const ComfyUIApiException('Invalid ComfyUI history response.');
+    }
+    final entry = data[promptId];
+    if (entry == null || entry is Map<String, dynamic>) {
+      return entry as Map<String, dynamic>?;
+    }
+    throw const ComfyUIApiException('Invalid ComfyUI history entry.');
+  }
+
+  Future<ComfyUIQueuePosition> readQueuePosition(String promptId) async {
+    final response = await _dio.get('/queue');
+    final queue = response.data;
+    if (queue is! Map) {
+      throw const ComfyUIApiException('Invalid ComfyUI queue response.');
+    }
+    bool containsId(String key) {
+      final entries = queue[key];
+      if (entries is! List) {
+        throw ComfyUIApiException('Invalid ComfyUI queue field: $key');
+      }
+      var found = false;
+      for (final entry in entries) {
+        if (entry is! List || entry.length < 2 || entry[1] is! String) {
+          throw ComfyUIApiException('Invalid ComfyUI queue entry: $key');
+        }
+        if (entry[1] == promptId) found = true;
+      }
+      return found;
+    }
+
+    final running = containsId('queue_running');
+    final pending = containsId('queue_pending');
+    if (running) return ComfyUIQueuePosition.running;
+    if (pending) return ComfyUIQueuePosition.pending;
+    return ComfyUIQueuePosition.absent;
+  }
+
+  Future<bool> cancelJob(String promptId) async {
+    final response = await _dio.post(
+      '/api/jobs/${Uri.encodeComponent(promptId)}/cancel',
+      options: Options(followRedirects: false),
+    );
+    final data = response.data;
+    if (data is Map && data['cancelled'] is bool) {
+      return data['cancelled'] as bool;
+    }
+    throw const ComfyUIApiException('Invalid ComfyUI cancellation response.');
+  }
+
+  Future<void> deletePendingJob(String promptId) async {
+    await _dio.post(
+      '/queue',
+      data: {
+        'delete': [promptId],
+      },
+      options: Options(followRedirects: false),
+    );
   }
 
   /// 下载输出图像
@@ -190,7 +295,7 @@ class ComfyUIApiService {
   Future<Map<String, dynamic>> getObjectInfo([String? nodeClass]) async {
     try {
       final path = nodeClass != null
-          ? '/object_info/$nodeClass'
+          ? '/object_info/${Uri.encodeComponent(nodeClass)}'
           : '/object_info';
       final response = await _dio.get(path);
       return response.data as Map<String, dynamic>;
@@ -210,8 +315,8 @@ class ComfyUIApiService {
   }
 
   /// 释放资源
-  void dispose() {
-    _dio.close();
+  void dispose({bool force = false}) {
+    _dio.close(force: force);
   }
 
   String _extractErrorDetail(DioException e) {
@@ -300,7 +405,8 @@ List<ComfyUIHistoryImageRef> extractHistoryImageRefs(
 
 class ComfyUIApiException implements Exception {
   final String message;
-  const ComfyUIApiException(this.message);
+  final int? statusCode;
+  const ComfyUIApiException(this.message, {this.statusCode});
   @override
   String toString() => message;
 }

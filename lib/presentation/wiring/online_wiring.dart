@@ -136,8 +136,19 @@ class OnlineGalleryPlatform {
   }
 }
 
+typedef OnlineGalleryTransfer =
+    Future<void> Function(
+      GalleryDetail detail,
+      OnlineSendMode mode,
+      int mediaIndex,
+      bool Function() alive,
+    );
+
 class OnlineWiring extends ConsumerStatefulWidget {
-  const OnlineWiring({super.key});
+  const OnlineWiring({super.key, this.draftSummary, this.captureTransfer});
+
+  final (int promptLength, int characterCount)? draftSummary;
+  final OnlineGalleryTransfer Function()? captureTransfer;
   @override
   ConsumerState<OnlineWiring> createState() => _OnlineWiringState();
 }
@@ -502,9 +513,12 @@ class _OnlineWiringState extends ConsumerState<OnlineWiring>
   }) async {
     final item = _item(key);
     if (item == null || _sending) return;
-    final target = ref.read(onlineGenerationTargetProvider);
+    final workbench = widget.captureTransfer?.call();
+    final target = workbench == null
+        ? ref.read(onlineGenerationTargetProvider)
+        : null;
     final mediaIndex = _displayed.indexFor(key);
-    final snapshot = target.capture();
+    final snapshot = target?.capture();
     final gallery = _gallery;
     final platform = _platform;
     final preferences = _preferences;
@@ -513,16 +527,21 @@ class _OnlineWiringState extends ConsumerState<OnlineWiring>
     try {
       final detail = await gallery.loadDetail(item);
       if (!mounted || generation != _sendGeneration) return;
-      await target.apply(
-        detail,
-        mode,
-        mediaIndex: mediaIndex,
-        snapshot: snapshot,
-        alive: () => mounted && generation == _sendGeneration,
-      );
+      bool alive() => mounted && generation == _sendGeneration;
+      if (workbench != null) {
+        await workbench(detail, mode, mediaIndex, alive);
+      } else {
+        await target!.apply(
+          detail,
+          mode,
+          mediaIndex: mediaIndex,
+          snapshot: snapshot!,
+          alive: alive,
+        );
+      }
       if (!mounted) return;
       if (remember) await preferences.rememberSend(mode);
-      if (mounted) platform.generate(context);
+      if (mounted && workbench == null) platform.generate(context);
     } finally {
       _sending = false;
     }
@@ -584,8 +603,12 @@ class _OnlineWiringState extends ConsumerState<OnlineWiring>
     final saved = ref.watch(onlineFavoritesNotifierProvider);
     final preferences = ref.watch(onlineGalleryPreferencesProvider);
     final blacklist = ref.watch(onlineGalleryBlacklistNotifierProvider);
-    final params = ref.watch(generationParamsNotifierProvider);
-    final characters = ref.watch(characterPromptNotifierProvider);
+    final (promptLength, characterCount) =
+        widget.draftSummary ??
+        (
+          ref.watch(generationParamsNotifierProvider).prompt.length,
+          ref.watch(characterPromptNotifierProvider).characters.length,
+        );
     final cacheKey = _local(state) ? _localKey(state) : state.currentCacheKey;
     final selected = _selectionCacheKey == cacheKey
         ? _items().where((item) => item.stableKey == _selectedKey).firstOrNull
@@ -623,8 +646,9 @@ class _OnlineWiringState extends ConsumerState<OnlineWiring>
           ? OnlineDetail(key: selected.stableKey, loading: true)
           : onlineDetail(_detail!, saved, translation: tagReading),
       cachedDetail: _gallery.cachedDetailFor,
-      promptLength: params.prompt.length,
-      characterCount: characters.characters.length,
+      promptLength: promptLength,
+      characterCount: characterCount,
+      allowParameters: widget.captureTransfer == null,
       reducedMotion: ref.watch(canvasReducedMotionNotifierProvider),
       localOffset: _localOffsets[cacheKey] ?? 0,
     );
