@@ -211,7 +211,6 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                   showNegative ? l10n.wbNegative : l10n.wbPositive,
                   showNegative ? _negative : _positive,
                 ),
-                if (_editorOpen) _agentEntry(),
               ],
             ),
           ),
@@ -725,6 +724,8 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
           (1536, 1024, Icons.crop_landscape, l10n.gen_landscape),
           (1024, 1536, Icons.crop_portrait, l10n.gen_portrait),
           (1024, 1024, Icons.crop_square, l10n.gen_square),
+          (1920, 832, Icons.crop_16_9, '宽屏'),
+          (832, 1920, Icons.stay_current_portrait, '长竖图'),
         ])
           if (ComfyUITextToImage.validDimension(option.$1, width) &&
               ComfyUITextToImage.validDimension(option.$2, height))
@@ -788,12 +789,12 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                                 _width.text = '$w';
                                 _height.text = '$h';
                               }),
-                              icon: Icon(icon, size: 16),
+                              icon: Icon(icon, size: 15),
                               style:
                                   IconButton.styleFrom(
                                     foregroundColor: colors.onSurfaceVariant,
-                                    fixedSize: const Size.square(28),
-                                    minimumSize: const Size.square(28),
+                                    fixedSize: const Size.square(24),
+                                    minimumSize: const Size.square(24),
                                     padding: EdgeInsets.zero,
                                     tapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,
@@ -817,7 +818,7 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                     ),
                   ),
                 ),
-                const SizedBox(width: 9),
+                const SizedBox(width: 6),
               ],
               Expanded(child: widthField),
               const Padding(
@@ -861,6 +862,155 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
     );
   }
 
+  static const List<({Color bg, Color border, Color fg})> _samplerColors = [
+    (
+      bg: Color(0xFFEFF6FF),
+      border: Color(0xFF93C5FD),
+      fg: Color(0xFF1D4ED8),
+    ),
+    (
+      bg: Color(0xFFFFFBEB),
+      border: Color(0xFFFCD34D),
+      fg: Color(0xFFB45309),
+    ),
+    (
+      bg: Color(0xFFF5F3FF),
+      border: Color(0xFFC4B5FD),
+      fg: Color(0xFF6D28D9),
+    ),
+    (
+      bg: Color(0xFFECFDF5),
+      border: Color(0xFF6EE7B7),
+      fg: Color(0xFF047857),
+    ),
+  ];
+
+  List<ComfyUISamplerNodeInfo> _orderedWorkflowSamplers() {
+    final template = _imported;
+    if (template == null || template.outputSlots.isEmpty) return const [];
+    return comfyUIOrderedSamplerNodes(
+      _activeFormBranch(template),
+      template.outputSlots.single.nodeId,
+    );
+  }
+
+  Map<String, Object?> _currentSamplerFormMap() => {
+    if (int.tryParse(_steps.text.trim()) case final v?) 'steps': v,
+    if (double.tryParse(_cfg.text.trim()) case final v? when v.isFinite)
+      'cfg': v,
+    if (int.tryParse(_seed.text.trim()) case final v?) 'seed': v,
+    'random_seed': _randomSeed,
+    if (_sampler.trim().isNotEmpty) 'sampler': _sampler,
+    if (_scheduler.trim().isNotEmpty) 'scheduler': _scheduler,
+  };
+
+  void _syncActiveSamplerIntoDraft() {
+    final samplers = _orderedWorkflowSamplers();
+    if (samplers.length < 2) return;
+    final idx = _activeSamplerIndex.clamp(0, samplers.length - 1);
+    _samplerDrafts[samplers[idx].nodeId] = _currentSamplerFormMap();
+  }
+
+  Map<String, Map<String, Object?>> _capturedSamplerDrafts() {
+    final copy = <String, Map<String, Object?>>{
+      for (final entry in _samplerDrafts.entries)
+        entry.key: Map<String, Object?>.of(entry.value),
+    };
+    final samplers = _orderedWorkflowSamplers();
+    if (samplers.length >= 2) {
+      final idx = _activeSamplerIndex.clamp(0, samplers.length - 1);
+      copy[samplers[idx].nodeId] = _currentSamplerFormMap();
+    }
+    return copy;
+  }
+
+  void _applySamplerToForm(ComfyUISamplerNodeInfo node) {
+    final draft = _samplerDrafts[node.nodeId];
+    final inputs = node.inputs;
+    final steps =
+        draft?['steps'] ?? (inputs['steps'] is num ? inputs['steps'] : null);
+    if (steps is num) _steps.text = steps.toInt().toString();
+    final cfg = draft?['cfg'] ?? (inputs['cfg'] is num ? inputs['cfg'] : null);
+    if (cfg is num) _cfg.text = cfg.toString();
+    final rawSeed =
+        draft?['seed'] ??
+        (inputs['noise_seed'] is num
+            ? inputs['noise_seed']
+            : (inputs['seed'] is num ? inputs['seed'] : null));
+    if (rawSeed is num) _seed.text = rawSeed.toInt().toString();
+    if (draft?['random_seed'] case final bool random) {
+      _randomSeed = random;
+    } else if (rawSeed is num) {
+      _randomSeed = false;
+    }
+    final rawSampler =
+        draft?['sampler'] ??
+        (inputs['sampler_name'] is String
+            ? inputs['sampler_name']
+            : (inputs['sampler'] is String ? inputs['sampler'] : null));
+    if (rawSampler is String && rawSampler.trim().isNotEmpty) {
+      _sampler = rawSampler;
+    }
+    final rawScheduler =
+        draft?['scheduler'] ??
+        (inputs['scheduler'] is String ? inputs['scheduler'] : null);
+    if (rawScheduler is String && rawScheduler.trim().isNotEmpty) {
+      _scheduler = rawScheduler;
+    }
+  }
+
+  void _switchActiveSampler(int targetIndex) {
+    final samplers = _orderedWorkflowSamplers();
+    if (samplers.length < 2) return;
+    _edit(() {
+      _syncActiveSamplerIntoDraft();
+      _activeSamplerIndex = targetIndex % samplers.length;
+      _applySamplerToForm(samplers[_activeSamplerIndex]);
+    });
+  }
+
+  Map<String, Map<String, Object?>> _cleanSamplerOverrides(
+    Map<String, Map<String, Object?>> drafts, {
+    required bool resolveSeed,
+    WorkflowSlot? seedSlot,
+  }) {
+    final result = <String, Map<String, Object?>>{};
+    for (final entry in drafts.entries) {
+      final draft = entry.value;
+      if (draft.isEmpty) continue;
+      final clean = <String, Object?>{};
+      if (draft['steps'] case final num s) clean['steps'] = s.toInt();
+      if (draft['cfg'] case final num c) clean['cfg'] = c.toDouble();
+      if (draft['sampler'] case final String s when s.trim().isNotEmpty) {
+        clean['sampler'] = s;
+      }
+      if (draft['scheduler'] case final String s when s.trim().isNotEmpty) {
+        clean['scheduler'] = s;
+      }
+      final isRandom = draft['random_seed'] == true;
+      if (isRandom && resolveSeed && seedSlot != null) {
+        clean['seed'] = ComfyUITextToImage.randomSeed(seedSlot);
+      } else if (draft['seed'] case final num seedVal) {
+        clean['seed'] = seedVal.toInt();
+      }
+      if (clean.isNotEmpty) result[entry.key] = clean;
+    }
+    return result;
+  }
+
+  Map<String, Map<String, Object?>> _buildSamplerOverrides({
+    required bool resolveSeed,
+  }) {
+    final samplers = _orderedWorkflowSamplers();
+    if (samplers.length < 2) return const {};
+    _syncActiveSamplerIntoDraft();
+    return _cleanSamplerOverrides(
+      _samplerDrafts,
+      resolveSeed: resolveSeed,
+      seedSlot: _formSlot('seed'),
+    );
+  }
+
   Widget _samplingEditor(Widget editor) {
     final l10n = context.l10n;
     final seed = _formSlot('seed');
@@ -871,6 +1021,13 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
     if ([seed, sampler, scheduler, steps, cfg].every((slot) => slot == null)) {
       return editor;
     }
+    final samplers = _orderedWorkflowSamplers();
+    final hasMultiSampler = samplers.length >= 2;
+    final activeSamplerIdx = hasMultiSampler
+        ? _activeSamplerIndex.clamp(0, samplers.length - 1)
+        : 0;
+    final activePalette =
+        _samplerColors[activeSamplerIdx % _samplerColors.length];
     Widget summary(String label, String value, {bool locked = false}) =>
         Tooltip(
           message: '$label · $value',
@@ -984,6 +1141,91 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                         child: Column(
                           spacing: 8,
                           children: [
+                            if (hasMultiSampler)
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: activePalette.bg,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: activePalette.border,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      spacing: 5,
+                                      children: [
+                                        Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: BoxDecoration(
+                                            color: activePalette.fg,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        Text(
+                                          'K${activeSamplerIdx + 1} · ${samplers[activeSamplerIdx].label} (#${samplers[activeSamplerIdx].nodeId})',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: activePalette.fg,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  for (var i = 0; i < samplers.length; i++) ...[
+                                    if (i > 0) const SizedBox(width: 4),
+                                    InkWell(
+                                      onTap: () => _switchActiveSampler(i),
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: i == activeSamplerIdx
+                                              ? _samplerColors[i %
+                                                        _samplerColors.length]
+                                                    .bg
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                          border: Border.all(
+                                            color: i == activeSamplerIdx
+                                                ? _samplerColors[i %
+                                                          _samplerColors.length]
+                                                      .border
+                                                : WorkbenchTokens.border,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'K${i + 1}',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: i == activeSamplerIdx
+                                                ? _samplerColors[i %
+                                                          _samplerColors.length]
+                                                      .fg
+                                                : Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             if (seed != null || sampler != null)
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1071,14 +1313,66 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                     child: Row(
                       spacing: 6,
                       children: [
+                        if (hasMultiSampler)
+                          Tooltip(
+                            message:
+                                '切换 K 采样器 (${samplers[activeSamplerIdx].label} · ${activeSamplerIdx + 1}/${samplers.length})',
+                            child: Material(
+                              color: activePalette.bg,
+                              shape: StadiumBorder(
+                                side: BorderSide(color: activePalette.border),
+                              ),
+                              child: InkWell(
+                                key: const ValueKey('workbench-sampler-switch'),
+                                onTap: () => _switchActiveSampler(
+                                  activeSamplerIdx + 1,
+                                ),
+                                customBorder: const StadiumBorder(),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 3,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    spacing: 3,
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          color: activePalette.fg,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      Text(
+                                        'K${activeSamplerIdx + 1}',
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: activePalette.fg,
+                                          height: 1.1,
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.swap_horiz,
+                                        size: 11,
+                                        color: activePalette.fg,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         if (steps != null)
                           SizedBox(
-                            width: 36,
+                            width: hasMultiSampler ? 32 : 36,
                             child: summary(l10n.wbSteps, _steps.text),
                           ),
                         if (cfg != null)
                           SizedBox(
-                            width: 42,
+                            width: hasMultiSampler ? 36 : 42,
                             child: summary(l10n.wbCfg, _cfg.text),
                           ),
                         if (seed != null)

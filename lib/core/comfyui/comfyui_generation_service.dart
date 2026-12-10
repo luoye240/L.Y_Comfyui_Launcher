@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' show max;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -131,6 +132,7 @@ class ComfyUIGenerationService {
       presetId: presetId,
       presetVersion: presetVersion,
       status: ComfyUIGenerationStatus.preparing,
+      startedAt: DateTime.now().toUtc(),
     );
     return _run(draft.taskId, (task) => _submit(task, draft, capabilities));
   }
@@ -273,6 +275,7 @@ class ComfyUIGenerationService {
         capabilities: capabilities,
         status: ComfyUIGenerationStatus.submitting,
         promptId: allocatedId,
+        startedAt: draft.startedAt,
       );
       ws = await _connect(task, record);
       await _save(task, record);
@@ -738,12 +741,17 @@ class ComfyUIGenerationService {
       _validateImage(bytes, record.parameters);
       await store.saveImage(record.taskId, bytes);
     }
+    final finishedAt = DateTime.now().toUtc();
+    final elapsedMs = record.startedAt == null
+        ? null
+        : max(1, finishedAt.difference(record.startedAt!).inMilliseconds);
     return _save(
       task,
       record.update(
         status: ComfyUIGenerationStatus.completed,
         outputPath: outputPath,
-        completedAt: DateTime.now().toUtc(),
+        completedAt: finishedAt,
+        durationMs: elapsedMs,
       ),
     );
   }

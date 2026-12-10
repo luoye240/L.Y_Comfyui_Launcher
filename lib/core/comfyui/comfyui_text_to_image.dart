@@ -10,6 +10,90 @@ import 'workflow_node_validator.dart';
 import 'workflow_template.dart';
 import 'workflow_template_manager.dart';
 
+typedef ComfyUISamplerNodeInfo = ({
+  String nodeId,
+  String label,
+  Map<String, dynamic> inputs,
+});
+
+bool _isComfyUISamplerNode(Map<dynamic, dynamic> node) {
+  final type = (node['class_type'] as String? ?? '').trim();
+  if (type == 'KSampler' ||
+      type == 'KSamplerAdvanced' ||
+      type == 'SamplerCustom' ||
+      type == 'SamplerCustomAdvanced') {
+    return true;
+  }
+  if (type.toLowerCase().contains('ksampler')) return true;
+  final inputs = node['inputs'];
+  if (inputs is! Map) return false;
+  return inputs.containsKey('sampler_name') ||
+      (inputs.containsKey('steps') && inputs.containsKey('cfg'));
+}
+
+/// Returns active sampler nodes in topological execution order (upstream -> downstream).
+List<ComfyUISamplerNodeInfo> comfyUIOrderedSamplerNodes(
+  Map<String, dynamic> graph,
+  String outputNodeId,
+) {
+  if (!graph.containsKey(outputNodeId)) return const [];
+  final activeBranch = comfyUIOutputBranch(
+    graph,
+    outputNodeId,
+    activeSwitchesOnly: true,
+  );
+  final visited = <String>{};
+  final visiting = <String>{};
+  final postOrder = <String>[];
+
+  void visit(String id) {
+    if (!visited.add(id)) return;
+    if (!visiting.add(id)) return;
+    final rawNode = activeBranch[id];
+    if (rawNode is Map) {
+      final rawInputs = rawNode['inputs'];
+      if (rawInputs is Map) {
+        final upstreamIds = <String>[];
+        for (final value in rawInputs.values) {
+          if (comfyUIConnection(value)) {
+            final src = (value as List).first;
+            if (src is String && activeBranch.containsKey(src)) {
+              upstreamIds.add(src);
+            }
+          }
+        }
+        upstreamIds.sort((a, b) {
+          final na = int.tryParse(a);
+          final nb = int.tryParse(b);
+          if (na != null && nb != null) return na.compareTo(nb);
+          return a.compareTo(b);
+        });
+        for (final src in upstreamIds) {
+          visit(src);
+        }
+      }
+      postOrder.add(id);
+    }
+    visiting.remove(id);
+  }
+
+  visit(outputNodeId);
+  final result = <ComfyUISamplerNodeInfo>[];
+  for (final id in postOrder) {
+    final node = activeBranch[id];
+    if (node is! Map || !_isComfyUISamplerNode(node)) continue;
+    final rawMeta = node['_meta'];
+    final title = rawMeta is Map ? rawMeta['title'] as String? : null;
+    final type = node['class_type'] as String? ?? id;
+    final label = title != null && title.trim().isNotEmpty
+        ? title.trim()
+        : type;
+    final inputs = (node['inputs'] as Map? ?? const {}).cast<String, dynamic>();
+    result.add((nodeId: id, label: label, inputs: inputs));
+  }
+  return result;
+}
+
 class ComfyUIPromptRole {
   const ComfyUIPromptRole({
     required this.id,
@@ -56,6 +140,7 @@ class ComfyUILora {
     this.clipStrength = 1,
     this.workflowNode,
     this.active = true,
+    this.linkWeights = true,
   });
 
   final String name;
@@ -63,6 +148,7 @@ class ComfyUILora {
   final double clipStrength;
   final String? workflowNode;
   final bool active;
+  final bool linkWeights;
 
   Map<String, Object> toJson() => {
     'name': name,
@@ -70,6 +156,7 @@ class ComfyUILora {
     'clip_strength': clipStrength,
     if (workflowNode case final node?) 'workflow_node': node,
     if (!active) 'active': false,
+    if (!linkWeights) 'link_weights': false,
   };
 
   factory ComfyUILora.fromJson(Map<String, dynamic> json) => ComfyUILora(
@@ -78,6 +165,7 @@ class ComfyUILora {
     clipStrength: (json['clip_strength'] as num).toDouble(),
     workflowNode: json['workflow_node'] as String?,
     active: json['active'] != false,
+    linkWeights: json['link_weights'] != false,
   );
 }
 
@@ -128,10 +216,15 @@ class ComfyUITextToImageParameters {
     Iterable<ComfyUIPromptRole> roles = const [],
     this.appendRoles = false,
     Map<String, String> referenceImages = const {},
+    Map<String, Map<String, Object?>> samplerOverrides = const {},
   }) : loras = List.unmodifiable(loras),
        workflowLoraEdits = List.unmodifiable(workflowLoraEdits),
        roles = List.unmodifiable(roles),
-       referenceImages = Map.unmodifiable(referenceImages);
+       referenceImages = Map.unmodifiable(referenceImages),
+       samplerOverrides = Map.unmodifiable({
+         for (final entry in samplerOverrides.entries)
+           entry.key: Map<String, Object?>.unmodifiable(entry.value),
+       });
 
   final String? checkpoint;
   final ComfyUIAnimaModels? anima;
@@ -151,6 +244,7 @@ class ComfyUITextToImageParameters {
   final List<ComfyUIPromptRole> roles;
   final bool appendRoles;
   final Map<String, String> referenceImages;
+  final Map<String, Map<String, Object?>> samplerOverrides;
 
   static bool canAppendRoles(WorkflowTemplate? template) =>
       template == null ||
@@ -184,6 +278,7 @@ class ComfyUITextToImageParameters {
     if (roles.isNotEmpty) 'roles': roles.map((role) => role.toJson()).toList(),
     if (appendRoles) 'append_roles': true,
     if (referenceImages.isNotEmpty) 'reference_images': referenceImages,
+    if (samplerOverrides.isNotEmpty) 'sampler_overrides': samplerOverrides,
     'loras': loras.map((lora) => lora.toJson()).toList(),
     if (workflowLoraEdits.isNotEmpty)
       'workflow_lora_edits': workflowLoraEdits
@@ -231,6 +326,11 @@ class ComfyUITextToImageParameters {
         workflowLoraEdits: ComfyUIWorkflowLoraEdit.readList(
           json['workflow_lora_edits'],
         ),
+        samplerOverrides: {
+          for (final entry in (json['sampler_overrides'] as Map? ?? const {}).entries)
+            if (entry.key is String && entry.value is Map)
+              entry.key as String: (entry.value as Map).cast<String, Object?>(),
+        },
       );
 }
 
@@ -554,7 +654,7 @@ class ComfyUITextToImage {
       }
     }
     if (params.importedWorkflow case final workflow?) {
-      return buildImportedComfyUIWorkflow(
+      final branch = buildImportedComfyUIWorkflow(
         workflow,
         values,
         loraEdits: params.workflowLoraEdits,
@@ -569,6 +669,36 @@ class ComfyUITextToImage {
               ),
         ],
       );
+      for (final entry in params.samplerOverrides.entries) {
+        final node = branch[entry.key];
+        if (node is! Map) continue;
+        final rawInputs = node['inputs'];
+        if (rawInputs is! Map) continue;
+        final inputs = rawInputs.cast<String, dynamic>();
+        for (final field in entry.value.entries) {
+          final key = field.key;
+          final val = field.value;
+          if (val == null || key == 'random_seed') continue;
+          if (key == 'seed') {
+            final seedKey = inputs.containsKey('noise_seed')
+                ? 'noise_seed'
+                : (inputs.containsKey('seed') ? 'seed' : null);
+            if (seedKey != null && inputs[seedKey] is! List) {
+              inputs[seedKey] = val;
+            }
+          } else if (key == 'sampler') {
+            final samplerKey = inputs.containsKey('sampler_name')
+                ? 'sampler_name'
+                : (inputs.containsKey('sampler') ? 'sampler' : null);
+            if (samplerKey != null && inputs[samplerKey] is! List) {
+              inputs[samplerKey] = val;
+            }
+          } else if (inputs.containsKey(key) && inputs[key] is! List) {
+            inputs[key] = val;
+          }
+        }
+      }
+      return branch;
     }
     if ((params.checkpoint == null) == (params.anima == null)) {
       throw const ComfyUIWorkflowValidationException(

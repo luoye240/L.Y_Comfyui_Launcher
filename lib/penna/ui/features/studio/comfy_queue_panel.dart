@@ -1,0 +1,265 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../../../l10n/l10n.dart';
+import '../../core/blur_veil.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../../../core/harness/comfyui.dart' show isVideoFile;
+import 'comfy_progress_view.dart' show comfyRunLabel;
+import 'comfy_runner.dart';
+import 'comfy_video_tile.dart';
+import 'image_viewer.dart';
+
+String _two(int n) => '$n'.padLeft(2, '0');
+
+/// 今天的只写钟点,别的日子带上月日。
+String _when(DateTime t) {
+  final now = DateTime.now();
+  final clock = '${_two(t.hour)}:${_two(t.minute)}:${_two(t.second)}';
+  final today = t.year == now.year && t.month == now.month && t.day == now.day;
+  return today ? clock : '${_two(t.month)}-${_two(t.day)} $clock';
+}
+
+/// 列表里显示的提示词:区域控制交的是多行的布局 JSON,取它的整体描述;
+/// 别的把换行和连着的空白并成一个空格。
+String _promptText(String prompt) {
+  final text = prompt.trim();
+  if (text.startsWith('{')) {
+    try {
+      final j = jsonDecode(text);
+      final summary = j is Map ? j['summary'] : null;
+      final caption = summary is Map ? summary['caption'] : null;
+      if (caption is String && caption.trim().isNotEmpty) return caption.trim();
+    } on FormatException {
+      // 不是 JSON,照普通文字显示。
+    }
+  }
+  return text.replaceAll(RegExp(r'\s+'), ' ');
+}
+
+String _took(Duration d) => d.inSeconds < 60
+    ? tr('耗时 {0} 秒', [d.inSeconds])
+    : tr('耗时 {0} 分 {1} 秒', [d.inMinutes, d.inSeconds % 60]);
+
+/// 左侧栏里的出图队列:排着的、正在出的、出完的,新的在上;
+/// 每单左边是缩略图(点开看大图),右边是时间、状态、耗时和提示词。
+class ComfyQueuePanel extends StatelessWidget {
+  const ComfyQueuePanel({super.key, required this.runner});
+
+  final ComfyRunner runner;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: runner,
+    builder: (context, _) {
+      final jobs = runner.jobs;
+      if (jobs.isEmpty) {
+        return Center(
+          child: Text(
+            tr('还没有出过图'),
+            style: TextStyle(fontSize: 12, color: PennaColors.slate400),
+          ),
+        );
+      }
+      final finished = jobs.any(
+        (j) =>
+            j.state != ComfyJobState.waiting &&
+            j.state != ComfyJobState.running,
+      );
+      final active = jobs.any(
+        (j) =>
+            j.state == ComfyJobState.waiting ||
+            j.state == ComfyJobState.running,
+      );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.all(8),
+              itemCount: jobs.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 6),
+              itemBuilder: (context, i) =>
+                  _JobTile(job: jobs[i], runner: runner),
+            ),
+          ),
+          if (finished || active)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Row(
+                children: [
+                  if (active)
+                    Expanded(
+                      child: PennaButton(
+                        label: tr('全部取消'),
+                        icon: Icons.cancel_outlined,
+                        borderColor: PennaColors.border,
+                        onPressed: runner.cancelAll,
+                      ),
+                    ),
+                  if (active && finished) const SizedBox(width: 6),
+                  if (finished)
+                    Expanded(
+                      child: PennaButton(
+                        label: tr('清空记录'),
+                        icon: Icons.delete_sweep_outlined,
+                        borderColor: PennaColors.border,
+                        onPressed: runner.clearFinished,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class _JobTile extends StatelessWidget {
+  const _JobTile({required this.job, required this.runner});
+
+  final ComfyJob job;
+  final ComfyRunner runner;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color) = switch (job.state) {
+      ComfyJobState.waiting => (tr('排队中'), PennaColors.slate500),
+      ComfyJobState.running => (comfyRunLabel(runner), PennaColors.primary),
+      ComfyJobState.done => (tr('已完成'), PennaColors.slate500),
+      ComfyJobState.failed => (tr('失败'), PennaColors.diffDelText),
+      ComfyJobState.canceled => (tr('已撤掉'), PennaColors.slate400),
+    };
+    final took = job.took;
+    final small = TextStyle(fontSize: 10.5, color: PennaColors.slate400);
+    final active =
+        job.state == ComfyJobState.waiting ||
+        job.state == ComfyJobState.running;
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: PennaColors.card,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: PennaColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _thumb(context),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_when(job.queued), style: small),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+                if (took != null) Text(_took(took), style: small),
+                Tooltip(
+                  message: job.error ?? _promptText(job.prompt),
+                  waitDuration: const Duration(milliseconds: 500),
+                  child: Text(
+                    job.error ?? _promptText(job.prompt),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: job.error == null
+                          ? PennaColors.slate500
+                          : PennaColors.diffDelText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Tooltip(
+            message: active
+                ? (job.state == ComfyJobState.running ? tr('停止') : tr('撤掉'))
+                : tr('重新生成'),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(4),
+              // 重新生成是同一条提示词再排一单,种子会重摇。
+              onTap: active
+                  ? () => runner.cancel(job.id)
+                  : () =>
+                        unawaited(runner.generate(job.prompt, size: job.size)),
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: Icon(
+                  active ? Icons.close : Icons.refresh,
+                  size: active ? 13 : 15,
+                  color: active ? PennaColors.slate500 : PennaColors.primary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 出完的是第一张图的缩略图,点开看大图;别的是一个图标占位。
+  Widget _thumb(BuildContext context) {
+    const size = 64.0;
+    final path = job.images.firstOrNull;
+    final box = BoxDecoration(
+      color: PennaColors.slate100,
+      borderRadius: BorderRadius.circular(5),
+    );
+    if (path == null) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: box,
+        child: Icon(
+          job.state == ComfyJobState.failed
+              ? Icons.error_outline
+              : Icons.image_outlined,
+          size: 18,
+          color: PennaColors.slate400,
+        ),
+      );
+    }
+    if (isVideoFile(path)) return ComfyVideoTile(path: path, height: size);
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: box,
+      child: BlurVeil(
+        onOpen: () => showImageViewer(
+          context,
+          comfyImageAttachment(path),
+          album: [
+            for (final j in runner.jobs)
+              if (j.images.firstOrNull case final p? when !isVideoFile(p))
+                comfyImageAttachment(p),
+          ],
+          shown: true,
+        ),
+        child: Image.file(
+          File(path),
+          cacheWidth: 160,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => Icon(
+            Icons.broken_image_outlined,
+            size: 18,
+            color: PennaColors.slate400,
+          ),
+        ),
+      ),
+    );
+  }
+}

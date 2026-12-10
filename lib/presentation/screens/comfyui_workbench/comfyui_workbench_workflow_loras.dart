@@ -24,16 +24,22 @@ extension _WorkbenchWorkflowLoras on ComfyUIWorkbenchState {
     double? clip,
     bool? active,
     bool? removed,
+    bool? linkWeights,
   }) {
     final previous = _workflowLoraEdits[item.key];
     final nextModel = model == item.model
         ? null
         : (model ?? previous?.model);
-    final nextClip = clip ?? previous?.clip;
+    final nextClip = clip == null
+        ? previous?.clip
+        : (clip == item.clip ? null : clip);
     final nextActive = active == null
         ? previous?.active
         : (active == item.active ? null : active);
     final nextRemoved = removed ?? previous?.removed ?? false;
+    final nextLinkWeights = linkWeights == null
+        ? previous?.linkWeights
+        : (linkWeights ? null : false);
     final next = ComfyUIWorkflowLoraEdit(
       templateId: template.id,
       version: template.version,
@@ -42,6 +48,7 @@ extension _WorkbenchWorkflowLoras on ComfyUIWorkbenchState {
       clip: nextClip,
       active: nextActive,
       removed: nextRemoved,
+      linkWeights: nextLinkWeights,
     );
     _edit(() {
       if (next.isEmpty) {
@@ -74,6 +81,18 @@ extension _WorkbenchWorkflowLoras on ComfyUIWorkbenchState {
           clip: clip ? value : null,
         );
       },
+      onToggleLink: (item, model) {
+        final currentlyLinked =
+            _workflowLoraEdits[item.key]?.linkWeights ?? true;
+        final nextLinked = !currentlyLinked;
+        _updateWorkflowLoraEdit(
+          template,
+          item,
+          clip: nextLinked ? model : null,
+          linkWeights: nextLinked,
+        );
+        unawaited(_persistWorkflowLoraDraft());
+      },
       onToggleActive: (item) {
         final current = _workflowLoraEdits[item.key]?.active ?? item.active;
         final next = !current;
@@ -91,6 +110,20 @@ extension _WorkbenchWorkflowLoras on ComfyUIWorkbenchState {
         final next = !lora.active;
         _edit(() => lora.active = next);
         unawaited(_syncLoraTriggerWords(lora.name, active: next));
+      },
+      onToggleDraftLink: (index) {
+        final lora = _loras[index];
+        final nextLinked = !lora.linkWeights;
+        _edit(() {
+          lora.linkWeights = nextLinked;
+          if (nextLinked) {
+            final model = double.tryParse(lora.modelWeight.text.trim());
+            if (model != null && model.isFinite) {
+              lora.clipWeight.text = model.toStringAsFixed(2);
+            }
+          }
+        });
+        unawaited(_persistWorkflowLoraDraft());
       },
       onDraftWeight: (index, clip, value) {
         final lora = _loras[index];
@@ -169,6 +202,7 @@ extension _WorkbenchWorkflowLoras on ComfyUIWorkbenchState {
                   clipStrength: clip,
                   workflowNode: targetNode,
                   active: active,
+                  linkWeights: edit?.linkWeights ?? true,
                 ),
               ),
             );
@@ -221,6 +255,7 @@ extension _WorkbenchWorkflowLoras on ComfyUIWorkbenchState {
             clipStrength: clip,
             workflowNode: targetNode,
             active: active,
+            linkWeights: edit?.linkWeights ?? true,
           ),
         );
       } else {
@@ -287,9 +322,11 @@ class _ImportedLoraSection extends StatefulWidget {
     required this.onAdd,
     required this.edits,
     required this.onWeight,
+    required this.onToggleLink,
     required this.onToggleActive,
     required this.onRemove,
     required this.onToggleDraftActive,
+    required this.onToggleDraftLink,
     required this.onDraftWeight,
     required this.onRemoveDraft,
     required this.onDropLora,
@@ -303,9 +340,11 @@ class _ImportedLoraSection extends StatefulWidget {
   final ValueChanged<String?>? onAdd;
   final Map<ComfyUIWorkflowLoraKey, ComfyUIWorkflowLoraEdit> edits;
   final void Function(ComfyUIWorkflowLora, bool clip, double) onWeight;
+  final void Function(ComfyUIWorkflowLora, double model) onToggleLink;
   final ValueChanged<ComfyUIWorkflowLora> onToggleActive;
   final ValueChanged<ComfyUIWorkflowLora> onRemove;
   final ValueChanged<int> onToggleDraftActive;
+  final ValueChanged<int> onToggleDraftLink;
   final void Function(int index, bool clip, double value) onDraftWeight;
   final ValueChanged<int> onRemoveDraft;
   final _DropLoraCallback onDropLora;
@@ -400,7 +439,7 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
               ),
               if (hasRows) ...[
                 SizedBox(
-                  width: 64,
+                  width: 60,
                   child: Text(
                     l10n.wbModelWeight,
                     textAlign: TextAlign.center,
@@ -409,8 +448,9 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
                     style: theme.textTheme.labelSmall,
                   ),
                 ),
+                const SizedBox(width: 22),
                 SizedBox(
-                  width: 68,
+                  width: 60,
                   child: Text(
                     l10n.wbClipWeight,
                     textAlign: TextAlign.center,
@@ -706,6 +746,7 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
     final clip = edit?.clip ?? item.clip;
     final active = edit?.active ?? item.active;
     final theme = Theme.of(context);
+    final linked = edit?.linkWeights ?? true;
     Widget weight({required bool clipWeight}) => _WorkflowLoraWeight(
       key: ValueKey(
         'workbench-workflow-lora-${clipWeight ? 'clip' : 'model'}-$id',
@@ -715,7 +756,12 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
       hint: clipWeight && clip == null ? l10n.wbLoraFollowsModel : null,
       onChange: item.locked
           ? null
-          : (value) => widget.onWeight(item, clipWeight, value),
+          : (value) {
+              widget.onWeight(item, clipWeight, value);
+              if (!clipWeight && linked && !modelOnly) {
+                widget.onWeight(item, true, value);
+              }
+            },
       onDrag: (dragging) => setState(() => _dragging = dragging),
       onCommit: widget.onCommit,
     );
@@ -748,9 +794,32 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
               ),
             ),
             const SizedBox(width: 4),
-            SizedBox(width: 64, child: weight(clipWeight: false)),
+            SizedBox(width: 60, child: weight(clipWeight: false)),
             SizedBox(
-              width: 68,
+              width: 22,
+              child: modelOnly || item.locked
+                  ? null
+                  : IconButton(
+                      key: ValueKey('workbench-workflow-lora-link-$id'),
+                      tooltip: linked ? '已链接 CLIP 权重（点击断开）' : '链接模型与 CLIP 权重',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 20,
+                        height: 20,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => widget.onToggleLink(item, model),
+                      icon: Icon(
+                        linked ? Icons.link : Icons.link_off,
+                        size: 13,
+                        color: linked
+                            ? WorkbenchTokens.accent
+                            : WorkbenchTokens.faint,
+                      ),
+                    ),
+            ),
+            SizedBox(
+              width: 60,
               child: modelOnly
                   ? Text(
                       l10n.wbLoraClipUnused,
@@ -793,11 +862,17 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
     final theme = Theme.of(context);
     final model = double.tryParse(lora.modelWeight.text.trim()) ?? 1.0;
     final clip = double.tryParse(lora.clipWeight.text.trim()) ?? 1.0;
+    final linked = lora.linkWeights;
     Widget weight({required bool clipWeight}) => _WorkflowLoraWeight(
       label: clipWeight ? l10n.wbClipWeight : l10n.wbModelWeight,
       value: clipWeight ? clip : model,
       hint: null,
-      onChange: (value) => widget.onDraftWeight(index, clipWeight, value),
+      onChange: (value) {
+        widget.onDraftWeight(index, clipWeight, value);
+        if (!clipWeight && linked && !modelOnly) {
+          widget.onDraftWeight(index, true, value);
+        }
+      },
       onDrag: (dragging) => setState(() => _dragging = dragging),
       onCommit: widget.onCommit,
     );
@@ -823,9 +898,32 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
             ),
           ),
           const SizedBox(width: 4),
-          SizedBox(width: 64, child: weight(clipWeight: false)),
+          SizedBox(width: 60, child: weight(clipWeight: false)),
           SizedBox(
-            width: 68,
+            width: 22,
+            child: modelOnly
+                ? null
+                : IconButton(
+                    key: ValueKey('workbench-draft-lora-link-$index'),
+                    tooltip: linked ? '已链接 CLIP 权重（点击断开）' : '链接模型与 CLIP 权重',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 20,
+                      height: 20,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => widget.onToggleDraftLink(index),
+                    icon: Icon(
+                      linked ? Icons.link : Icons.link_off,
+                      size: 13,
+                      color: linked
+                          ? WorkbenchTokens.accent
+                          : WorkbenchTokens.faint,
+                    ),
+                  ),
+          ),
+          SizedBox(
+            width: 60,
             child: modelOnly
                 ? Text(
                     l10n.wbLoraClipUnused,

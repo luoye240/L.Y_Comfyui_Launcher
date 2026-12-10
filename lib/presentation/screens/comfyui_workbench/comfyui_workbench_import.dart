@@ -43,6 +43,8 @@ extension _WorkbenchWorkflowImport on ComfyUIWorkbenchState {
               triggerTokens: snap.triggerTokens,
               positiveDocument: snap.positiveDocument,
               negativeDocument: snap.negativeDocument,
+              activeSamplerIndex: snap.activeSamplerIndex,
+              samplerDrafts: snap.samplerDrafts,
             ),
           );
           unawaited(_refreshWorkflowDefinitions());
@@ -420,13 +422,7 @@ extension ComfyUIWorkbenchWorkflowImport on ComfyUIWorkbenchState {
         _workflows.add(stored);
         _presetId = null;
         _activateWorkflow(result);
-        _galleryOpen = false;
-        _onlineOpen = false;
-        _statisticsOpen = false;
-        _settingsOpen = false;
-        _blocksOpen = false;
-        _loraCombosOpen = false;
-        _obfuscationOpen = false;
+        _clearPrimaryPages();
         _editorOpen = true;
       });
       await _saveWorkflowSelection();

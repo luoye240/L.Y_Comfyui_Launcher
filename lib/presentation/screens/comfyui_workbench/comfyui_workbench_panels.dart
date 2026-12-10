@@ -222,8 +222,6 @@ extension _WorkbenchPanels on ComfyUIWorkbenchState {
               onChanged: _chooseWorkflow,
             ),
           ),
-          if (_editorOpen && !_hasSlot('positive') && !_hasSlot('negative'))
-            _agentEntry(),
         ],
       ),
     );
@@ -1023,12 +1021,14 @@ class _WorkbenchLoraDraft {
     : name = lora.name,
       workflowNode = lora.workflowNode,
       active = lora.active,
+      linkWeights = lora.linkWeights,
       modelWeight = TextEditingController(text: lora.modelStrength.toString()),
       clipWeight = TextEditingController(text: lora.clipStrength.toString());
 
   final String name;
   String? workflowNode;
   bool active;
+  bool linkWeights;
   final TextEditingController modelWeight;
   final TextEditingController clipWeight;
 

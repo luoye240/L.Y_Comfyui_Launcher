@@ -8,7 +8,16 @@
   <a href="https://github.com/luoye240/L.Y_Comfyui_Launcher/releases/latest"><img src="https://img.shields.io/github/v/release/luoye240/L.Y_Comfyui_Launcher?label=%E4%B8%8B%E8%BD%BD&color=2563EB" alt="下载"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?logo=windows11&logoColor=white" alt="Windows">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT"></a>
+  <img src="https://img.shields.io/badge/%E4%BB%85%E9%99%90%E4%B8%AA%E4%BA%BA%E4%BD%BF%E7%94%A8-%E4%B8%A5%E7%A6%81%E5%95%86%E7%94%A8-DC2626" alt="仅限个人使用 严禁商用">
 </p>
+
+> **重要声明 / 来源与使用限制**
+>
+> 本项目大量复制、参考并二次修改使用了以下两个开源项目的源码、提示词工程与界面模块：
+> 1. **[storyAura/Penna](https://github.com/storyAura/Penna)**（Penna 羽毛笔 · Windows / Linux 桌面端的文生图提示词工作台）
+> 2. **[z15087716457-stack/W.O.F_NAI_Launcher](https://github.com/z15087716457-stack/W.O.F_NAI_Launcher)**（W.O.F NAI Studio · NovelAI Windows 桌面创作工作室，Fork 自 [Aaalice233/Aaalice_NAI_Launcher](https://github.com/Aaalice233/Aaalice_NAI_Launcher)，MIT License）
+>
+> **本项目仅作个人学习、研究与个人创作使用，严禁用于任何商业用途（不得用于商用、售卖或商业分发）。**
 
 ---
 
@@ -78,6 +87,11 @@
 
 ---
 
-## 致谢与开源协议
+## 致谢、源码来源与使用限制
 
-本项目基于 [z15087716457-stack/W.O.F_NAI_Launcher](https://github.com/z15087716457-stack/W.O.F_NAI_Launcher)（Fork 自 [Aaalice233/Aaalice_NAI_Launcher](https://github.com/Aaalice233/Aaalice_NAI_Launcher)）进行二次开发与定制，遵循 **MIT License** 开源。
+本项目大量复制并整合改造了以下开源项目的代码与功能模块：
+
+- **[storyAura/Penna](https://github.com/storyAura/Penna)**：提供了成稿工作区（系列/分页管理、红绿 Diff 审批、`〔译〕` 双语对照）、Penna Agent（`<options>` 多模态表单提问、穿甲弹、Skills / 哈吉咪主美知识库 / MCP / PennaSoul）、区域控制工作台、漫画分镜工作台、角色库、姿势图库及本地反推页面与相关协议实现。
+- **[z15087716457-stack/W.O.F_NAI_Launcher](https://github.com/z15087716457-stack/W.O.F_NAI_Launcher)**（Fork 自 [Aaalice233/Aaalice_NAI_Launcher](https://github.com/Aaalice233/Aaalice_NAI_Launcher)，MIT License）：提供了 ComfyUI 工作台底座、双采串联、动态对比画布、本地/在线画廊、提示词积木与 LoRA 积木基础设施。
+
+> **再次声明**：本项目仅作个人使用，严禁用于任何商业用途。若有权属或署名展示建议，欢迎通过 GitHub Issue 联系修改。

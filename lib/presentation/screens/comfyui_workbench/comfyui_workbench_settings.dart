@@ -60,29 +60,53 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
     }
   }();
 
-  Future<void> _loadWorkbenchModelLabel() async {
-    try {
-      final config = await _agentModelStore.load();
-      if (mounted && !_shuttingDown && _settingsModelLabel != config.model) {
-        _edit(() => _settingsModelLabel = config.model);
-      }
-    } catch (_) {
-      // The model editor displays its own storage error.
-    }
-  }
-
   void _openWorkbenchSettings(SettingsPageId page) {
     if (!_settingsOpen) _settingsDirty = false;
     _edit(() {
       _settingsOpen = true;
       _settingsPage = page;
+      _settingsTab = switch (page) {
+        SettingsPageId.network => _WorkbenchSettingsTab.network,
+        SettingsPageId.storage => _WorkbenchSettingsTab.storage,
+        SettingsPageId.agent => _WorkbenchSettingsTab.preset,
+        _ => _WorkbenchSettingsTab.llm,
+      };
     });
-    if (page == SettingsPageId.agent) unawaited(_loadWorkbenchModelLabel());
     if (page == SettingsPageId.network) unawaited(_detectWorkbenchProxy());
   }
 
+  void _openPennaSettingsTab(_WorkbenchSettingsTab tab) {
+    if (!_settingsOpen) _settingsDirty = false;
+    _edit(() {
+      _settingsOpen = true;
+      _settingsTab = tab;
+      _settingsPage = switch (tab) {
+        _WorkbenchSettingsTab.network => SettingsPageId.network,
+        _WorkbenchSettingsTab.storage => SettingsPageId.storage,
+        _WorkbenchSettingsTab.preset => SettingsPageId.agent,
+        _ => SettingsPageId.models,
+      };
+    });
+    if (tab == _WorkbenchSettingsTab.network) {
+      unawaited(_detectWorkbenchProxy());
+    }
+  }
+
   Future<void> _chooseWorkbenchSettingsPage(SettingsPageId page) async {
-    if (page == _settingsPage) return;
+    final mapped = switch (page) {
+      SettingsPageId.network => _WorkbenchSettingsTab.network,
+      SettingsPageId.storage => _WorkbenchSettingsTab.storage,
+      SettingsPageId.agent => _WorkbenchSettingsTab.preset,
+      _ => _WorkbenchSettingsTab.llm,
+    };
+    await _chooseWorkbenchSettingsTab(mapped, pageOverride: page);
+  }
+
+  Future<void> _chooseWorkbenchSettingsTab(
+    _WorkbenchSettingsTab tab, {
+    SettingsPageId? pageOverride,
+  }) async {
+    if (tab == _settingsTab && pageOverride == null) return;
     if (_settingsDirty) {
       final l10n = context.l10n;
       final discard = await showDialog<bool>(
@@ -104,7 +128,21 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
       if (!mounted || discard != true) return;
     }
     _settingsDirty = false;
-    _openWorkbenchSettings(page);
+    final nextPage =
+        pageOverride ??
+        switch (tab) {
+          _WorkbenchSettingsTab.network => SettingsPageId.network,
+          _WorkbenchSettingsTab.storage => SettingsPageId.storage,
+          _WorkbenchSettingsTab.preset => SettingsPageId.agent,
+          _ => SettingsPageId.models,
+        };
+    _edit(() {
+      _settingsTab = tab;
+      _settingsPage = nextPage;
+    });
+    if (tab == _WorkbenchSettingsTab.network) {
+      unawaited(_detectWorkbenchProxy());
+    }
   }
 
   Future<void> _changeWorkbenchPreference(SettingKey key, Object? value) async {
@@ -253,84 +291,128 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
       backup: const SettingsBackupData(),
       about: const SettingsAboutData(),
     );
+    final activeTab = _settingsTab;
     return Row(
       key: const ValueKey('workbench-settings-page'),
       children: [
         Container(
-          width: 172,
+          width: 192,
           color: WorkbenchTokens.card,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(10, 18, 10, 10),
+            padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
             children: [
-              for (final (id, label, icon) in [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
+                child: Text(
+                  'Penna 工作台与 Agent',
+                  style: UiText.sans(
+                    11,
+                    weight: FontWeight.w600,
+                    color: WorkbenchTokens.muted,
+                  ),
+                ),
+              ),
+              for (final (tab, keyName, label, icon) in [
                 (
-                  SettingsPageId.models,
-                  l10n.wbAgentModelSettings,
-                  Icons.key_outlined,
+                  _WorkbenchSettingsTab.llm,
+                  'models',
+                  'API 管理',
+                  Icons.hub_outlined,
                 ),
                 (
-                  SettingsPageId.agent,
-                  l10n.wbAgent,
-                  Icons.auto_awesome_outlined,
+                  _WorkbenchSettingsTab.translate,
+                  'translate',
+                  '翻译引擎',
+                  Icons.translate,
                 ),
-                (SettingsPageId.network, l10n.set_pageNetwork, Icons.language),
                 (
-                  SettingsPageId.storage,
+                  _WorkbenchSettingsTab.preset,
+                  'agent',
+                  'Preset · 穿甲弹',
+                  Icons.theater_comedy_outlined,
+                ),
+                (
+                  _WorkbenchSettingsTab.skills,
+                  'skills',
+                  'Skills 技能库',
+                  Icons.school_outlined,
+                ),
+                (
+                  _WorkbenchSettingsTab.ability,
+                  'ability',
+                  '参数与工具',
+                  Icons.tune,
+                ),
+                (
+                  _WorkbenchSettingsTab.quickActions,
+                  'quick-actions',
+                  '快捷操作',
+                  Icons.bolt_outlined,
+                ),
+                (
+                  _WorkbenchSettingsTab.local,
+                  'local',
+                  '本地反推',
+                  Icons.psychology_alt_outlined,
+                ),
+                (
+                  _WorkbenchSettingsTab.mcp,
+                  'mcp',
+                  'MCP 扩展',
+                  Icons.electrical_services,
+                ),
+                (
+                  _WorkbenchSettingsTab.experimental,
+                  'experimental',
+                  '实验性功能 (Soul)',
+                  Icons.science_outlined,
+                ),
+                (
+                  _WorkbenchSettingsTab.chatDisplay,
+                  'chat-display',
+                  '对话与显示',
+                  Icons.chat_bubble_outline,
+                ),
+              ])
+                _SettingsNavItem(
+                  key: ValueKey('workbench-settings-$keyName'),
+                  label: label,
+                  icon: icon,
+                  selected: activeTab == tab,
+                  onTap: () => unawaited(_chooseWorkbenchSettingsTab(tab)),
+                ),
+              const Divider(height: 18),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
+                child: Text(
+                  '系统与存储',
+                  style: UiText.sans(
+                    11,
+                    weight: FontWeight.w600,
+                    color: WorkbenchTokens.muted,
+                  ),
+                ),
+              ),
+              for (final (tab, keyName, label, icon) in [
+                (
+                  _WorkbenchSettingsTab.network,
+                  'network',
+                  l10n.set_pageNetwork,
+                  Icons.language,
+                ),
+                (
+                  _WorkbenchSettingsTab.storage,
+                  'storage',
                   l10n.set_pageStorage,
                   Icons.folder_outlined,
                 ),
               ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 2),
-                  child: InkWell(
-                    key: ValueKey('workbench-settings-${id.name}'),
-                    borderRadius: BorderRadius.circular(
-                      WorkbenchTokens.controlRadius,
-                    ),
-                    onTap: () => unawaited(_chooseWorkbenchSettingsPage(id)),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: page == id
-                            ? WorkbenchTokens.accent.withValues(alpha: .08)
-                            : null,
-                        borderRadius: BorderRadius.circular(
-                          WorkbenchTokens.controlRadius,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            icon,
-                            size: 16,
-                            color: page == id
-                                ? WorkbenchTokens.accent
-                                : WorkbenchTokens.muted,
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: Text(
-                              label,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: UiText.sans(
-                                12.5,
-                                weight: page == id
-                                    ? FontWeight.w500
-                                    : FontWeight.w400,
-                                color: page == id
-                                    ? WorkbenchTokens.accent
-                                    : WorkbenchTokens.ink,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                _SettingsNavItem(
+                  key: ValueKey('workbench-settings-$keyName'),
+                  label: label,
+                  icon: icon,
+                  selected: activeTab == tab,
+                  onTap: () => unawaited(_chooseWorkbenchSettingsTab(tab)),
                 ),
             ],
           ),
@@ -390,16 +472,11 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
                     }),
                   );
                 },
-            child: switch (page) {
-              SettingsPageId.agent => SettingsAgentPage(
-                openWorkbenchModels: () => unawaited(
-                  _chooseWorkbenchSettingsPage(SettingsPageId.models),
-                ),
-              ),
-              SettingsPageId.network => const SettingsNetworkPage(
+            child: switch (activeTab) {
+              _WorkbenchSettingsTab.network => const SettingsNetworkPage(
                 workbench: true,
               ),
-              SettingsPageId.storage => _WorkbenchStorageSettingsPage(
+              _WorkbenchSettingsTab.storage => _WorkbenchStorageSettingsPage(
                 avoidDuplicateSave: preferences.avoidDuplicateSave,
                 comfyOutputDirectory: preferences.comfyOutputDirectory,
                 galleryFolders: _galleryFolders.roots,
@@ -410,20 +487,139 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
                 onClearDirectory: () =>
                     unawaited(_updateStoragePreference(clearDirectory: true)),
               ),
-              _ => ComfyUIAgentModelSettingsPage(
-                store: _agentModelStore,
-                workbenchStore: widget.store,
-                proxyAddress: _preferences.proxyAddress(_systemProxy),
-                embedded: true,
-                onSaved: () {
-                  unawaited(_loadWorkbenchModelLabel());
-                  unawaited(_agentKey.currentState?.reloadModel());
-                },
-              ),
+              _ => _pennaSettingsBody(activeTab),
             },
           ),
         ),
       ],
+    );
+  }
+
+  Widget _pennaSettingsBody(_WorkbenchSettingsTab tab) {
+    final ConfigService? cfg = _penna.config;
+    final skills = _penna.skills;
+    final soul = _penna.soul;
+    final local = _penna.local;
+    if (!_penna.initialized ||
+        cfg == null ||
+        skills == null ||
+        soul == null ||
+        local == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return SingleChildScrollView(
+      key: ValueKey('penna-settings-scroll-${tab.name}'),
+      padding: const EdgeInsets.all(24),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: tab == _WorkbenchSettingsTab.llm
+                ? llmSectionMaxWidth
+                : 760,
+          ),
+          child: switch (tab) {
+            _WorkbenchSettingsTab.llm => LlmSection(service: cfg),
+            _WorkbenchSettingsTab.translate => TranslateSection(service: cfg),
+            _WorkbenchSettingsTab.preset => PresetSection(service: cfg),
+            _WorkbenchSettingsTab.skills => SkillsSection(
+              service: cfg,
+              skills: skills,
+            ),
+            _WorkbenchSettingsTab.ability => AbilitySection(service: cfg),
+            _WorkbenchSettingsTab.quickActions => QuickActionSection(
+              service: cfg,
+            ),
+            _WorkbenchSettingsTab.local => LocalSection(
+              service: cfg,
+              local: local,
+            ),
+            _WorkbenchSettingsTab.mcp => McpSection(service: cfg),
+            _WorkbenchSettingsTab.experimental => ExperimentalSection(
+              service: cfg,
+              soul: soul,
+            ),
+            _WorkbenchSettingsTab.chatDisplay => PennaChatOptions(service: cfg),
+            _ => const SizedBox.shrink(),
+          },
+        ),
+      ),
+    );
+  }
+}
+
+enum _WorkbenchSettingsTab {
+  llm,
+  translate,
+  preset,
+  skills,
+  ability,
+  quickActions,
+  local,
+  mcp,
+  experimental,
+  chatDisplay,
+  network,
+  storage,
+}
+
+class _SettingsNavItem extends StatelessWidget {
+  const _SettingsNavItem({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(WorkbenchTokens.controlRadius),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected
+                ? WorkbenchTokens.accent.withValues(alpha: .08)
+                : null,
+            borderRadius: BorderRadius.circular(WorkbenchTokens.controlRadius),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected
+                    ? WorkbenchTokens.accent
+                    : WorkbenchTokens.muted,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: UiText.sans(
+                    12.5,
+                    weight: selected ? FontWeight.w500 : FontWeight.w400,
+                    color: selected
+                        ? WorkbenchTokens.accent
+                        : WorkbenchTokens.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

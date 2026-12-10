@@ -24,6 +24,7 @@ class ComfyUIWorkflowLoraEdit {
     this.clip,
     this.active,
     this.removed = false,
+    this.linkWeights,
   });
 
   final String templateId, version;
@@ -31,9 +32,14 @@ class ComfyUIWorkflowLoraEdit {
   final double? model, clip;
   final bool? active;
   final bool removed;
+  final bool? linkWeights;
 
   bool get isEmpty =>
-      model == null && clip == null && active == null && !removed;
+      model == null &&
+      clip == null &&
+      active == null &&
+      !removed &&
+      linkWeights == null;
 
   Map<String, Object> toJson() => {
     'template': templateId,
@@ -45,6 +51,7 @@ class ComfyUIWorkflowLoraEdit {
     if (clip case final weight?) 'clip': weight,
     if (active case final enabled?) 'active': enabled,
     if (removed) 'removed': true,
+    if (linkWeights case final linked?) 'link_weights': linked,
   };
 
   static Iterable<ComfyUIWorkflowLoraEdit> readList(Object? json) sync* {
@@ -65,6 +72,9 @@ class ComfyUIWorkflowLoraEdit {
           clip: _weight(entry['clip']),
           active: entry['active'] is bool ? entry['active'] as bool : null,
           removed: entry['removed'] == true,
+          linkWeights: entry['link_weights'] is bool
+              ? entry['link_weights'] as bool
+              : null,
         );
       }
     }

@@ -28,6 +28,8 @@ class _WorkbenchPassSnapshot {
     this.triggerTokens = const [],
     this.positiveDocument,
     this.negativeDocument,
+    this.activeSamplerIndex = 0,
+    this.samplerDrafts = const {},
   });
 
   final String? presetId;
@@ -54,6 +56,8 @@ class _WorkbenchPassSnapshot {
   final List<WorkbenchTriggerToken> triggerTokens;
   final Object? positiveDocument;
   final Object? negativeDocument;
+  final int activeSamplerIndex;
+  final Map<String, Map<String, Object?>> samplerDrafts;
 
   Map<String, Object?> toJson() => {
     if (presetId != null) 'preset_id': presetId,
@@ -83,6 +87,8 @@ class _WorkbenchPassSnapshot {
       'trigger_tokens': [for (final t in triggerTokens) t.toJson()],
     if (positiveDocument != null) 'positive_document': positiveDocument,
     if (negativeDocument != null) 'negative_document': negativeDocument,
+    if (activeSamplerIndex != 0) 'active_sampler_index': activeSamplerIndex,
+    if (samplerDrafts.isNotEmpty) 'sampler_drafts': samplerDrafts,
   };
 
   static _WorkbenchPassSnapshot? fromJson(
@@ -138,6 +144,13 @@ class _WorkbenchPassSnapshot {
       triggerTokens: triggers,
       positiveDocument: json['positive_document'],
       negativeDocument: json['negative_document'],
+      activeSamplerIndex: (json['active_sampler_index'] as num?)?.toInt() ?? 0,
+      samplerDrafts: {
+        for (final entry
+            in (json['sampler_drafts'] as Map? ?? const {}).entries)
+          if (entry.key is String && entry.value is Map)
+            entry.key as String: (entry.value as Map).cast<String, Object?>(),
+      },
     );
   }
 }
@@ -172,6 +185,7 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
               clipStrength: double.tryParse(lora.clipWeight.text.trim()) ?? 1.0,
               workflowNode: lora.workflowNode,
               active: lora.active,
+              linkWeights: lora.linkWeights,
             ),
         ],
         workflowLoraEdits: Map.of(_workflowLoraEdits),
@@ -182,6 +196,8 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
         triggerTokens: List.of(_triggerTokens),
         positiveDocument: _positive.saveDraftDocument(),
         negativeDocument: _negative.saveDraftDocument(),
+        activeSamplerIndex: _activeSamplerIndex,
+        samplerDrafts: _capturedSamplerDrafts(),
       );
 
   void _restorePassSnapshot(_WorkbenchPassSnapshot snap) {
@@ -209,6 +225,13 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
     _seed.text = snap.seed;
     _randomSeed = snap.randomSeed;
     _imageReview = snap.imageReview;
+    _activeSamplerIndex = snap.activeSamplerIndex;
+    _samplerDrafts
+      ..clear()
+      ..addAll({
+        for (final entry in snap.samplerDrafts.entries)
+          entry.key: Map<String, Object?>.of(entry.value),
+      });
     _replaceLoras(snap.loras);
     _workflowLoraEdits
       ..clear()
@@ -364,6 +387,11 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       cfg: decimal(snap.cfg, l10n.wbCfg),
       sampler: snap.sampler,
       scheduler: snap.scheduler,
+      samplerOverrides: _cleanSamplerOverrides(
+        snap.samplerDrafts,
+        resolveSeed: resolveSeed,
+        seedSlot: seedSlot,
+      ),
       workflowLoraEdits: template == null
           ? const []
           : snap.workflowLoraEdits.values,

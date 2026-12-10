@@ -3,14 +3,9 @@ part of 'comfyui_workbench.dart';
 extension _WorkbenchOnlineGallery on ComfyUIWorkbenchState {
   void _openWorkbenchOnlineGallery() {
     _edit(() {
+      _clearPrimaryPages();
       _onlineOpen = true;
       _onlineVisited = true;
-      _galleryOpen = false;
-      _blocksOpen = false;
-      _loraCombosOpen = false;
-      _statisticsOpen = false;
-      _obfuscationOpen = false;
-      _settingsOpen = false;
       _onlineInitialization ??= _prepareWorkbenchOnlineGallery();
     });
   }

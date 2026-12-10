@@ -40,13 +40,8 @@ extension _WorkbenchBlocksPageRoute on ComfyUIWorkbenchState {
       _libraryTarget = last == null
           ? null
           : _captureBlockTarget(last.controller, last.role);
+      _clearPrimaryPages();
       _blocksOpen = true;
-      _loraCombosOpen = false;
-      _onlineOpen = false;
-      _obfuscationOpen = false;
-      _galleryOpen = false;
-      _statisticsOpen = false;
-      _settingsOpen = false;
     });
   }
 

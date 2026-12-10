@@ -55,15 +55,24 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                     expanded: expanded,
                     label: l10n.navShell_page_generation,
                     icon: Icons.auto_fix_high_outlined,
-                    selected:
-                        !_galleryOpen &&
-                        !_settingsOpen &&
-                        !_statisticsOpen &&
-                        !_blocksOpen &&
-                        !_loraCombosOpen &&
-                        !_onlineOpen &&
-                        !_obfuscationOpen,
+                    selected: !_hasSecondaryPageOpen,
                     onPressed: _switchToWorkspace,
+                  ),
+                  _railAction(
+                    key: const ValueKey('workbench-layout-tab'),
+                    expanded: expanded,
+                    label: '区域控制',
+                    icon: Icons.grid_view_outlined,
+                    selected: _layoutOpen && !_settingsOpen,
+                    onPressed: () => _openPennaPage(() => _layoutOpen = true),
+                  ),
+                  _railAction(
+                    key: const ValueKey('workbench-manga-tab'),
+                    expanded: expanded,
+                    label: '漫画分镜',
+                    icon: Icons.auto_stories_outlined,
+                    selected: _mangaOpen && !_settingsOpen,
+                    onPressed: () => _openPennaPage(() => _mangaOpen = true),
                   ),
                   groupHeader(l10n.wbNavGroupGallery),
                   _railAction(
@@ -79,13 +88,8 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                     ),
                     onPressed: () {
                       _edit(() {
+                        _clearPrimaryPages();
                         _galleryOpen = true;
-                        _settingsOpen = false;
-                        _statisticsOpen = false;
-                        _blocksOpen = false;
-                        _loraCombosOpen = false;
-                        _onlineOpen = false;
-                        _obfuscationOpen = false;
                         _galleryFilter = null;
                       });
                       _openWorkFiles();
@@ -100,6 +104,23 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                     onPressed: _openWorkbenchOnlineGallery,
                   ),
                   groupHeader(l10n.wbNavGroupAssets),
+                  _railAction(
+                    key: const ValueKey('workbench-characters-tab'),
+                    expanded: expanded,
+                    label: '角色库',
+                    icon: Icons.face_outlined,
+                    selected: _charactersOpen && !_settingsOpen,
+                    onPressed: () =>
+                        _openPennaPage(() => _charactersOpen = true),
+                  ),
+                  _railAction(
+                    key: const ValueKey('workbench-poses-tab'),
+                    expanded: expanded,
+                    label: '姿势库',
+                    icon: Icons.accessibility_new_outlined,
+                    selected: _posesOpen && !_settingsOpen,
+                    onPressed: () => _openPennaPage(() => _posesOpen = true),
+                  ),
                   _railAction(
                     key: const ValueKey('workbench-blocks-tab'),
                     expanded: expanded,
@@ -118,20 +139,23 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                   ),
                   groupHeader(l10n.wbNavGroupTools),
                   _railAction(
+                    key: const ValueKey('workbench-local-tab'),
+                    expanded: expanded,
+                    label: '本地反推',
+                    icon: Icons.psychology_alt_outlined,
+                    selected: _localOpen && !_settingsOpen,
+                    onPressed: () => _openPennaPage(() => _localOpen = true),
+                  ),
+                  _railAction(
                     key: const ValueKey('workbench-obfuscation-tab'),
                     expanded: expanded,
                     label: l10n.wbObfuscationNav,
                     icon: Icons.auto_awesome_mosaic_outlined,
                     selected: _obfuscationOpen && !_settingsOpen,
                     onPressed: () => _edit(() {
+                      _clearPrimaryPages();
                       _obfuscationOpen = true;
                       _obfuscationVisited = true;
-                      _galleryOpen = false;
-                      _settingsOpen = false;
-                      _statisticsOpen = false;
-                      _blocksOpen = false;
-                      _loraCombosOpen = false;
-                      _onlineOpen = false;
                     }),
                   ),
                   _railAction(
@@ -142,13 +166,8 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                     selected: _statisticsOpen && !_settingsOpen,
                     onPressed: () {
                       _edit(() {
+                        _clearPrimaryPages();
                         _statisticsOpen = true;
-                        _galleryOpen = false;
-                        _settingsOpen = false;
-                        _blocksOpen = false;
-                        _loraCombosOpen = false;
-                        _onlineOpen = false;
-                        _obfuscationOpen = false;
                       });
                       _openWorkFiles();
                     },
@@ -157,26 +176,6 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
               ),
             ),
           ),
-          if (!_galleryOpen &&
-              !_settingsOpen &&
-              !_statisticsOpen &&
-              !_blocksOpen &&
-              !_loraCombosOpen &&
-              !_onlineOpen &&
-              !_obfuscationOpen &&
-              !_loading)
-            _railAction(
-              key: const ValueKey('workbench-toggle-parameters'),
-              expanded: expanded,
-              label: l10n.wbParameters,
-              icon: _editorOpen
-                  ? Icons.view_sidebar
-                  : Icons.view_sidebar_outlined,
-              onPressed: () => _edit(() {
-                _editorOpen = !_editorOpen;
-                if (!_editorOpen) _agentOpen = false;
-              }),
-            ),
           _connectionEntry(expanded),
           _railAction(
             key: const ValueKey('workbench-toggle-navigation'),
@@ -201,15 +200,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
     );
   }
 
-  void _switchToWorkspace() => _edit(() {
-    _galleryOpen = false;
-    _settingsOpen = false;
-    _statisticsOpen = false;
-    _blocksOpen = false;
-    _loraCombosOpen = false;
-    _onlineOpen = false;
-    _obfuscationOpen = false;
-  });
+  void _switchToWorkspace() => _edit(() => _clearPrimaryPages());
 
   Widget _railAction({
     required Key key,
@@ -447,62 +438,50 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
   Widget _workspace(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final width = constraints.maxWidth;
-      final historyDocked = width >= 1040;
-      final agentDocked = width >= 1160;
-      final defaultEditor = !historyDocked
-          ? 318.0
-          : width >= 1500
-          ? 390.0
-          : 368.0;
+      final agentDocked = width >= 660;
+      const leftRailWidth = 44.0;
       const minEditor = 264.0,
-          minHistory = 156.0,
-          minAgent = 274.0,
-          minCanvas = 220.0;
+          minAgent = 300.0,
+          minCanvas = 240.0;
+      final defaultEditor = width >= 1500
+          ? 380.0
+          : width >= 1100
+          ? 348.0
+          : 312.0;
+      final defaultAgent = width >= 1480
+          ? 430.0
+          : width >= 1060
+          ? 370.0
+          : 310.0;
+      final maxAgent = min(
+        840.0,
+        max(
+          minAgent,
+          width -
+              (_leftDrawerOpen ? minEditor : leftRailWidth) -
+              (agentDocked ? minCanvas : 0),
+        ),
+      );
+      final agentWidth = (_panelWidths['agent'] ?? defaultAgent).clamp(
+        minAgent,
+        maxAgent,
+      );
+      final agentBand = _agentOpen && agentDocked ? agentWidth : 0.0;
+      final agentOverlay = _agentOpen && !agentDocked;
+
       final maxEditor = min(
-        640.0,
+        600.0,
         max(
           minEditor,
-          width -
-              minCanvas -
-              (historyDocked ? minHistory : 48) -
-              (_agentOpen && agentDocked ? minAgent : 0),
+          width - minCanvas - agentBand,
         ),
       );
       final editorWidth = (_panelWidths['editor'] ?? defaultEditor).clamp(
         minEditor,
         maxEditor,
       );
-      final editorBand = _editorOpen ? editorWidth : 0.0;
-      final maxHistory = min(
-        460.0,
-        max(
-          minHistory,
-          width -
-              editorBand -
-              (historyDocked
-                  ? minCanvas + (_agentOpen && agentDocked ? minAgent : 0)
-                  : 0),
-        ),
-      );
-      final historyWidth =
-          (_panelWidths['history'] ??
-                  (historyDocked ? (width >= 1500 ? 248.0 : 216.0) : 256.0))
-              .clamp(minHistory, maxHistory);
-      final historyBand = historyDocked ? historyWidth : 48.0;
-      final maxAgent = min(
-        840.0,
-        max(
-          minAgent,
-          width - editorBand - (agentDocked ? minCanvas + historyBand : 0),
-        ),
-      );
-      final agentWidth = (_panelWidths['agent'] ?? 320.0).clamp(
-        minAgent,
-        maxAgent,
-      );
-      final agentBand = _agentOpen && agentDocked ? agentWidth : 0.0;
-      final agentOverlay = _agentOpen && !agentDocked;
-      final historyOverlay = !historyDocked && _historyOpen;
+      final leftBand = _leftDrawerOpen ? editorWidth : leftRailWidth;
+
       return CallbackShortcuts(
         bindings: {
           if (_agentOpen && !_galleryOpen)
@@ -520,62 +499,35 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
             Positioned(
               top: 0,
               bottom: 0,
-              left: editorBand,
-              right: historyBand + agentBand,
+              left: leftBand,
+              right: agentBand,
               child: ExcludeFocus(
-                excluding: _galleryOpen || historyOverlay || agentOverlay,
-                child: _resultView(context),
+                excluding: _galleryOpen || agentOverlay,
+                child: _centerWorkspace(context),
               ),
             ),
+            if (!_leftDrawerOpen)
+              Positioned(
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: leftRailWidth,
+                child: _leftRail(context),
+              ),
             Positioned(
               top: 0,
               bottom: 0,
               left: 0,
               width: editorWidth,
               child: Offstage(
-                offstage: !_editorOpen,
+                offstage: !_leftDrawerOpen,
                 child: ExcludeFocus(
-                  excluding: !_editorOpen || _galleryOpen,
+                  excluding: !_leftDrawerOpen || _galleryOpen,
                   child: _columnSurface(
                     key: const ValueKey('workbench-generation-settings'),
                     leftDivider: false,
-                    child: _editor(context),
+                    child: _leftDrawerContent(context),
                   ),
-                ),
-              ),
-            ),
-            if (!historyDocked)
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                width: historyBand,
-                child: _columnSurface(
-                  key: const ValueKey('workbench-history-rail'),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: IconButton(
-                      key: const ValueKey('workbench-open-history'),
-                      tooltip: context.l10n.gen_history,
-                      icon: const Icon(Icons.history),
-                      onPressed: () => _edit(() => _historyOpen = true),
-                    ),
-                  ),
-                ),
-              ),
-            Positioned(
-              top: 0,
-              bottom: 0,
-              right: agentBand,
-              width: historyWidth,
-              child: Offstage(
-                offstage: !historyDocked && !historyOverlay,
-                child: ExcludeFocus(
-                  excluding:
-                      _galleryOpen ||
-                      agentOverlay ||
-                      (!historyDocked && !historyOverlay),
-                  child: _historyPanel(context, overlay: !historyDocked),
                 ),
               ),
             ),
@@ -595,35 +547,23 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                       overlay: !agentDocked,
                       child: KeyedSubtree(
                         key: _agentPanelDropKey,
-                        child: _agentPanel(),
+                        child: _pennaAgentPanel(context),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-            if (_editorOpen && !agentOverlay && !historyOverlay)
+            if (_leftDrawerOpen && !agentOverlay)
               _resizeSeam(
                 'editor',
                 context.l10n.wbParameters,
-                editorBand,
+                leftBand,
                 editorWidth,
                 (current, delta) =>
                     (current.clamp(minEditor, maxEditor) + delta).clamp(
                       minEditor,
                       maxEditor,
-                    ),
-              ),
-            if ((historyDocked || historyOverlay) && !agentOverlay)
-              _resizeSeam(
-                'history',
-                context.l10n.gen_history,
-                width - agentBand - historyWidth,
-                historyWidth,
-                (current, delta) =>
-                    (current.clamp(minHistory, maxHistory) - delta).clamp(
-                      minHistory,
-                      maxHistory,
                     ),
               ),
             if (_agentOpen)
@@ -640,6 +580,273 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
       );
     },
   );
+
+  List<ComfyUIGenerationRecord> _sessionRecords() {
+    final latest = _record;
+    return [
+      if (latest != null &&
+          !_sessionHistory.any((item) => item.taskId == latest.taskId))
+        latest,
+      ..._sessionHistory,
+    ];
+  }
+
+  Widget _leftRail(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final historyCount = _sessionRecords().length;
+    return Container(
+      key: const ValueKey('workbench-left-rail'),
+      decoration: BoxDecoration(
+        color: WorkbenchTokens.card,
+        border: Border(right: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          Tooltip(
+            message: '展开生成与历史栏',
+            child: IconButton(
+              key: const ValueKey('workbench-expand-left-drawer'),
+              icon: const Icon(Icons.chevron_right, size: 18),
+              constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+              padding: EdgeInsets.zero,
+              onPressed: () => _edit(() {
+                _editorOpen = true;
+                _historyOpen = false;
+              }),
+            ),
+          ),
+          const Divider(height: 8),
+          _LeftRailTabButton(
+            key: const ValueKey('workbench-open-generation-tab'),
+            icon: Icons.tune,
+            label: l10n.wbParameters,
+            onTap: () => _edit(() {
+              _editorOpen = true;
+              _historyOpen = false;
+            }),
+          ),
+          const SizedBox(height: 6),
+          _LeftRailTabButton(
+            key: const ValueKey('workbench-open-history-tab'),
+            icon: Icons.history,
+            label: l10n.gen_history,
+            badgeCount: historyCount,
+            onTap: () => _edit(() {
+              _editorOpen = false;
+              _historyOpen = true;
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _leftDrawerContent(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final historySelected = _historyOpen;
+    final historyCount = _sessionRecords().length;
+    return Column(
+      key: const ValueKey('workbench-left-drawer'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: WorkbenchTokens.card,
+            border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+          ),
+          child: Row(
+            children: [
+              _DrawerTabChip(
+                key: const ValueKey('workbench-left-tab-generation'),
+                icon: Icons.tune,
+                label: l10n.wbParameters,
+                selected: !historySelected,
+                onTap: () => _edit(() {
+                  _editorOpen = true;
+                  _historyOpen = false;
+                }),
+              ),
+              const SizedBox(width: 4),
+              _DrawerTabChip(
+                key: const ValueKey('workbench-left-tab-history'),
+                icon: Icons.history,
+                label: historyCount > 0
+                    ? '${l10n.gen_history} ($historyCount)'
+                    : l10n.gen_history,
+                selected: historySelected,
+                onTap: () => _edit(() {
+                  _editorOpen = false;
+                  _historyOpen = true;
+                }),
+              ),
+              const Spacer(),
+              Tooltip(
+                message: l10n.navShell_collapse,
+                child: IconButton(
+                  key: const ValueKey('workbench-collapse-left-drawer'),
+                  icon: const Icon(Icons.chevron_left, size: 18),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 30,
+                    height: 30,
+                  ),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _edit(() {
+                    _editorOpen = false;
+                    _historyOpen = false;
+                  }),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: IndexedStack(
+            index: historySelected ? 1 : 0,
+            sizing: StackFit.expand,
+            children: [
+              _editor(context),
+              _historyPanel(context, overlay: false),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _centerWorkspace(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final queueCount = _generationQueue.length + (_active ? 1 : 0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          key: const ValueKey('workbench-center-tabs'),
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: WorkbenchTokens.card,
+            border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+          ),
+          child: Row(
+            children: [
+              _DrawerTabChip(
+                key: const ValueKey('workbench-center-tab-prompt'),
+                icon: Icons.edit_note_outlined,
+                label: '提示词工作区',
+                selected: _centerTab == 0,
+                onTap: () => _edit(() => _centerTab = 0),
+              ),
+              const SizedBox(width: 6),
+              _DrawerTabChip(
+                key: const ValueKey('workbench-center-tab-canvas'),
+                icon: Icons.image_outlined,
+                label: queueCount > 0 ? '画布预览 ($queueCount)' : '画布预览',
+                selected: _centerTab == 1,
+                onTap: () => _edit(() => _centerTab = 1),
+              ),
+              const Spacer(),
+              if (!_agentOpen)
+                TextButton.icon(
+                  key: const ValueKey('workbench-reopen-agent'),
+                  onPressed: () => _setAgentOpen(true),
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 15),
+                  label: const Text('Agent'),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: IndexedStack(
+            index: _centerTab,
+            sizing: StackFit.expand,
+            children: [
+              _pennaPromptPane(context),
+              _resultView(context),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pennaPromptPane(BuildContext context) {
+    final vm = _penna.vm;
+    final archive = _penna.archive;
+    if (_penna.initialized && vm != null && archive != null) {
+      return PromptPane(
+        key: const ValueKey('workbench-penna-prompt-pane'),
+        vm: vm,
+        archive: archive,
+        onDiscuss: _penna.discussSection,
+      );
+    }
+    if (_penna.error case final err?) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text('工作台初始化失败：$err'),
+        ),
+      );
+    }
+    return const Center(
+      child: Text(
+        '正在加载提示词工作区…',
+        style: TextStyle(fontSize: 12, color: WorkbenchTokens.muted),
+      ),
+    );
+  }
+
+  Widget _pennaAgentPanel(BuildContext context) {
+    final vm = _penna.vm;
+    final config = _penna.config;
+    final runner = _penna.comfyRunner;
+    if (_penna.initialized && vm != null && config != null && runner != null) {
+      return Row(
+        key: const ValueKey('workbench-penna-agent-row'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ChatPane(
+              tour: 'studio',
+              vm: vm,
+              config: config,
+              input: _penna.chatInput,
+              inputFocus: _penna.chatInputFocus,
+              onQuickAction: _penna.appendInput,
+              onOpenSettings: () =>
+                  _openPennaSettingsTab(_WorkbenchSettingsTab.llm),
+              onOpenLayout: () => _openPennaPage(() => _layoutOpen = true),
+              attach: _penna.chatAttach,
+            ),
+          ),
+          RightBar(
+            vm: vm,
+            runner: runner,
+            config: config,
+          ),
+        ],
+      );
+    }
+    if (_penna.error case final err?) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text('Agent 初始化失败：$err'),
+        ),
+      );
+    }
+    return const Center(
+      child: Text(
+        '正在加载 Penna Agent…',
+        style: TextStyle(fontSize: 12, color: WorkbenchTokens.muted),
+      ),
+    );
+  }
 
   Widget _resizeSeam(
     String id,
@@ -689,78 +896,52 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
 
   Widget _historyPanel(BuildContext context, {required bool overlay}) {
     final l10n = context.l10n;
-    final latest = _record;
-    final records = [
-      if (latest != null &&
-          !_sessionHistory.any((item) => item.taskId == latest.taskId))
-        latest,
-      ..._sessionHistory,
-    ];
-    return _columnSurface(
+    final records = _sessionRecords();
+    return Container(
       key: const ValueKey('workbench-history-panel'),
-      overlay: overlay,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _PanelHeader(
-            icon: Icons.history,
-            label: l10n.gen_history,
-            trailing: overlay
-                ? IconButton(
-                    key: const ValueKey('workbench-hide-history'),
-                    tooltip: l10n.navShell_collapse,
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: () => _edit(() => _historyOpen = false),
-                  )
-                : null,
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: records.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Text(
-                        l10n.gen_historyEmpty,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall,
+      color: WorkbenchTokens.card,
+      child: records.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  l10n.gen_historyEmpty,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            )
+          : ListView.separated(
+              key: const PageStorageKey('workbench-generation-history'),
+              padding: const EdgeInsets.all(10),
+              itemCount: records.length,
+              separatorBuilder: (_, _) => const Divider(height: 14),
+              itemBuilder: (context, index) => _WorkbenchHistoryItem(
+                record: records[index],
+                status: _statusLabel(l10n, records[index].status),
+                selected: records[index].taskId == _selectedResultId,
+                onSelect: records[index].outputPath == null
+                    ? null
+                    : () => _edit(() {
+                        _selectedResultId = records[index].taskId;
+                        _canvasRecord = records[index];
+                        _centerTab = 1;
+                      }),
+                onSendToObfuscation: records[index].outputPath == null
+                    ? null
+                    : () => unawaited(
+                        _sendToObfuscation(
+                          filePath: records[index].outputPath,
+                        ),
                       ),
-                    ),
-                  )
-                : ListView.separated(
-                    key: const PageStorageKey('workbench-generation-history'),
-                    padding: const EdgeInsets.all(10),
-                    itemCount: records.length,
-                    separatorBuilder: (_, _) => const Divider(height: 14),
-                    itemBuilder: (context, index) => _WorkbenchHistoryItem(
-                      record: records[index],
-                      status: _statusLabel(l10n, records[index].status),
-                      selected: records[index].taskId == _selectedResultId,
-                      onSelect: records[index].outputPath == null
-                          ? null
-                          : () => _edit(() {
-                              _selectedResultId = records[index].taskId;
-                              _canvasRecord = records[index];
-                              if (overlay) _historyOpen = false;
-                            }),
-                      onSendToObfuscation: records[index].outputPath == null
-                          ? null
-                          : () => unawaited(
-                              _sendToObfuscation(
-                                filePath: records[index].outputPath,
-                              ),
-                            ),
-                      onImportMetadata: _canRestoreWork(records[index])
-                          ? () => _restoreImage(records[index])
-                          : null,
-                      onPlaceOnCanvas: records[index].outputPath == null
-                          ? null
-                          : () => _openResult(records[index]),
-                    ),
-                  ),
-          ),
-        ],
-      ),
+                onImportMetadata: _canRestoreWork(records[index])
+                    ? () => _restoreImage(records[index])
+                    : null,
+                onPlaceOnCanvas: records[index].outputPath == null
+                    ? null
+                    : () => _openResult(records[index]),
+              ),
+            ),
     );
   }
 }
@@ -796,6 +977,13 @@ class _WorkbenchHistoryItem extends StatelessWidget {
         ? null
         : '${material.formatCompactDate(date)} '
               '${material.formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
+    final durationLabel = switch (record.durationMs) {
+      final int ms when ms > 0 =>
+        ms >= 60000
+            ? '${ms ~/ 60000}m ${((ms % 60000) / 1000).round().toString().padLeft(2, '0')}s'
+            : '${(ms / 1000).toStringAsFixed(1)}s',
+      _ => null,
+    };
     return Ink(
       key: ValueKey('workbench-history-${record.taskId}'),
       color: selected ? theme.colorScheme.primary.withValues(alpha: .07) : null,
@@ -819,28 +1007,63 @@ class _WorkbenchHistoryItem extends StatelessWidget {
           child: Row(
           children: [
             SizedBox.square(
-              dimension: 44,
-              child: ColoredBox(
-                color: _workbenchCanvasColor,
-                child: path == null
-                    ? Icon(
-                        record.status == ComfyUIGenerationStatus.completed
-                            ? Icons.broken_image_outlined
-                            : Icons.history,
-                        size: 18,
-                      )
-                    : Image.file(
-                        File(path),
-                        fit: BoxFit.contain,
-                        cacheWidth: 96,
-                        errorBuilder: (_, _, _) => Tooltip(
-                          message: l10n.wbImageUnavailable,
-                          child: const Icon(
-                            Icons.broken_image_outlined,
-                            size: 18,
+              dimension: 48,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: ColoredBox(
+                      color: _workbenchCanvasColor,
+                      child: path == null
+                          ? Icon(
+                              record.status == ComfyUIGenerationStatus.completed
+                                  ? Icons.broken_image_outlined
+                                  : Icons.history,
+                              size: 18,
+                            )
+                          : Image.file(
+                              File(path),
+                              fit: BoxFit.contain,
+                              cacheWidth: 96,
+                              errorBuilder: (_, _, _) => Tooltip(
+                                message: l10n.wbImageUnavailable,
+                                child: const Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                  if (durationLabel != null)
+                    Positioned(
+                      top: 2,
+                      left: 2,
+                      child: Container(
+                        key: ValueKey(
+                          'workbench-history-duration-${record.taskId}',
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xB8111827),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          durationLabel,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            height: 1.0,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
                           ),
                         ),
                       ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(width: 8),
@@ -867,6 +1090,129 @@ class _WorkbenchHistoryItem extends StatelessWidget {
             ),
           ],
         ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LeftRailTabButton extends StatelessWidget {
+  const _LeftRailTabButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badgeCount = 0,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final int badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 34,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(icon, size: 17, color: colors.onSurfaceVariant),
+                  if (badgeCount > 0)
+                    Positioned(
+                      right: -6,
+                      top: -4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: WorkbenchTokens.accent,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '$badgeCount',
+                          style: const TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            height: 1.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                label.length > 2 ? label.substring(0, 2) : label,
+                style: UiText.sans(
+                  9.5,
+                  weight: FontWeight.w500,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DrawerTabChip extends StatelessWidget {
+  const _DrawerTabChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? WorkbenchTokens.accent : WorkbenchTokens.muted;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(7),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? WorkbenchTokens.accent.withValues(alpha: .10)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: UiText.sans(
+                12,
+                weight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? WorkbenchTokens.accent : WorkbenchTokens.ink,
+              ),
+            ),
+          ],
         ),
       ),
     );

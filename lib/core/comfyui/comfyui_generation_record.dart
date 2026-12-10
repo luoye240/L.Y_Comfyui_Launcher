@@ -63,7 +63,9 @@ class ComfyUIGenerationRecord {
     this.output,
     this.outputPath,
     this.detail,
+    this.startedAt,
     this.completedAt,
+    this.durationMs,
     this.historyDateEstimated = false,
     this.missingParameters = const {},
   });
@@ -86,7 +88,9 @@ class ComfyUIGenerationRecord {
   final ComfyUIHistoryImageRef? output;
   final String? outputPath;
   final String? detail;
+  final DateTime? startedAt;
   final DateTime? completedAt;
+  final int? durationMs;
   final bool historyDateEstimated;
   final Set<String> missingParameters;
 
@@ -99,7 +103,9 @@ class ComfyUIGenerationRecord {
     ComfyUIHistoryImageRef? output,
     String? outputPath,
     String? detail,
+    DateTime? startedAt,
     DateTime? completedAt,
+    int? durationMs,
     bool? historyDateEstimated,
   }) => ComfyUIGenerationRecord(
     taskId: taskId,
@@ -121,7 +127,9 @@ class ComfyUIGenerationRecord {
     output: output ?? this.output,
     outputPath: outputPath ?? this.outputPath,
     detail: detail,
+    startedAt: startedAt ?? this.startedAt,
     completedAt: completedAt ?? this.completedAt,
+    durationMs: durationMs ?? this.durationMs,
     historyDateEstimated: historyDateEstimated ?? this.historyDateEstimated,
     missingParameters: missingParameters,
   );
@@ -146,8 +154,10 @@ class ComfyUIGenerationRecord {
     'pending_deletion_confirmed': pendingDeletionConfirmed,
     'output_path': outputPath,
     'detail': detail,
+    if (startedAt != null) 'started_at': startedAt!.toUtc().toIso8601String(),
     if (completedAt != null && !historyDateEstimated)
       'completed_at': completedAt!.toUtc().toIso8601String(),
+    if (durationMs != null) 'duration_ms': durationMs,
     if (output case final image?)
       'output': {
         'node_id': image.nodeId,
@@ -210,9 +220,13 @@ class ComfyUIGenerationRecord {
             ),
       outputPath: json['output_path'] as String?,
       detail: json['detail'] as String?,
+      startedAt: json['started_at'] is String
+          ? DateTime.tryParse(json['started_at'] as String)
+          : null,
       completedAt: json['completed_at'] is String
           ? DateTime.tryParse(json['completed_at'] as String)
           : null,
+      durationMs: (json['duration_ms'] as num?)?.toInt(),
     );
   }
 }

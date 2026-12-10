@@ -150,6 +150,8 @@ void main() {
           find.descendant(of: row, matching: find.text(text));
       expect(weight(model, '0.60'), findsOneWidget);
       expect(weight(clip, '0.40'), findsOneWidget);
+      await tester.tap(_key('workflow-lora-link-2-0'));
+      await tester.pump();
       await tester.drag(model, const Offset(20, 0));
       await tester.pump();
       expect(weight(model, '0.80'), findsOneWidget);

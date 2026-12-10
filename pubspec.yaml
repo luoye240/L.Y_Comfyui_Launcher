@@ -172,6 +172,11 @@ flutter:
     - assets/data/tokenizers/
     - assets/sounds/
     - assets/databases/
+    - assets/skills/hajimi/
+    - assets/danbooru_tags.tsv.gz
+    - assets/danbooru_characters.tsv.gz
+    - assets/avatar.png
+    - assets/comfy/
     - assets/model3d_editor/
     - assets/model3d_editor/vendor/
     - assets/model3d_editor/vendor/addons/controls/

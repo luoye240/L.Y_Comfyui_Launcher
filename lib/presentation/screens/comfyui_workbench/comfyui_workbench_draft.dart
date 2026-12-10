@@ -23,6 +23,8 @@ extension _WorkbenchGenerationDraft on ComfyUIWorkbenchState {
       'prompt_tab_negative': _negativeTab,
       'dual_pass_enabled': _dualPassEnabled,
       'active_pass': _activePass,
+      'active_sampler_index': _activeSamplerIndex,
+      if (_samplerDrafts.isNotEmpty) 'sampler_drafts': _samplerDrafts,
       'same_prompts': _samePrompts,
       'pass2_bg_color': _pass2BgColor.toARGB32(),
       if (_pass2InputSlotId != null) 'pass2_input_slot': _pass2InputSlotId,
@@ -93,6 +95,22 @@ extension _WorkbenchGenerationDraft on ComfyUIWorkbenchState {
       }
       _dualPassEnabled = data['dual_pass_enabled'] == true;
       _activePass = (data['active_pass'] as num?)?.toInt() ?? 0;
+      _activeSamplerIndex = (data['active_sampler_index'] as num?)?.toInt() ?? 0;
+      if (data['sampler_drafts'] case final Map rawSamplerDrafts) {
+        _samplerDrafts.clear();
+        for (final entry in rawSamplerDrafts.entries) {
+          if (entry.key is String && entry.value is Map) {
+            _samplerDrafts[entry.key as String] =
+                (entry.value as Map).cast<String, Object?>();
+          }
+        }
+        final samplers = _orderedWorkflowSamplers();
+        if (samplers.isNotEmpty) {
+          final safeIdx = _activeSamplerIndex.clamp(0, samplers.length - 1);
+          _activeSamplerIndex = safeIdx;
+          _applySamplerToForm(samplers[safeIdx]);
+        }
+      }
       _samePrompts = data['same_prompts'] == true;
       if (data['pass2_bg_color'] case final int colorValue) {
         _pass2BgColor = Color(colorValue);

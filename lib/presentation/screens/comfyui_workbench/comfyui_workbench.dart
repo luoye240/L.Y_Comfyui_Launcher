@@ -61,7 +61,6 @@ import '../../ui/statistics/statistics_production.dart' show StatsBarRow;
 import '../../ui/channel/channel_contract.dart';
 import '../../ui/settings/settings_contract.dart';
 import '../../ui/settings/settings_format.dart';
-import '../../ui/settings/settings_intel.dart' show SettingsAgentPage;
 import '../../ui/settings/settings_kit.dart';
 import '../../ui/settings/settings_scope.dart';
 import '../../ui/settings/settings_system.dart' show SettingsNetworkPage;
@@ -70,11 +69,37 @@ import '../../utils/clipboard_image.dart';
 import '../../utils/dropped_file_reader.dart';
 import '../../wiring/clipboard_history_paste.dart';
 import '../../wiring/online_wiring.dart';
-import 'comfyui_agent_model_settings_page.dart';
+import '../../../penna/core/harness/attachment.dart';
+import '../../../penna/core/harness/layout.dart';
+import '../../../penna/data/services/config_service.dart' show ConfigService;
+import '../../../penna/ui/features/characters/characters_page.dart';
+import '../../../penna/ui/features/layout/layout_page.dart';
+import '../../../penna/ui/features/local/local_page.dart';
+import '../../../penna/ui/features/manga/manga_page.dart';
+import '../../../penna/ui/features/poses/poses_page.dart';
+import '../../../penna/ui/features/settings/settings_agent_sections.dart'
+    show AbilitySection, PresetSection, QuickActionSection;
+import '../../../penna/ui/features/settings/settings_app_section.dart'
+    show PennaChatOptions;
+import '../../../penna/ui/features/settings/settings_extension_sections.dart'
+    show McpSection, SkillsSection;
+import '../../../penna/ui/features/settings/settings_llm_section.dart'
+    show LlmSection, llmSectionMaxWidth;
+import '../../../penna/ui/features/settings/settings_local_section.dart'
+    show LocalSection;
+import '../../../penna/ui/features/settings/settings_soul_section.dart'
+    show ExperimentalSection;
+import '../../../penna/ui/features/settings/settings_translate_section.dart'
+    show TranslateSection;
+import '../../../penna/ui/features/studio/chat_pane.dart';
+import '../../../penna/ui/features/studio/prompt_pane.dart';
+import '../../../penna/ui/features/studio/right_bar.dart';
+import '../../../penna/ui/features/studio/studio_view_model.dart';
 import 'comfyui_agent_session.dart';
 import 'comfyui_frontend_converter.dart';
 import 'comfyui_workbench_agent.dart';
 import 'comfyui_workbench_image_menu.dart';
+import 'comfyui_workbench_penna_bridge.dart';
 import 'comfyui_workbench_resize.dart';
 import 'comfyui_workbench_prompt_controller.dart';
 import 'comfyui_workbench_ui.dart';
@@ -405,6 +430,8 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
   bool _usesDiffusionModels = true;
   bool _randomSeed = true;
   bool _imageReview = false;
+  int _activeSamplerIndex = 0;
+  final Map<String, Map<String, Object?>> _samplerDrafts = {};
   bool _cancelling = false;
   bool _galleryOpen = false;
   final _galleryMemory = _WorkbenchGalleryMemory();
@@ -416,21 +443,33 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
   bool _onlineVisited = false;
   bool _obfuscationOpen = false;
   bool _obfuscationVisited = false;
+  bool _layoutOpen = false;
+  bool _mangaOpen = false;
+  bool _charactersOpen = false;
+  bool _posesOpen = false;
+  bool _localOpen = false;
   Future<void>? _onlineInitialization;
   ({WorkbenchPromptController controller, String? role})? _lastBlockTarget;
   _WorkbenchBlockTarget? _libraryTarget;
   bool _settingsOpen = false;
   SettingsPageId _settingsPage = SettingsPageId.models;
+  _WorkbenchSettingsTab _settingsTab = _WorkbenchSettingsTab.llm;
   bool _settingsDirty = false;
   String? _systemProxy;
   Future<void>? _proxyDetection;
   ComfyUIWorkbenchPreferences _preferences =
       const ComfyUIWorkbenchPreferences();
   String? _settingsModelLabel;
-  bool _editorOpen = true;
-  bool _agentOpen = false;
+  bool _editorOpen = false;
+  bool _agentOpen = true;
   bool _navigationExpanded = false;
   bool _historyOpen = false;
+  int _centerTab = 0;
+  late final PennaWorkbenchBridge _penna = PennaWorkbenchBridge(
+    enableNetworkLookup:
+        Platform.environment['FLUTTER_TEST'] != 'true' &&
+        widget.agentSessionFactory == ComfyUIAgentSession.start,
+  )..addListener(_onPennaChanged);
   late final _clipboardHistoryPaste = ClipboardHistoryPaste(
     onFallbackPaste: () {
       if (mounted && _obfuscationOpen && !_settingsOpen) {
@@ -474,6 +513,123 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     super.didChangeDependencies();
     setCurrentL10nLocale(Localizations.localeOf(context));
     _formLocale = context.l10n;
+  }
+
+  void _onPennaChanged() {
+    if (mounted && !_shuttingDown) {
+      setState(() {});
+    }
+  }
+
+  bool get _leftDrawerOpen => _editorOpen || _historyOpen;
+
+  Future<ComfyResult> _executeFromPenna(
+    String prompt, {
+    Object? owner,
+    ({int width, int height})? size,
+  }) async {
+    if (_shuttingDown || !mounted) {
+      return (images: const <GeneratedImage>[], error: '工作台已关闭');
+    }
+    if (!_hasConnection) {
+      return (
+        images: const <GeneratedImage>[],
+        error: '未连接到 ComfyUI，请先在左侧连接服务器',
+      );
+    }
+    try {
+      if (_positive.text != prompt) {
+        _positive.text = prompt;
+      }
+      if (size != null) {
+        final w = '${size.width}';
+        final h = '${size.height}';
+        if (_width.text != w) _width.text = w;
+        if (_height.text != h) _height.text = h;
+      }
+      final completer = Completer<ComfyResult>();
+      _enqueueGeneration(pennaCompleter: completer);
+      return await completer.future;
+    } catch (err) {
+      return (images: const <GeneratedImage>[], error: err.toString());
+    }
+  }
+
+  ComfyStatus _pennaComfyStatus() => (
+    connected: _hasConnection,
+    ms: 1,
+    version: 'ComfyUI',
+    error: _connectionProbeFailed ? 'ComfyUI 未连接' : null,
+  );
+
+  String _pennaFlowsForAgent() {
+    final activeKey = _workflowSelection;
+    final items = <String>[
+      for (final wf in _workflows)
+        '- ${wf.template.name}${comfyUIWorkflowKey(wf.template) == activeKey ? '(当前使用)' : ''}',
+    ];
+    if (items.isEmpty) {
+      final modelName = _usesDiffusionModels ? _diffusionModel : _checkpoint;
+      items.add('- 默认文生图(当前使用):${modelName.isEmpty ? '默认模型' : modelName}');
+    }
+    return items.join('\n');
+  }
+
+  String _pennaSettingsForAgent() =>
+      'size=${_width.text}x${_height.text} steps=${_steps.text} '
+      'cfg=${_cfg.text} sampler=$_sampler scheduler=$_scheduler';
+
+  ({String? flow, String? problem}) _pennaSwitchWorkflow(String wanted) {
+    final target = wanted.trim().toLowerCase();
+    if (target.isEmpty) return (flow: null, problem: '未指定工作流名称');
+    final exact = _workflows
+        .where((w) => w.template.name.toLowerCase() == target)
+        .firstOrNull;
+    final loose = _workflows
+        .where((w) => w.template.name.toLowerCase().contains(target))
+        .toList();
+    final matched = exact ?? (loose.length == 1 ? loose.first : null);
+    if (matched == null) {
+      return (
+        flow: null,
+        problem: loose.length > 1
+            ? '「$wanted」匹配到多个工作流'
+            : '未找到名为「$wanted」的工作流',
+      );
+    }
+    _chooseWorkflow(comfyUIWorkflowKey(matched.template));
+    return (flow: matched.template.name, problem: null);
+  }
+
+  ({List<String> changed, String? problem}) _pennaApplySet(String spec) {
+    final changed = <String>[];
+    for (final rawToken in spec.split(RegExp(r'\s+'))) {
+      final idx = rawToken.indexOf('=');
+      if (idx <= 0) continue;
+      final k = rawToken.substring(0, idx).trim().toLowerCase();
+      final v = rawToken.substring(idx + 1).trim();
+      if (k == 'size') {
+        final m = RegExp(r'^(\d+)x(\d+)$', caseSensitive: false).firstMatch(v);
+        if (m != null) {
+          _width.text = m[1]!;
+          _height.text = m[2]!;
+          changed.add('尺寸 $v');
+        }
+      } else if (k == 'steps' && int.tryParse(v) != null) {
+        _steps.text = v;
+        changed.add('步数 $v');
+      } else if (k == 'cfg' && double.tryParse(v) != null) {
+        _cfg.text = v;
+        changed.add('CFG $v');
+      } else if (k == 'sampler' && v.isNotEmpty) {
+        _edit(() => _sampler = v);
+        changed.add('采样器 $v');
+      } else if (k == 'scheduler' && v.isNotEmpty) {
+        _edit(() => _scheduler = v);
+        changed.add('调度器 $v');
+      }
+    }
+    return (changed: changed, problem: null);
   }
 
   Future<void> _open() async {
@@ -533,6 +689,19 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         unawaited(_detectWorkbenchProxy());
       }
       if (_galleryOpen || _statisticsOpen) _openWorkFiles();
+      unawaited(
+        _penna.initialize(
+          store: widget.store,
+          agentModelStore: _agentModelStore,
+          executeHook: _executeFromPenna,
+          stopHook: _cancel,
+          statusHook: _pennaComfyStatus,
+          flowsForAgentHook: _pennaFlowsForAgent,
+          settingsForAgentHook: _pennaSettingsForAgent,
+          switchWorkflowHook: _pennaSwitchWorkflow,
+          applySetHook: _pennaApplySet,
+        ),
+      );
       await _connect();
     } catch (_) {
       if (!mounted) return;
@@ -671,6 +840,18 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     _seed.text = params.seed.toString();
     _randomSeed = randomSeed;
     _imageReview = params.imageReview ?? false;
+    _activeSamplerIndex = 0;
+    _samplerDrafts.clear();
+    if (params.samplerOverrides.isNotEmpty) {
+      for (final entry in params.samplerOverrides.entries) {
+        _samplerDrafts[entry.key] = Map<String, Object?>.of(entry.value);
+      }
+      final samplers = _orderedWorkflowSamplers();
+      if (samplers.length >= 2 &&
+          _samplerDrafts.containsKey(samplers.first.nodeId)) {
+        _applySamplerToForm(samplers.first);
+      }
+    }
     _replaceLoras(params.loras);
   }
 
@@ -734,6 +915,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
       cfg: decimal(_cfg, l10n.wbCfg),
       sampler: _sampler,
       scheduler: _scheduler,
+      samplerOverrides: _buildSamplerOverrides(resolveSeed: resolveSeed),
       workflowLoraEdits: _imported == null
           ? const []
           : _workflowLoraEdits.values,
@@ -746,6 +928,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
               clipStrength: decimal(lora.clipWeight, l10n.wbClipWeight),
               workflowNode: lora.workflowNode,
               active: lora.active,
+              linkWeights: lora.linkWeights,
             ),
       ],
     );
@@ -887,49 +1070,6 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     return null;
   }
 
-  Widget _agentPanel() => ComfyUIWorkbenchAgent(
-    key: _agentKey,
-    models: _agentModelStore,
-    sessionFactory: _sessionFactory,
-    configuration: _agentConfiguration(),
-    busy: _active,
-    task: _record,
-    progress: _progress,
-    confirm: (draft, pos, neg) => _confirmAgent(draft, pos, neg),
-    confirmDual: _confirmAgent,
-    openResult: _openResult,
-    locateResult: (record) {
-      _openFilteredGallery(ComfyUIWorkFilter(task: record.taskId));
-      unawaited(_refreshWorkFiles());
-    },
-    globalInstructions: _globalInstructions,
-    enterSends: _preferences.enterSends,
-    thinkingEnabled: _preferences.agentThinking,
-    onlineLookupEnabled: _preferences.agentOnlineLookup,
-    onThinkingChanged: (enabled) =>
-        _changeWorkbenchPreference(SettingKey.agentThinking, enabled),
-    hasCanvasImage: _selectedResultId != null || (_active && _livePreview != null),
-    readCanvasImage: _readActiveCanvasImage,
-    chats: _chatStore,
-    tasks: _generation.store,
-    historyWidth: _panelWidths['agentHistory'] ?? 230,
-    resizeHistory: (measured, delta, maximum) => _edit(() {
-      final width = (_panelWidths['agentHistory'] ?? measured).clamp(
-        156.0,
-        maximum,
-      );
-      _panelWidths['agentHistory'] = (width + delta).clamp(156.0, maximum);
-    }),
-    saveWidths: _savePanelWidths,
-    onClosePanel: () => _setAgentOpen(false),
-    onOpenModels: () => _openWorkbenchSettings(SettingsPageId.models),
-    closeFocus: _agentClose,
-    saveInstructions: (text) async {
-      await widget.store.saveAgentInstructions(text);
-      if (mounted) _edit(() => _globalInstructions = text);
-    },
-  );
-
   void _savePanelWidths() {
     unawaited(
       widget.store.savePanelWidths(Map.of(_panelWidths)).catchError((
@@ -960,7 +1100,13 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
   }
 
   void _startQueuedRequest(_QueuedGenerationRequest request) {
-    if (_shuttingDown || _catalog == null) return;
+    if (_shuttingDown || _catalog == null) {
+      request.pennaCompleter?.complete((
+        images: const <GeneratedImage>[],
+        error: '工作台不可用',
+      ));
+      return;
+    }
     setState(() => _activeQueueRequest = request);
     if (request.pass2Params case final pass2?) {
       _pendingPass2 = (
@@ -983,11 +1129,20 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         presetVersion: request.presetVersion,
       ),
       isPass2: false,
+      pennaCompleter: request.pennaCompleter,
     );
   }
 
-  void _generate() {
-    if (_shuttingDown || !_hasConnection) return;
+  void _generate() => _enqueueGeneration();
+
+  void _enqueueGeneration({Completer<ComfyResult>? pennaCompleter}) {
+    if (_shuttingDown || !_hasConnection) {
+      pennaCompleter?.complete((
+        images: const <GeneratedImage>[],
+        error: '未连接到 ComfyUI',
+      ));
+      return;
+    }
     try {
       final preset = _preset;
       final ComfyUITextToImageParameters pass1Params;
@@ -1023,6 +1178,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         presetVersion: preset?.revision.toString(),
         pass2Params: pass2Params,
         pass2InputSlotId: _pass2InputSlotId,
+        pennaCompleter: pennaCompleter,
       );
       if (_active) {
         setState(() {
@@ -1035,6 +1191,10 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     } catch (error) {
       if (!_active) _pendingPass2 = null;
       setState(() => _error = error.toString());
+      pennaCompleter?.complete((
+        images: const <GeneratedImage>[],
+        error: error.toString(),
+      ));
     }
   }
 
@@ -1042,6 +1202,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     ComfyUIGenerationTask task, {
     bool keepAgent = false,
     bool isPass2 = false,
+    Completer<ComfyResult>? pennaCompleter,
   }) {
     setState(() {
       _task = task;
@@ -1051,32 +1212,51 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
       _error = null;
       _cancelling = false;
       if (!keepAgent) {
-        _galleryOpen = false;
-        _settingsOpen = false;
+        _clearPrimaryPages();
       }
     });
     _updates = task.updates.listen((event) {
       if (mounted && identical(_task, task)) setState(() => _record = event);
     });
     _progressUpdates = task.progress.listen((event) {
-      if (mounted && identical(_task, task)) setState(() => _progress = event);
+      if (mounted && identical(_task, task)) {
+        setState(() => _progress = event);
+        if (event.totalSteps > 0) {
+          _penna.comfyRunner?.updateExternalProgress(
+            (event.currentStep / event.totalSteps).clamp(0.0, 1.0),
+          );
+        }
+      }
     });
     _previewUpdates = task.previews.listen((bytes) {
       if (mounted && identical(_task, task)) {
         setState(() => _livePreview = bytes);
       }
     });
-    unawaited(_finish(task, isPass2: isPass2));
+    unawaited(
+      _finish(
+        task,
+        isPass2: isPass2,
+        pennaCompleter: pennaCompleter,
+      ),
+    );
   }
 
   Future<void> _finish(
     ComfyUIGenerationTask task, {
     required bool isPass2,
+    Completer<ComfyResult>? pennaCompleter,
   }) async {
     ComfyUIGenerationRecord? result;
     try {
       result = await task.done;
-      if (!mounted || _shuttingDown) return;
+      if (!mounted || _shuttingDown) {
+        pennaCompleter?.complete((
+          images: const <GeneratedImage>[],
+          error: '生成已中断',
+        ));
+        return;
+      }
       setState(() {
         _record = result;
         if (result!.status == ComfyUIGenerationStatus.completed) {
@@ -1105,8 +1285,12 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
           unawaited(_scanGalleryFolders());
         }
       }
-    } catch (_) {
+    } catch (err) {
       if (mounted) setState(() => _error = context.l10n.wbSettingsError);
+      pennaCompleter?.complete((
+        images: const <GeneratedImage>[],
+        error: err.toString(),
+      ));
     } finally {
       await _updates?.cancel();
       await _progressUpdates?.cancel();
@@ -1120,12 +1304,14 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
           _cancelling = false;
         });
       }
-      if (mounted &&
+      final willChainPass2 =
+          mounted &&
           !_shuttingDown &&
           pending != null &&
           result?.status == ComfyUIGenerationStatus.completed &&
           result?.outputPath != null &&
-          _catalog != null) {
+          _catalog != null;
+      if (willChainPass2) {
         try {
           final chained = _applyPassOverrides(
             pending.params,
@@ -1141,10 +1327,48 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
           if (pending.keepAgent && pass2Task.current != null) {
             _agentKey.currentState?.appendTask(pass2Task.current!);
           }
-          _observe(pass2Task, keepAgent: pending.keepAgent, isPass2: true);
+          _observe(
+            pass2Task,
+            keepAgent: pending.keepAgent,
+            isPass2: true,
+            pennaCompleter: pennaCompleter,
+          );
           return;
         } catch (error) {
           if (mounted) setState(() => _error = error.toString());
+          if (pennaCompleter != null && !pennaCompleter.isCompleted) {
+            pennaCompleter.complete((
+              images: const <GeneratedImage>[],
+              error: error.toString(),
+            ));
+          }
+        }
+      } else if (pennaCompleter != null && !pennaCompleter.isCompleted) {
+        final outPath = result?.outputPath;
+        if (result?.status == ComfyUIGenerationStatus.completed &&
+            outPath != null &&
+            outPath.isNotEmpty) {
+          pennaCompleter.complete((
+            images: [
+              (
+                path: outPath,
+                prompt: result!.parameters.effectivePositive,
+                time: result.completedAt ?? DateTime.now(),
+              ),
+            ],
+            error: null,
+          ));
+        } else {
+          pennaCompleter.complete((
+            images: const <GeneratedImage>[],
+            error: result?.detail ??
+                (mounted
+                    ? _statusLabel(
+                        context.l10n,
+                        result?.status ?? ComfyUIGenerationStatus.failed,
+                      )
+                    : '生成失败'),
+          ));
         }
       }
       if (mounted && identical(_task, null)) {
@@ -1179,6 +1403,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     try {
       await Future.wait([
         _persistDraft(),
+        _penna.flush(),
         _agentKey.currentState?.shutdown() ?? Future<void>.value(),
         _generation.stopTrackingAll(),
       ]);
@@ -1196,12 +1421,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
       } else {
         _restore(record.parameters, randomSeed: true);
       }
-      _galleryOpen = false;
-      _statisticsOpen = false;
-      _blocksOpen = false;
-      _loraCombosOpen = false;
-      _obfuscationOpen = false;
-      _settingsOpen = false;
+      _clearPrimaryPages();
       _editorOpen = true;
       _error = null;
     });
@@ -1326,6 +1546,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
             clipStrength: lora.clipStrength,
             workflowNode: targetNode,
             active: true,
+            linkWeights: lora.linkWeights,
           ),
     ]);
   }
@@ -1501,13 +1722,8 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
   void _openFilteredGallery(ComfyUIWorkFilter filter) {
     setState(() {
       _galleryFilter = filter;
+      _clearPrimaryPages();
       _galleryOpen = true;
-      _onlineOpen = false;
-      _statisticsOpen = false;
-      _blocksOpen = false;
-      _loraCombosOpen = false;
-      _obfuscationOpen = false;
-      _settingsOpen = false;
     });
   }
 
@@ -1534,13 +1750,8 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     setState(() {
       _selectedResultId = record.taskId;
       _canvasRecord = record;
-      _galleryOpen = false;
-      _statisticsOpen = false;
-      _settingsOpen = false;
-      _onlineOpen = false;
-      _blocksOpen = false;
-      _loraCombosOpen = false;
-      _obfuscationOpen = false;
+      _centerTab = 1;
+      _clearPrimaryPages();
     });
   }
 
@@ -1564,14 +1775,9 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
               : 'image_${DateTime.now().millisecondsSinceEpoch}.png');
       _pendingObfuscationInputs.add((name: label, bytes: bytes, path: path));
       setState(() {
+        _clearPrimaryPages();
         _obfuscationOpen = true;
         _obfuscationVisited = true;
-        _galleryOpen = false;
-        _statisticsOpen = false;
-        _settingsOpen = false;
-        _onlineOpen = false;
-        _blocksOpen = false;
-        _loraCombosOpen = false;
       });
       _obfuscationKey.currentState?.consumePendingInputs();
     } catch (_) {
@@ -1628,6 +1834,9 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     for (final controller in _rolePrompts.values) {
       controller.dispose();
     }
+    _penna
+      ..removeListener(_onPennaChanged)
+      ..dispose();
     _agentTrigger.dispose();
     _agentClose.dispose();
     _editorScroll.dispose();
@@ -1638,15 +1847,70 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     super.dispose();
   }
 
+  void _clearPrimaryPages({bool clearSettings = true}) {
+    _galleryOpen = false;
+    _statisticsOpen = false;
+    _blocksOpen = false;
+    _loraCombosOpen = false;
+    _onlineOpen = false;
+    _obfuscationOpen = false;
+    _layoutOpen = false;
+    _mangaOpen = false;
+    _charactersOpen = false;
+    _posesOpen = false;
+    _localOpen = false;
+    if (clearSettings) _settingsOpen = false;
+  }
+
+  bool get _hasSecondaryPageOpen =>
+      _galleryOpen ||
+      _settingsOpen ||
+      _statisticsOpen ||
+      _blocksOpen ||
+      _loraCombosOpen ||
+      _onlineOpen ||
+      _obfuscationOpen ||
+      _layoutOpen ||
+      _mangaOpen ||
+      _charactersOpen ||
+      _posesOpen ||
+      _localOpen;
+
+  void _openPennaPage(VoidCallback markOpen) => _edit(() {
+    _clearPrimaryPages();
+    markOpen();
+  });
+
+  String? _mangaToLayout(
+    List<Layout> pages,
+    int open,
+    String name,
+    String request,
+    Attachment? image,
+  ) {
+    final layoutChat = _penna.layoutChat;
+    if (layoutChat == null) return '区域控制未初始化';
+    final problem = layoutChat.receiveLayouts(pages, name: name, open: open);
+    if (problem != null) return problem;
+    _openPennaPage(() => _layoutOpen = true);
+    return layoutChat.send(request, attachments: [?image]);
+  }
+
+  String? _mangaToStudio(String brief, Attachment? image) {
+    final vm = _penna.vm;
+    if (vm == null) return '工作台未初始化';
+    _switchToWorkspace();
+    final problem = vm.send(brief, attachments: [?image]);
+    if (problem != null) {
+      _penna.fillChatHandoff(text: brief, image: image);
+    }
+    return problem;
+  }
+
   void _setAgentOpen(bool open) {
     setState(() {
       _agentOpen = open;
-      _galleryOpen = false;
-      _onlineOpen = false;
-      _blocksOpen = false;
-      _loraCombosOpen = false;
-      _obfuscationOpen = false;
-      _settingsOpen = false;
+      _clearPrimaryPages();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _agentOpen != open || _galleryOpen) return;
@@ -1664,26 +1928,6 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         });
       }
     });
-  }
-
-  Widget _agentEntry() {
-    final l10n = context.l10n;
-    final open = _agentOpen && !_galleryOpen && !_settingsOpen;
-    return Semantics(
-      expanded: open,
-      child: IconButton(
-        key: const ValueKey('workbench-toggle-agent'),
-        focusNode: _agentTrigger,
-        tooltip: open ? l10n.wbAgentHidePanel : l10n.wbAgentOpenPanel,
-        isSelected: open,
-        color: open ? Theme.of(context).colorScheme.primary : null,
-        icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-        selectedIcon: const Icon(Icons.auto_awesome, size: 18),
-        constraints: const BoxConstraints.tightFor(width: 34, height: 34),
-        padding: EdgeInsets.zero,
-        onPressed: () => _setAgentOpen(!open),
-      ),
-    );
   }
 
   @override
@@ -1710,6 +1954,16 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
                             : IndexedStack(
                                 index: _settingsOpen
                                     ? 2
+                                    : _layoutOpen
+                                    ? 8
+                                    : _mangaOpen
+                                    ? 9
+                                    : _charactersOpen
+                                    ? 10
+                                    : _posesOpen
+                                    ? 11
+                                    : _localOpen
+                                    ? 12
                                     : _obfuscationOpen
                                     ? 6
                                     : _loraCombosOpen
@@ -1726,23 +1980,9 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
                                 sizing: StackFit.expand,
                                 children: [
                                   ExcludeFocus(
-                                    excluding:
-                                        _galleryOpen ||
-                                        _settingsOpen ||
-                                        _statisticsOpen ||
-                                        _blocksOpen ||
-                                        _loraCombosOpen ||
-                                        _onlineOpen ||
-                                        _obfuscationOpen,
+                                    excluding: _hasSecondaryPageOpen,
                                     child: TickerMode(
-                                      enabled:
-                                          !_galleryOpen &&
-                                          !_settingsOpen &&
-                                          !_statisticsOpen &&
-                                          !_blocksOpen &&
-                                          !_loraCombosOpen &&
-                                          !_onlineOpen &&
-                                          !_obfuscationOpen,
+                                      enabled: !_hasSecondaryPageOpen,
                                       child: _workspace(context),
                                     ),
                                   ),
@@ -1822,6 +2062,94 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
                                     )
                                   else
                                     const SizedBox.shrink(),
+                                  if (_layoutOpen &&
+                                      !_settingsOpen &&
+                                      _penna.initialized &&
+                                      _penna.layoutBoard != null &&
+                                      _penna.vm != null &&
+                                      _penna.layoutChat != null &&
+                                      _penna.config != null &&
+                                      _penna.archive != null)
+                                    LayoutPage(
+                                      board: _penna.layoutBoard!,
+                                      vm: _penna.vm!,
+                                      chat: _penna.layoutChat!,
+                                      config: _penna.config!,
+                                      archive: _penna.archive!,
+                                      onOpenStudio: _switchToWorkspace,
+                                      onOpenSettings: () =>
+                                          _openPennaSettingsTab(
+                                            _WorkbenchSettingsTab.llm,
+                                          ),
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_mangaOpen &&
+                                      !_settingsOpen &&
+                                      _penna.initialized &&
+                                      _penna.mangaBoard != null &&
+                                      _penna.mangaChat != null &&
+                                      _penna.config != null &&
+                                      _penna.archive != null)
+                                    MangaWorkbench(
+                                      board: _penna.mangaBoard!,
+                                      chat: _penna.mangaChat!,
+                                      config: _penna.config!,
+                                      archive: _penna.archive!,
+                                      onToLayout: _mangaToLayout,
+                                      onToStudio: _mangaToStudio,
+                                      onOpenSettings: () =>
+                                          _openPennaSettingsTab(
+                                            _WorkbenchSettingsTab.llm,
+                                          ),
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_charactersOpen &&
+                                      !_settingsOpen &&
+                                      _penna.initialized &&
+                                      _penna.characters != null &&
+                                      _penna.vm != null)
+                                    CharactersPage(
+                                      store: _penna.characters!,
+                                      dict: _penna.vm!.characterDict,
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_posesOpen &&
+                                      !_settingsOpen &&
+                                      _penna.initialized &&
+                                      _penna.poses != null)
+                                    PosesPage(
+                                      library: _penna.poses!,
+                                      onSend: (image, text) {
+                                        _switchToWorkspace();
+                                        _penna.fillChatHandoff(
+                                          text: text,
+                                          image: image,
+                                        );
+                                      },
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  if (_localOpen &&
+                                      !_settingsOpen &&
+                                      _penna.initialized &&
+                                      _penna.local != null &&
+                                      _penna.config != null &&
+                                      _penna.vm != null)
+                                    LocalPage(
+                                      model: _penna.local!,
+                                      config: _penna.config!,
+                                      vm: _penna.vm!,
+                                      onOpenStudio: _switchToWorkspace,
+                                      onSendToAgent: (text) {
+                                        _switchToWorkspace();
+                                        _penna.fillChatHandoff(text: text);
+                                      },
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
                                 ],
                               ),
                       ),
@@ -1847,6 +2175,7 @@ class _QueuedGenerationRequest {
     required this.presetVersion,
     this.pass2Params,
     this.pass2InputSlotId,
+    this.pennaCompleter,
   });
 
   final int id;
@@ -1857,4 +2186,5 @@ class _QueuedGenerationRequest {
   final String? presetVersion;
   final ComfyUITextToImageParameters? pass2Params;
   final String? pass2InputSlotId;
+  final Completer<ComfyResult>? pennaCompleter;
 }

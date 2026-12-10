@@ -3,13 +3,8 @@ part of 'comfyui_workbench.dart';
 extension _WorkbenchLoraCombosRoute on ComfyUIWorkbenchState {
   void _openLoraCombosPage() {
     _edit(() {
+      _clearPrimaryPages();
       _loraCombosOpen = true;
-      _blocksOpen = false;
-      _onlineOpen = false;
-      _obfuscationOpen = false;
-      _galleryOpen = false;
-      _statisticsOpen = false;
-      _settingsOpen = false;
     });
   }
 
