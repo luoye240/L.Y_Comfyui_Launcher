@@ -465,6 +465,7 @@ class _DraftCardState extends State<_DraftCard> {
                         Flexible(
                           child: Text(
                             [
+                              if (draft.pass == 2) '二采词',
                               switch (draft.page) {
                                 null => tr('新成稿'),
                                 final page when int.tryParse(page) != null =>

@@ -118,15 +118,33 @@ Future<LlmRequest> localReadable(LlmRequest req) async {
   });
 }
 
-/// 写进 `reasoning_effort` 的值。DeepSeek 官方只有 low、high、max。
-String? openAiEffort(LlmRequest req) =>
-    Uri.tryParse(req.baseUrl.trim())?.host == 'api.deepseek.com'
-    ? switch (req.effort) {
-        'medium' => 'high',
-        'xhigh' => 'max',
-        final other => other,
-      }
-    : req.effort;
+/// 写进 `reasoning_effort` 的值。DeepSeek 官方只有 low、high、max;
+/// `off` 时不在通用接口传 `reasoning_effort`,仅在支持的官方接口上附带关闭标记。
+String? openAiEffort(LlmRequest req) {
+  final host = Uri.tryParse(req.baseUrl.trim())?.host ?? '';
+  if (req.effort == 'off') return host == 'api.openai.com' ? 'none' : null;
+  if (host == 'api.deepseek.com') {
+    return switch (req.effort) {
+      'medium' => 'high',
+      'xhigh' => 'max',
+      final other => other,
+    };
+  }
+  return req.effort;
+}
+
+Map<String, Object> _openAiDisableThinkingFields(LlmRequest req) {
+  if (req.effort != 'off') return const {};
+  final host = Uri.tryParse(req.baseUrl.trim())?.host ?? '';
+  return switch (host) {
+    'dashscope.aliyuncs.com' ||
+    'dashscope-intl.aliyuncs.com' ||
+    'api.siliconflow.cn' => const {'enable_thinking': false},
+    'open.bigmodel.cn' ||
+    'api.deepseek.com' => const {'thinking': {'type': 'disabled'}},
+    _ => const {},
+  };
+}
 
 Stream<String> _chat(HttpClient client, LlmRequest req) async* {
   try {
@@ -170,6 +188,7 @@ Stream<String> _send(
       'stream': true,
       if (usage) 'stream_options': {'include_usage': true},
       'reasoning_effort': ?openAiEffort(req),
+      ..._openAiDisableThinkingFields(req),
       if (req.webSearch) ...?chatSearchBody(req.baseUrl),
       if (req.tools.isNotEmpty || req.replyTool)
         'tools': [

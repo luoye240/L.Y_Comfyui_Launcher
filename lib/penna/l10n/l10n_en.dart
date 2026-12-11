@@ -1193,6 +1193,7 @@ const en = <String, String>{
   '加载了技能:{0}': 'Loaded skills: {0}',
   '思考强度': 'Thinking effort',
   '思考强度:{0}': 'Effort: {0}',
+  '思考:关闭': 'Thinking: Off',
   '较低': 'Low',
   '中等': 'Medium',
   '较高': 'High',

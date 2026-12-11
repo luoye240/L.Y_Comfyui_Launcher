@@ -211,11 +211,21 @@ const _flexBackoff = Duration(seconds: 5);
 /// 更早的模型(1.x、2.0)不会思考,带了接口会报错,所以不带。
 Map<String, Object>? _thinkingConfig(LlmRequest req) {
   final effort = req.effort;
+  final old = RegExp(r'^gemini-(1|2\.0)').hasMatch(req.model);
   if (effort == null) {
-    final old = RegExp(r'^gemini-(1|2\.0)').hasMatch(req.model);
     return old || !req.model.startsWith('gemini-')
         ? null
         : const {'includeThoughts': true};
+  }
+  if (effort == 'off') {
+    if (old || !req.model.startsWith('gemini-')) return null;
+    return {
+      if (req.model.startsWith('gemini-2'))
+        'thinkingBudget': 0
+      else
+        'thinkingLevel': 'minimal',
+      'includeThoughts': false,
+    };
   }
   return {
     if (req.model.startsWith('gemini-2'))

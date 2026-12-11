@@ -118,8 +118,11 @@ class _Header extends StatelessWidget {
                       children: [
                         ..._chatButtons(context),
                         PopupMenuButton<String>(
+                          key: const ValueKey('penna-p1-preset-picker'),
                           popUpAnimationStyle: Motion.menu(context),
-                          tooltip: tr('切换 Preset'),
+                          tooltip: vm.comfy.dualPassEnabled
+                              ? '一采模型提示词 Preset'
+                              : tr('切换 Preset'),
                           position: PopupMenuPosition.under,
                           offset: const Offset(0, 6),
                           onSelected: (id) =>
@@ -148,12 +151,34 @@ class _Header extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    Icons.tune,
-                                    size: 14,
-                                    color: PennaColors.slate500,
-                                  ),
-                                  const SizedBox(width: 4),
+                                  if (vm.comfy.dualPassEnabled) ...[
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: PennaColors.primaryBg,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        '一采',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: PennaColors.primary,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                  ] else ...[
+                                    Icon(
+                                      Icons.tune,
+                                      size: 14,
+                                      color: PennaColors.slate500,
+                                    ),
+                                    const SizedBox(width: 4),
+                                  ],
                                   Text(
                                     cfg.activePreset.displayName,
                                     style: TextStyle(
@@ -172,6 +197,82 @@ class _Header extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (!vm.layoutOnly &&
+                            vm.manga == null &&
+                            vm.comfy.dualPassEnabled) ...[
+                          const SizedBox(width: 6),
+                          PopupMenuButton<String>(
+                            key: const ValueKey('penna-p2-preset-picker'),
+                            popUpAnimationStyle: Motion.menu(context),
+                            tooltip: '二采模型提示词 Preset（与一采共用选项）',
+                            position: PopupMenuPosition.under,
+                            offset: const Offset(0, 6),
+                            onSelected: (id) =>
+                                config.update(cfg.copyWith(pass2PresetId: id)),
+                            itemBuilder: (_) => [
+                              for (final p in cfg.presets)
+                                PopupMenuItem(
+                                  value: p.id,
+                                  height: 34,
+                                  padding: EdgeInsets.zero,
+                                  child: _PresetMenuRow(
+                                    name: p.displayName,
+                                    selected: p.id == cfg.pass2Preset.id,
+                                  ),
+                                ),
+                            ],
+                            child: Bouncy(
+                              child: PennaCard(
+                                color: const Color(0xFFF5F3FF),
+                                borderColor: const Color(0xFFDDD6FE),
+                                radius: 6,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(
+                                          0xFF6D28D9,
+                                        ).withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Text(
+                                        '二采',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF6D28D9),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      cfg.pass2Preset.displayName,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF6D28D9),
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.keyboard_arrow_down,
+                                      size: 14,
+                                      color: Color(0xFF6D28D9),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],

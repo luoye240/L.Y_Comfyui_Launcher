@@ -11,6 +11,7 @@ extension StudioHistory on StudioViewModel {
   _Snapshot _snapshot() => (
     pages: List.unmodifiable(pages),
     page: _page,
+    editingPass: _editingPass,
     seriesNames: _seriesNames,
     seriesChats: _seriesChats,
     messages: _messages,
@@ -153,15 +154,29 @@ extension StudioHistory on StudioViewModel {
   void _restore(_Snapshot s) {
     _pages = s.pages;
     _page = s.page;
+    _editingPass = s.editingPass;
     _seriesNames = s.seriesNames;
     _seriesChats = s.seriesChats;
     _messages = s.messages;
     _chatId = s.chatId;
     _archive = s.archive;
     _closedTabs = s.closedTabs;
-    _blocks = _pages[_page].blocks;
-    _pending = _pages[_page].pending;
-    _queued = _pages[_page].queued;
+    final p = _pages[_page];
+    if (_editingPass == 2) {
+      _blocks = p.pass2Blocks;
+      _pending = p.pass2Pending;
+      _queued = p.pass2Queued;
+      _altBlocks = p.blocks;
+      _altPending = p.pending;
+      _altQueued = p.queued;
+    } else {
+      _blocks = p.blocks;
+      _pending = p.pending;
+      _queued = p.queued;
+      _altBlocks = p.pass2Blocks;
+      _altPending = p.pass2Pending;
+      _altQueued = p.pass2Queued;
+    }
     _translation = null;
     _translationBy = null;
     _quote = null;

@@ -9,6 +9,7 @@ class AgentDraft {
   const AgentDraft({
     required this.sections,
     required this.complete,
+    this.pass = 1,
     this.page,
     this.name,
     this.series,
@@ -17,6 +18,9 @@ class AgentDraft {
   });
 
   final List<DraftSection> sections;
+
+  /// 成稿属于一采(1)还是二采(2);不带 pass 属性时默认 1。
+  final int pass;
 
   /// `<draft page="N" delete></draft>`:删掉这一页(2026-11-23 用户反馈:以前没有删页的写法,
   /// 叫 Agent 删一页,它只能把那页的段都写空,结果是清空页面)。
@@ -493,6 +497,7 @@ const _skillClose = '</new-skill>';
           // 删页的里面写了什么都不算。
           sections: delete ? const [] : sections,
           complete: end >= 0,
+          pass: attrs['pass'] == '2' ? 2 : 1,
           page: attrs['page'],
           name: attrs['name'],
           series: attrs['series'],

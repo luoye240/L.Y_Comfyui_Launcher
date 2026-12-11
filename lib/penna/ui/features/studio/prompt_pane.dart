@@ -390,14 +390,19 @@ class _DraftSectionState extends State<_DraftSection> {
                 const SizedBox(width: 6),
                 // 同区域控制顶栏的出图(2026-11-25 用户要求):眼前这页的最终提示词排进队列。
                 PennaButton(
-                  label: label(tr('出图')),
+                  label: label(vm.dualPass ? '串联出图' : tr('出图')),
                   icon: Icons.brush_outlined,
-                  tooltip: tip(tr('出图'), tr('用 ComfyUI 出图')),
-                  background: PennaColors.primary,
+                  tooltip: tip(
+                    vm.dualPass ? '串联出图' : tr('出图'),
+                    tr('用 ComfyUI 出图'),
+                  ),
+                  background: vm.dualPass && vm.editingPass == 2
+                      ? const Color(0xFF6D28D9)
+                      : PennaColors.primary,
                   foreground: Colors.white,
-                  onPressed: prompt.isEmpty
+                  onPressed: vm.pass1FinalPrompt.isEmpty
                       ? null
-                      : () => unawaited(vm.comfy.generate(prompt)),
+                      : () => unawaited(vm.comfy.generate(vm.pass1FinalPrompt)),
                 ),
               ],
             ),
@@ -446,8 +451,8 @@ class _DraftSectionState extends State<_DraftSection> {
                 padding: const EdgeInsets.all(14),
                 children: [
                   BodyCard(
-                    // 换页就是换了一份成稿:各段展开没展开、光标在哪都重新算。
-                    key: ValueKey(vm.pageIndex),
+                    // 换页或切换一/二采词就是换了一份成稿:各段展开没展开、光标在哪都重新算。
+                    key: ValueKey('${vm.pageIndex}-${vm.editingPass}'),
                     vm: vm,
                     zhOpen: _zhOpen,
                     onCopied: vm.recordPrompt,

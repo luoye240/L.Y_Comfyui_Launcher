@@ -26,12 +26,27 @@ const readMainChat = 'read-main-chat';
   return (prose: prose.trim(), asked: asked);
 }
 
-/// 拆出里面写着内容的 [tag](`<web-search>`、`<load-skill>`),做法同 [splitPeek]。
+/// 拆出里面写着内容的 [tag](`<web-search>`、`<load-skill>`),支持可选属性(如 `pass="2"`),做法同 [splitPeek]。
 ({String prose, List<String> queries}) splitToolTag(String reply, String tag) {
-  final full = RegExp('<$tag\\s*>([\\s\\S]*?)</$tag>');
-  final queries = [
+  final parsed = splitToolTagWithPass(reply, tag);
+  return (
+    prose: parsed.prose,
+    queries: [for (final c in parsed.calls) c.query],
+  );
+}
+
+/// 拆出带可选 `pass="1|2"` 属性的 [tag]。
+({String prose, List<({int pass, String query})> calls}) splitToolTagWithPass(
+  String reply,
+  String tag,
+) {
+  final full = RegExp(
+    '<$tag(?:\\s+pass\\s*=\\s*"(1|2)")?\\s*>([\\s\\S]*?)</$tag>',
+  );
+  final calls = [
     for (final m in full.allMatches(reply))
-      if (m[1]!.trim().isNotEmpty) m[1]!.trim(),
+      if (m[2]!.trim().isNotEmpty)
+        (pass: m[1] == '2' ? 2 : 1, query: m[2]!.trim()),
   ];
   var prose = reply.replaceAll(full, '');
   final open = '<$tag';
@@ -43,5 +58,5 @@ const readMainChat = 'read-main-chat';
       break;
     }
   }
-  return (prose: prose.trim(), queries: queries);
+  return (prose: prose.trim(), calls: calls);
 }

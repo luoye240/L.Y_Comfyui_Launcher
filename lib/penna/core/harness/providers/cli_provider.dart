@@ -96,7 +96,7 @@ List<String> codexCliArgs(LlmRequest req, List<String> imageFiles) => [
     '-m',
     req.model,
   ],
-  if (req.effort case final effort?) ...[
+  if (req.effort case final effort? when effort != 'off') ...[
     '-c',
     'model_reasoning_effort="$effort"',
   ],

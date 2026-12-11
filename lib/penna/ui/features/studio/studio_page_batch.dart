@@ -26,13 +26,7 @@ extension StudioPageBatch on StudioViewModel {
     final anchor = current[to];
     final moved = [
       for (final i in moving.toList()..sort())
-        (
-          series: target,
-          name: current[i].name,
-          blocks: current[i].blocks,
-          pending: current[i].pending,
-          queued: current[i].queued,
-        ),
+        _copyPage(current[i], series: target),
     ];
     final gone = {for (final i in moving) current[i].series};
     final rest = [
@@ -72,13 +66,7 @@ extension StudioPageBatch on StudioViewModel {
     final here = current[_page];
     final moved = [
       for (final i in picked.toList()..sort())
-        (
-          series: fresh,
-          name: current[i].name,
-          blocks: current[i].blocks,
-          pending: current[i].pending,
-          queued: current[i].queued,
-        ),
+        _copyPage(current[i], series: fresh),
     ];
     final gone = {for (final i in picked) current[i].series};
     _pages = List.unmodifiable([

@@ -71,9 +71,11 @@ import '../../wiring/clipboard_history_paste.dart';
 import '../../wiring/online_wiring.dart';
 import '../../../penna/core/harness/attachment.dart';
 import '../../../penna/core/harness/layout.dart';
+import '../../../penna/data/services/archive_store.dart' show archivePrompt;
 import '../../../penna/data/services/config_service.dart' show ConfigService;
 import '../../../penna/ui/features/characters/characters_page.dart';
 import '../../../penna/ui/features/layout/layout_page.dart';
+import '../../../penna/ui/features/local/local_model.dart';
 import '../../../penna/ui/features/local/local_page.dart';
 import '../../../penna/ui/features/manga/manga_page.dart';
 import '../../../penna/ui/features/poses/poses_page.dart';
@@ -98,6 +100,7 @@ import '../../../penna/ui/features/studio/studio_view_model.dart';
 import 'comfyui_agent_session.dart';
 import 'comfyui_frontend_converter.dart';
 import 'comfyui_workbench_agent.dart';
+import 'comfyui_workbench_bot_server.dart';
 import 'comfyui_workbench_image_menu.dart';
 import 'comfyui_workbench_penna_bridge.dart';
 import 'comfyui_workbench_resize.dart';
@@ -470,6 +473,8 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         Platform.environment['FLUTTER_TEST'] != 'true' &&
         widget.agentSessionFactory == ComfyUIAgentSession.start,
   )..addListener(_onPennaChanged);
+  late final WorkbenchBotServer _botServer = WorkbenchBotServer(_createBotHost())
+    ..addListener(_onBotServerChanged);
   late final _clipboardHistoryPaste = ClipboardHistoryPaste(
     onFallbackPaste: () {
       if (mounted && _obfuscationOpen && !_settingsOpen) {
@@ -521,6 +526,264 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     }
   }
 
+  void _onBotServerChanged() {
+    if (mounted && !_shuttingDown) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _applyBotServerPolicy() async {
+    var prefs = _preferences;
+    if (prefs.botGatewayEnabled && prefs.botGatewayToken.trim().isEmpty) {
+      prefs = prefs.copyWith(
+        botGatewayToken: WorkbenchBotServer.generateToken(),
+      );
+      _edit(() => _preferences = prefs);
+      try {
+        await widget.store.savePreferences(prefs);
+      } catch (_) {}
+    }
+    await _botServer.applyPolicy(
+      enabled: prefs.botGatewayEnabled,
+      port: prefs.botGatewayPort,
+      token: prefs.botGatewayToken,
+      maxWidth: prefs.botMaxWidth,
+      maxHeight: prefs.botMaxHeight,
+      maxQueue: prefs.botMaxQueue,
+      allowReverse: prefs.botAllowReverse,
+      allowSavePrompt: prefs.botAllowSavePrompt,
+    );
+  }
+
+  ({ComfyUITextToImageParameters? params, String? error})
+  _withIsolatedComboLoras(
+    ComfyUITextToImageParameters base,
+    ComfyUILoraCombo combo, {
+    required bool requireTargetNode,
+  }) {
+    final active = [
+      for (final lora in combo.loras)
+        if (lora.active && lora.name.trim().isNotEmpty) lora,
+    ];
+    final template = base.importedWorkflow;
+    if (template == null) {
+      return (
+        params: _applyPassOverrides(
+          base,
+          overrideLoras: [
+            for (final lora in active)
+              ComfyUILora(
+                name: _resolveCatalogLoraName(lora.name),
+                modelStrength: lora.modelStrength,
+                clipStrength: lora.clipStrength,
+                active: true,
+              ),
+          ],
+          overrideWorkflowLoraEdits: const [],
+        ),
+        error: null,
+      );
+    }
+    final branch = comfyUIOutputBranch(
+      template.workflowJson,
+      template.outputSlots.single.nodeId,
+    );
+    final groups = comfyUIWorkflowLoraGroups(branch);
+    final targets = comfyUIWorkflowLoraTargets(branch);
+    final firstNode = targets.firstOrNull?.node;
+    if (firstNode == null) {
+      if (requireTargetNode) {
+        return (params: null, error: '当前工作流没有可用的 LoRA 加载节点');
+      }
+      return (params: base, error: null);
+    }
+    final removedEdits = [
+      for (final g in groups)
+        for (final item in g.entries)
+          ComfyUIWorkflowLoraEdit(
+            templateId: template.id,
+            version: '${template.version}',
+            key: item.key,
+            removed: true,
+          ),
+    ];
+    final injectedLoras = [
+      for (final lora in active)
+        ComfyUILora(
+          name: _resolveCatalogLoraName(lora.name),
+          modelStrength: lora.modelStrength,
+          clipStrength: lora.clipStrength,
+          workflowNode: firstNode,
+          active: true,
+        ),
+    ];
+    return (
+      params: _applyPassOverrides(
+        base,
+        overrideLoras: injectedLoras,
+        overrideWorkflowLoraEdits: removedEdits,
+      ),
+      error: null,
+    );
+  }
+
+  WorkbenchBotHost _createBotHost() => WorkbenchBotHost(
+    comfyConnected: () => _hasConnection,
+    pass1WorkflowName: () => _dualPassEnabled
+        ? _passDisplayName(0)
+        : (_imported?.name ?? (_usesDiffusionModels ? 'Diffusion' : 'Checkpoint')),
+    pass2WorkflowName: () => _hasPass2Snapshot ? _passDisplayName(1) : null,
+    pass2Ready: () => _hasPass2Snapshot,
+    defaultWidth: () => int.tryParse(_width.text.trim()) ?? 1024,
+    defaultHeight: () => int.tryParse(_height.text.trim()) ?? 1536,
+    queuePending: () => _generationQueue.length + (_active ? 1 : 0),
+    queueRunning: () => _active,
+    sizePresets: () => const [
+      (label: '竖版 1024×1536', width: 1024, height: 1536),
+      (label: '横版 1536×1024', width: 1536, height: 1024),
+      (label: '宽屏 1920×832', width: 1920, height: 832),
+      (label: '长竖 832×1920', width: 832, height: 1920),
+      (label: '竖版 832×1216', width: 832, height: 1216),
+      (label: '方图 1024×1024', width: 1024, height: 1024),
+    ],
+    loadLoraCombos: widget.store.loadLoraCombos,
+    savePrompt: ({required title, required text, String category = 'QQBot'}) {
+      final archive = _penna.archive;
+      if (archive == null) return null;
+      return archive.add(
+        text: text,
+        title: title,
+        category: category,
+        kind: archivePrompt,
+      );
+    },
+    reversePrompt: ({
+      required mode,
+      required bytes,
+      required filename,
+      String? model,
+    }) async {
+      final local = _penna.local;
+      if (local == null) {
+        return (text: null, model: null, error: '本地反推未初始化');
+      }
+      final sep = Platform.pathSeparator;
+      final tmp = await Directory.systemTemp.createTemp('ly-bot-rev-');
+      try {
+        final safeName = filename.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+        final file = File('${tmp.path}$sep$safeName');
+        await file.writeAsBytes(bytes, flush: true);
+        final att = Attachment.saved(
+          name: safeName,
+          file: file.path,
+          mime: safeName.toLowerCase().endsWith('.webp')
+              ? 'image/webp'
+              : safeName.toLowerCase().endsWith('.jpg') ||
+                    safeName.toLowerCase().endsWith('.jpeg')
+              ? 'image/jpeg'
+              : 'image/png',
+        );
+        return await local.reverseForBot(mode, model ?? '', att);
+      } finally {
+        try {
+          await tmp.delete(recursive: true);
+        } catch (_) {}
+      }
+    },
+    submitGeneration: (req) {
+      if (_shuttingDown || !_hasConnection) {
+        return (jobId: null, done: null, error: 'ComfyUI 未连接', statusCode: 503);
+      }
+      try {
+        var pass1 = _dualPassEnabled
+            ? _parametersForPass(
+                0,
+                resolveSeed: true,
+                overridePositive: req.positive,
+                overrideNegative: req.negative,
+              )
+            : _applyPassOverrides(
+                _parameters(resolveSeed: true),
+                overridePositive: req.positive,
+                overrideNegative: req.negative,
+              );
+        pass1 = _applyPassOverrides(
+          pass1,
+          overrideWidth: req.width,
+          overrideHeight: req.height,
+        );
+        if (req.combo case final combo?) {
+          final replaced = _withIsolatedComboLoras(
+            pass1,
+            combo,
+            requireTargetNode: true,
+          );
+          if (replaced.error != null || replaced.params == null) {
+            return (
+              jobId: null,
+              done: null,
+              error: replaced.error ?? '替换 LoRA 组合失败',
+              statusCode: 400,
+            );
+          }
+          pass1 = replaced.params!;
+        }
+        ComfyUITextToImageParameters? pass2;
+        if (req.dualPass) {
+          if (!_hasPass2Snapshot) {
+            return (
+              jobId: null,
+              done: null,
+              error: '工作台尚未配置二采工作流快照',
+              statusCode: 400,
+            );
+          }
+          pass2 = _parametersForPass(
+            1,
+            resolveSeed: true,
+            forceFromSnapshot: !_dualPassEnabled && _passSnapshots[1] != null,
+            overridePositive: req.positive,
+            overrideNegative: req.negative,
+          );
+          pass2 = _applyPassOverrides(
+            pass2,
+            overrideWidth: req.width,
+            overrideHeight: req.height,
+          );
+          if (req.combo case final combo?) {
+            final replaced2 = _withIsolatedComboLoras(
+              pass2,
+              combo,
+              requireTargetNode: false,
+            );
+            if (replaced2.params != null) pass2 = replaced2.params!;
+          }
+        }
+        final botCompleter = Completer<BotJobResult>();
+        final seq = _nextQueueSeq;
+        _enqueueGeneration(
+          overridePass1Params: pass1,
+          overridePass2Params: pass2,
+          explicitNoPass2: !req.dualPass,
+          botCompleter: botCompleter,
+        );
+        return (
+          jobId: 'bot-job-$seq',
+          done: botCompleter.future,
+          error: null,
+          statusCode: 200,
+        );
+      } catch (error) {
+        return (
+          jobId: null,
+          done: null,
+          error: error.toString(),
+          statusCode: 400,
+        );
+      }
+    },
+  );
+
   bool get _leftDrawerOpen => _editorOpen || _historyOpen;
 
   Future<ComfyResult> _executeFromPenna(
@@ -538,8 +801,19 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
       );
     }
     try {
-      if (_positive.text != prompt) {
-        _positive.text = prompt;
+      final vm = _penna.vm;
+      final pass1Prompt = vm != null && vm.pass1FinalPrompt.trim().isNotEmpty
+          ? vm.pass1FinalPrompt.trim()
+          : prompt;
+      final pass2Prompt =
+          vm != null &&
+              _dualPassEnabled &&
+              !_samePrompts &&
+              vm.pass2FinalPrompt.trim().isNotEmpty
+          ? vm.pass2FinalPrompt.trim()
+          : null;
+      if (!_dualPassEnabled || _activePass == 0) {
+        if (_positive.text != pass1Prompt) _positive.text = pass1Prompt;
       }
       if (size != null) {
         final w = '${size.width}';
@@ -548,7 +822,11 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         if (_height.text != h) _height.text = h;
       }
       final completer = Completer<ComfyResult>();
-      _enqueueGeneration(pennaCompleter: completer);
+      _enqueueGeneration(
+        pennaCompleter: completer,
+        pass1PositiveOverride: pass1Prompt,
+        pass2PositiveOverride: pass2Prompt,
+      );
       return await completer.future;
     } catch (err) {
       return (images: const <GeneratedImage>[], error: err.toString());
@@ -579,7 +857,18 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
       'size=${_width.text}x${_height.text} steps=${_steps.text} '
       'cfg=${_cfg.text} sampler=$_sampler scheduler=$_scheduler';
 
-  ({String? flow, String? problem}) _pennaSwitchWorkflow(String wanted) {
+  String _pennaDualPassSummary() {
+    if (!_dualPassEnabled) return '';
+    final p1 = _passDisplayName(0);
+    final p2 = _passDisplayName(1);
+    return '【当前双采工作流】一采：$p1；二采：$p2；'
+        '提示词联动：${_samePrompts ? '同提示词锁定' : '独立一/二采提示词'}。';
+  }
+
+  ({String? flow, String? problem}) _pennaSwitchWorkflow(
+    String wanted, {
+    int pass = 1,
+  }) {
     final target = wanted.trim().toLowerCase();
     if (target.isEmpty) return (flow: null, problem: '未指定工作流名称');
     final exact = _workflows
@@ -597,13 +886,43 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
             : '未找到名为「$wanted」的工作流',
       );
     }
+    final targetPass = pass == 2 ? 1 : 0;
+    if (targetPass == 1 && !_dualPassEnabled) _toggleDualPass(true);
+    final prevPass = _activePass;
+    if (_dualPassEnabled && prevPass != targetPass) {
+      _switchActivePass(targetPass);
+    }
     _chooseWorkflow(comfyUIWorkflowKey(matched.template));
+    if (_dualPassEnabled && prevPass != targetPass) {
+      _switchActivePass(prevPass);
+    }
     return (flow: matched.template.name, problem: null);
   }
 
-  ({List<String> changed, String? problem}) _pennaApplySet(String spec) {
+  ({List<String> changed, String? problem}) _pennaApplySet(
+    String spec, {
+    int pass = 1,
+  }) {
     final changed = <String>[];
-    for (final rawToken in spec.split(RegExp(r'\s+'))) {
+    final tokens = spec.split(RegExp(r'\s+'));
+    for (final rawToken in tokens) {
+      final idx = rawToken.indexOf('=');
+      if (idx <= 0) continue;
+      final k = rawToken.substring(0, idx).trim().toLowerCase();
+      final v = rawToken.substring(idx + 1).trim().toLowerCase();
+      if (k == 'dual') {
+        final next = v == 'on' || v == 'true' || v == '1';
+        _toggleDualPass(next);
+        changed.add(next ? '开启双采' : '关闭双采');
+      }
+    }
+    final targetPass = pass == 2 ? 1 : 0;
+    if (targetPass == 1 && !_dualPassEnabled) _toggleDualPass(true);
+    final prevPass = _activePass;
+    if (_dualPassEnabled && prevPass != targetPass) {
+      _switchActivePass(targetPass);
+    }
+    for (final rawToken in tokens) {
       final idx = rawToken.indexOf('=');
       if (idx <= 0) continue;
       final k = rawToken.substring(0, idx).trim().toLowerCase();
@@ -628,6 +947,9 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         _edit(() => _scheduler = v);
         changed.add('调度器 $v');
       }
+    }
+    if (_dualPassEnabled && prevPass != targetPass) {
+      _switchActivePass(prevPass);
     }
     return (changed: changed, problem: null);
   }
@@ -684,6 +1006,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         _draftLoaded = true;
       });
       _applyNetworkPolicy();
+      unawaited(_applyBotServerPolicy());
       if (_preferences.proxy.enabled &&
           _preferences.proxy.mode == ProxyMode.auto) {
         unawaited(_detectWorkbenchProxy());
@@ -700,6 +1023,16 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
           settingsForAgentHook: _pennaSettingsForAgent,
           switchWorkflowHook: _pennaSwitchWorkflow,
           applySetHook: _pennaApplySet,
+          dualPassEnabledHook: () => _dualPassEnabled,
+          samePromptsHook: () => _samePrompts,
+          dualPassSummaryHook: _pennaDualPassSummary,
+          initialDualPassEnabled: () => _dualPassEnabled,
+          initialSamePrompts: () => _samePrompts,
+          initialActivePass: () => _activePass,
+          onEditingPassChanged: (pass) {
+            if (_dualPassEnabled) _switchActivePass(pass - 1);
+          },
+          onSamePromptsChanged: _toggleSamePrompts,
         ),
       );
       await _connect();
@@ -721,6 +1054,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     });
     try {
       _applyNetworkPolicy();
+      unawaited(_applyBotServerPolicy());
       final catalog = await ComfyUIWorkbenchCatalog.connect(entered);
       if (!mounted || _address.text != entered) return;
       if (_catalog != null && _catalog!.url != catalog.url) {
@@ -734,6 +1068,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         _connectionProbeFailed = false;
         _address.text = catalog.url;
         _applyNetworkPolicy();
+      unawaited(_applyBotServerPolicy());
         if (_presetId == null && _imported == null) _selectDefaults(catalog);
       });
       unawaited(_refreshWorkflowDefinitions());
@@ -1105,6 +1440,11 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         images: const <GeneratedImage>[],
         error: '工作台不可用',
       ));
+      request.botCompleter?.complete((
+        images: const <BotJobImage>[],
+        durationMs: null,
+        error: '工作台不可用',
+      ));
       return;
     }
     setState(() => _activeQueueRequest = request);
@@ -1130,15 +1470,29 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
       ),
       isPass2: false,
       pennaCompleter: request.pennaCompleter,
+      botCompleter: request.botCompleter,
     );
   }
 
   void _generate() => _enqueueGeneration();
 
-  void _enqueueGeneration({Completer<ComfyResult>? pennaCompleter}) {
+  void _enqueueGeneration({
+    Completer<ComfyResult>? pennaCompleter,
+    String? pass1PositiveOverride,
+    String? pass2PositiveOverride,
+    ComfyUITextToImageParameters? overridePass1Params,
+    ComfyUITextToImageParameters? overridePass2Params,
+    bool explicitNoPass2 = false,
+    Completer<BotJobResult>? botCompleter,
+  }) {
     if (_shuttingDown || !_hasConnection) {
       pennaCompleter?.complete((
         images: const <GeneratedImage>[],
+        error: '未连接到 ComfyUI',
+      ));
+      botCompleter?.complete((
+        images: const <BotJobImage>[],
+        durationMs: null,
         error: '未连接到 ComfyUI',
       ));
       return;
@@ -1147,8 +1501,16 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
       final preset = _preset;
       final ComfyUITextToImageParameters pass1Params;
       ComfyUITextToImageParameters? pass2Params;
-      if (_dualPassEnabled) {
-        pass1Params = _parametersForPass(0, resolveSeed: true);
+      if (overridePass1Params != null) {
+        pass1Params = overridePass1Params;
+        pass2Params = explicitNoPass2 ? null : overridePass2Params;
+        ComfyUITextToImage.build(pass1Params);
+      } else if (_dualPassEnabled) {
+        pass1Params = _parametersForPass(
+          0,
+          resolveSeed: true,
+          overridePositive: pass1PositiveOverride,
+        );
         if (pass1Params.effectivePositive.trim().isEmpty &&
             (pass1Params.importedWorkflow == null ||
                 pass1Params.importedWorkflow!.parameterSlots.any(
@@ -1159,7 +1521,9 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         pass2Params = _parametersForPass(
           1,
           resolveSeed: true,
-          overridePositive: _samePrompts ? pass1Params.positive : null,
+          overridePositive: _samePrompts
+              ? pass1Params.positive
+              : pass2PositiveOverride,
           overrideNegative: _samePrompts ? pass1Params.negative : null,
         );
         ComfyUITextToImage.build(pass1Params);
@@ -1179,6 +1543,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         pass2Params: pass2Params,
         pass2InputSlotId: _pass2InputSlotId,
         pennaCompleter: pennaCompleter,
+        botCompleter: botCompleter,
       );
       if (_active) {
         setState(() {
@@ -1195,6 +1560,11 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         images: const <GeneratedImage>[],
         error: error.toString(),
       ));
+      botCompleter?.complete((
+        images: const <BotJobImage>[],
+        durationMs: null,
+        error: error.toString(),
+      ));
     }
   }
 
@@ -1203,6 +1573,9 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     bool keepAgent = false,
     bool isPass2 = false,
     Completer<ComfyResult>? pennaCompleter,
+    Completer<BotJobResult>? botCompleter,
+    BotJobImage? botPass1Image,
+    int? botPass1DurationMs,
   }) {
     setState(() {
       _task = task;
@@ -1238,6 +1611,9 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         task,
         isPass2: isPass2,
         pennaCompleter: pennaCompleter,
+        botCompleter: botCompleter,
+        botPass1Image: botPass1Image,
+        botPass1DurationMs: botPass1DurationMs,
       ),
     );
   }
@@ -1246,6 +1622,9 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     ComfyUIGenerationTask task, {
     required bool isPass2,
     Completer<ComfyResult>? pennaCompleter,
+    Completer<BotJobResult>? botCompleter,
+    BotJobImage? botPass1Image,
+    int? botPass1DurationMs,
   }) async {
     ComfyUIGenerationRecord? result;
     try {
@@ -1255,6 +1634,13 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
           images: const <GeneratedImage>[],
           error: '生成已中断',
         ));
+        if (botCompleter != null && !botCompleter.isCompleted) {
+          botCompleter.complete((
+            images: const <BotJobImage>[],
+            durationMs: null,
+            error: '生成已中断',
+          ));
+        }
         return;
       }
       setState(() {
@@ -1291,6 +1677,13 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
         images: const <GeneratedImage>[],
         error: err.toString(),
       ));
+      if (botCompleter != null && !botCompleter.isCompleted) {
+        botCompleter.complete((
+          images: const <BotJobImage>[],
+          durationMs: null,
+          error: err.toString(),
+        ));
+      }
     } finally {
       await _updates?.cancel();
       await _progressUpdates?.cancel();
@@ -1312,10 +1705,17 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
           result?.outputPath != null &&
           _catalog != null;
       if (willChainPass2) {
+        final p1Path = result!.outputPath!;
+        final p1Image = (
+          pass: 1,
+          filename: p.basename(p1Path),
+          path: p1Path,
+        );
+        final p1Duration = result.durationMs;
         try {
           final chained = _applyPassOverrides(
             pending.params,
-            injectedImagePath: result!.outputPath!,
+            injectedImagePath: p1Path,
             targetSlotIdOverride: pending.pass2InputSlotId,
           );
           final pass2Task = _generation.start(
@@ -1332,6 +1732,9 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
             keepAgent: pending.keepAgent,
             isPass2: true,
             pennaCompleter: pennaCompleter,
+            botCompleter: botCompleter,
+            botPass1Image: p1Image,
+            botPass1DurationMs: p1Duration,
           );
           return;
         } catch (error) {
@@ -1342,33 +1745,68 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
               error: error.toString(),
             ));
           }
+          if (botCompleter != null && !botCompleter.isCompleted) {
+            botCompleter.complete((
+              images: [p1Image],
+              durationMs: p1Duration,
+              error: error.toString(),
+            ));
+          }
         }
-      } else if (pennaCompleter != null && !pennaCompleter.isCompleted) {
-        final outPath = result?.outputPath;
-        if (result?.status == ComfyUIGenerationStatus.completed &&
-            outPath != null &&
-            outPath.isNotEmpty) {
-          pennaCompleter.complete((
-            images: [
-              (
-                path: outPath,
-                prompt: result!.parameters.effectivePositive,
-                time: result.completedAt ?? DateTime.now(),
-              ),
-            ],
-            error: null,
-          ));
-        } else {
-          pennaCompleter.complete((
-            images: const <GeneratedImage>[],
-            error: result?.detail ??
-                (mounted
-                    ? _statusLabel(
-                        context.l10n,
-                        result?.status ?? ComfyUIGenerationStatus.failed,
-                      )
-                    : '生成失败'),
-          ));
+      } else {
+        if (pennaCompleter != null && !pennaCompleter.isCompleted) {
+          final outPath = result?.outputPath;
+          if (result?.status == ComfyUIGenerationStatus.completed &&
+              outPath != null &&
+              outPath.isNotEmpty) {
+            pennaCompleter.complete((
+              images: [
+                (
+                  path: outPath,
+                  prompt: result!.parameters.effectivePositive,
+                  time: result.completedAt ?? DateTime.now(),
+                ),
+              ],
+              error: null,
+            ));
+          } else {
+            pennaCompleter.complete((
+              images: const <GeneratedImage>[],
+              error:
+                  result?.detail ??
+                  (mounted
+                      ? _statusLabel(
+                          context.l10n,
+                          result?.status ?? ComfyUIGenerationStatus.failed,
+                        )
+                      : '生成失败'),
+            ));
+          }
+        }
+        if (botCompleter != null && !botCompleter.isCompleted) {
+          final outPath = result?.outputPath;
+          final totalDuration =
+              (botPass1DurationMs ?? 0) + (result?.durationMs ?? 0);
+          if (result?.status == ComfyUIGenerationStatus.completed &&
+              outPath != null &&
+              outPath.isNotEmpty) {
+            final currentImg = (
+              pass: isPass2 ? 2 : 1,
+              filename: p.basename(outPath),
+              path: outPath,
+            );
+            botCompleter.complete((
+              images: [?botPass1Image, currentImg],
+              durationMs: totalDuration > 0 ? totalDuration : result?.durationMs,
+              error: null,
+            ));
+          } else {
+            botCompleter.complete((
+              images: [?botPass1Image],
+              durationMs: totalDuration > 0 ? totalDuration : result?.durationMs,
+              error: result?.detail ?? '生成失败',
+            ));
+          }
         }
       }
       if (mounted && identical(_task, null)) {
@@ -1404,6 +1842,7 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
       await Future.wait([
         _persistDraft(),
         _penna.flush(),
+        _botServer.stop(),
         _agentKey.currentState?.shutdown() ?? Future<void>.value(),
         _generation.stopTrackingAll(),
       ]);
@@ -1837,6 +2276,10 @@ class ComfyUIWorkbenchState extends State<ComfyUIWorkbench> {
     _penna
       ..removeListener(_onPennaChanged)
       ..dispose();
+    unawaited(_botServer.stop());
+    _botServer
+      ..removeListener(_onBotServerChanged)
+      ..dispose();
     _agentTrigger.dispose();
     _agentClose.dispose();
     _editorScroll.dispose();
@@ -2176,6 +2619,7 @@ class _QueuedGenerationRequest {
     this.pass2Params,
     this.pass2InputSlotId,
     this.pennaCompleter,
+    this.botCompleter,
   });
 
   final int id;
@@ -2187,4 +2631,5 @@ class _QueuedGenerationRequest {
   final ComfyUITextToImageParameters? pass2Params;
   final String? pass2InputSlotId;
   final Completer<ComfyResult>? pennaCompleter;
+  final Completer<BotJobResult>? botCompleter;
 }

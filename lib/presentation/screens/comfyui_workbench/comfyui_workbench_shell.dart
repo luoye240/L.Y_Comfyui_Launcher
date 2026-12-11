@@ -755,7 +755,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                   key: const ValueKey('workbench-reopen-agent'),
                   onPressed: () => _setAgentOpen(true),
                   icon: const Icon(Icons.auto_awesome_outlined, size: 15),
-                  label: const Text('Agent'),
+                  label: const Text('LY Agent'),
                 ),
             ],
           ),
@@ -842,7 +842,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
     }
     return const Center(
       child: Text(
-        '正在加载 Penna Agent…',
+        '正在加载 LY Agent…',
         style: TextStyle(fontSize: 12, color: WorkbenchTokens.muted),
       ),
     );

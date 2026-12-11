@@ -417,9 +417,13 @@ extension StudioContext on StudioViewModel {
   /// 工作台对话的系统提示:Preset、成稿格式、各个 Skill 和当前成稿。
   String _systemPrompt(AppConfig cfg, AgentPreset preset) {
     // 带着分段标注发给模型,它才知道用户说的「光影那段」是哪段。
-    final draft = _joined(labels: true);
+    final draft = pass1LabeledPrompt;
+    final pass2Draft = pass2LabeledPrompt;
+    final isDual = comfy.dualPassEnabled;
+    final isSame = comfy.samePrompts;
     return [
       preset.systemPrompt,
+      if (isDual) _dualPassSystemNote(cfg, samePrompts: isSame),
       _draftFormatPrompt(cfg.glossLanguage, cfg.language),
       _skillPrompt(cfg),
       webSearchGuide,
@@ -436,10 +440,13 @@ extension StudioContext on StudioViewModel {
         local?.agentPrompt ?? '',
       if (draft.isNotEmpty) ...[
         '【当前系列】「${seriesName(series)}」,共 $seriesLength 页\n'
-            '【当前成稿】\n$draft',
+            '【当前成稿（一采词）】\n$draft',
+        if (isDual && !isSame && pass2Draft.isNotEmpty)
+          '【当前二采成稿（二采词）】\n$pass2Draft',
         '【一页一张画】用户这次要的如果是另一张画(新主题、新角色、新参考图、"再来一张"),'
             '写 <draft page="新" name="页名">,不要写进当前页。',
-      ],
+      ] else if (isDual && !isSame && pass2Draft.isNotEmpty)
+        '【当前二采成稿（二采词）】\n$pass2Draft',
       _siblingPages,
       _seriesRefPrompt,
       _notebookPrompt,
@@ -447,13 +454,31 @@ extension StudioContext on StudioViewModel {
       // 副聊天说过话才提:模型知道有这么个地方、怎么去看。
       if (side?.messages.isNotEmpty ?? false) sideNoteForMain,
       _namingNote('draft'),
-      if (_blocks.any((b) => b.pinned))
-        '【固定区】成稿里下面这些片段由用户固定,一个字都不能改,也不能挪走:\n'
-            '${_blocks.where((b) => b.pinned).map((b) => b.text).join('\n')}\n'
+      if (pass1Blocks.any((b) => b.pinned))
+        '【固定区（一采）】成稿里下面这些片段由用户固定,一个字都不能改,也不能挪走:\n'
+            '${pass1Blocks.where((b) => b.pinned).map((b) => b.text).join('\n')}\n'
             '它们会自动留在原位,<draft> 里不要重复写。',
+      if (isDual && !isSame && pass2Blocks.any((b) => b.pinned))
+        '【固定区（二采）】二采成稿里下面这些片段由用户固定,一个字都不能改,也不能挪走:\n'
+            '${pass2Blocks.where((b) => b.pinned).map((b) => b.text).join('\n')}\n'
+            '它们会自动留在二采原位,<draft pass="2"> 里不要重复写。',
       // 放在最后:有的模型读到后面就忘了技能里写的"先查"。
       _lookupFirstPrompt(cfg),
     ].where((s) => s.isNotEmpty).join('\n\n');
+  }
+
+  String _dualPassSystemNote(AppConfig cfg, {required bool samePrompts}) {
+    final p2 = cfg.pass2Preset;
+    if (samePrompts) {
+      return '【双采串联模式（当前已锁定同提示词）】\n'
+          '工作台当前开启了「双采串联」且锁定为「同提示词」，二采会自动沿用你写的一采成稿。\n'
+          '你只需要照一采 Preset 写 <draft>...</draft>，不要另外输出 <draft pass="2">。';
+    }
+    return '【双采串联模式（独立一采词 / 二采词）】\n'
+        '工作台当前开启了「双采串联」，最终结果会在画布对比展示（无需在对话里说明出图预览图）。\n'
+        '1. **问卷规划仅限一采**：当需要触发 <options form> 向用户确认画面方案时，只针对一采核心元素问一次；**绝不要针对二采再发问卷让用户选**。\n'
+        '2. **二采同步写词**：定稿输出时，先用 <draft>...</draft> 写完一采词，紧接着在同一条回复末尾按下方【二采模型提示词 Preset：${p2.displayName}】要求，直接推演出配套的二采提示词放进 <draft pass="2">...</draft>（紧扣一采构图与主体，重点做二采高精修/质感/光线强化；两段均可使用【标注】与〔译〕格式）。\n\n'
+        '【二采模型提示词 Preset（${p2.displayName}）】\n${p2.systemPrompt}';
   }
 
   /// 布局页对话的系统提示:只排布局。Preset 只拿来参考画风;
@@ -737,9 +762,14 @@ extension StudioContext on StudioViewModel {
   /// 给副聊天看的工作区:当前系列的每一页(带分段标注),标出眼前是哪一页。
   String get workspaceText {
     final name = pageName.isEmpty ? '' : '($pageName)';
+    final p1 = pass1LabeledPrompt;
+    final p2 = comfy.dualPassEnabled && !comfy.samePrompts
+        ? pass2LabeledPrompt
+        : '';
     return [
       '【当前系列】「${seriesName(series)}」,共 $seriesLength 页\n'
-          '第 ${pageNumber(_page)} 页$name(用户眼前这页):\n${_joined(labels: true)}',
+          '第 ${pageNumber(_page)} 页$name(用户眼前这页 · 一采词):\n$p1'
+          '${p2.isEmpty ? '' : '\n\n第 ${pageNumber(_page)} 页$name(二采词):\n$p2'}',
       _siblingPages,
       _seriesRefPrompt,
     ].where((s) => s.isNotEmpty).join('\n\n');

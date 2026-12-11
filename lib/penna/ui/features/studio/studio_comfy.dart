@@ -66,6 +66,10 @@ extension StudioComfy on StudioViewModel {
     if (!status.connected) {
       return '【ComfyUI】现在没连上。用户要出图、换模型时照样写标签,程序会把原因告诉他。';
     }
+    final dualInfo = comfy.dualPassEnabled && comfy.dualPassSummary.isNotEmpty
+        ? '\n${comfy.dualPassSummary}\n'
+              '需要单独切换或调整二采工作流和采样参数时，标签加 pass="2" 属性（如 <$comfyWorkflowTag pass="2">工作流名</$comfyWorkflowTag> 或 <$comfySetTag pass="2">steps=12 cfg=4.0</$comfySetTag>）；不加 pass 默认改一采。'
+        : '';
     return '【ComfyUI 的工作流】(名字:用的模型)\n${comfy.flowsForAgent}\n'
         '用户要换模型、换工作流时,写 <$comfyWorkflowTag>工作流名字</$comfyWorkflowTag>,'
         '换成用那个模型的工作流,换工作流和出图可以写在同一条回复里。'
@@ -76,7 +80,7 @@ extension StudioComfy on StudioViewModel {
         '${layoutOnly ? '这里的图像大小跟着画板的画布尺寸走,不写 size;' : 'size 写宽x高(832x1216)或比例(3:4、16:9),'}'
         '还能写 steps、cfg、sampler、scheduler、denoise,视频工作流还能写 duration(秒数,参数里写的是 length 时是帧数);'
         '和换工作流、出图可以写在同一条回复里(先换工作流再改参数)。'
-        '用户没提的参数不要改。'
+        '用户没提的参数不要改。$dualInfo'
         '${_orientationNote.isEmpty ? '' : '\n$_orientationNote'}';
   }
 
@@ -132,26 +136,32 @@ extension StudioComfy on StudioViewModel {
     List<Attachment> refs = const [],
   }) {
     final prose = splitNewSkill(reply).prose;
-    final flows = splitToolTag(prose, comfyWorkflowTag).queries;
-    if (flows.isNotEmpty) {
-      final done = comfy.switchWorkflow(flows.last);
-      _noteOn(
-        update,
-        done.flow != null
-            ? tr('已换工作流:{0}', [done.flow])
-            : tr('没换成工作流:{0}', [done.problem]),
-      );
-      if (done.flow == null) return;
+    final flowCalls = splitToolTagWithPass(prose, comfyWorkflowTag).calls;
+    if (flowCalls.isNotEmpty) {
+      for (final call in flowCalls) {
+        final done = comfy.switchWorkflow(call.query, pass: call.pass);
+        final prefix = call.pass == 2 ? '二采' : '';
+        _noteOn(
+          update,
+          done.flow != null
+              ? '已换${prefix}工作流:${done.flow}'
+              : '没换成${prefix}工作流:${done.problem}',
+        );
+        if (done.flow == null && call.pass == 1) return;
+      }
     }
-    final sets = splitToolTag(prose, comfySetTag).queries;
-    if (sets.isNotEmpty) {
-      final done = comfy.applySet(sets.join(' '));
-      _noteOn(
-        update,
-        done.problem == null
-            ? tr('已改出图参数:{0}', [done.changed.join(tr('、'))])
-            : tr('没改成出图参数:{0}', [done.problem]),
-      );
+    final setCalls = splitToolTagWithPass(prose, comfySetTag).calls;
+    if (setCalls.isNotEmpty) {
+      for (final call in setCalls) {
+        final done = comfy.applySet(call.query, pass: call.pass);
+        final prefix = call.pass == 2 ? '二采' : '';
+        _noteOn(
+          update,
+          done.problem == null
+              ? '已改${prefix}出图参数:${done.changed.join(tr('、'))}'
+              : '没改成${prefix}出图参数:${done.problem}',
+        );
+      }
     }
     if (!splitGenerate(prose).asked) return;
     if (written.length > 1) {
@@ -208,11 +218,15 @@ extension StudioComfy on StudioViewModel {
       if (done.error != null) {
         _noteOn(update, tr('出图失败:{0}', [done.error]));
       } else if (done.images.isNotEmpty) {
-        update(
-          (m) => m.copyWith(
-            images: [...m.images, for (final g in done.images) g.path],
-          ),
-        );
+        if (comfy.showImagesInChat) {
+          update(
+            (m) => m.copyWith(
+              images: [...m.images, for (final g in done.images) g.path],
+            ),
+          );
+        } else {
+          _noteOn(update, '已出图（请在结果对照画布查看）');
+        }
       }
     }());
   }

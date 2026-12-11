@@ -119,8 +119,18 @@ class PennaWorkbenchBridge extends ChangeNotifier {
     ComfyStatusHook? statusHook,
     String Function()? flowsForAgentHook,
     String Function()? settingsForAgentHook,
-    ({String? flow, String? problem}) Function(String wanted)? switchWorkflowHook,
-    ({List<String> changed, String? problem}) Function(String spec)? applySetHook,
+    ({String? flow, String? problem}) Function(String wanted, {int pass})?
+    switchWorkflowHook,
+    ({List<String> changed, String? problem}) Function(String spec, {int pass})?
+    applySetHook,
+    bool Function()? dualPassEnabledHook,
+    bool Function()? samePromptsHook,
+    String Function()? dualPassSummaryHook,
+    bool Function()? initialDualPassEnabled,
+    bool Function()? initialSamePrompts,
+    int Function()? initialActivePass,
+    ValueChanged<int>? onEditingPassChanged,
+    ValueChanged<bool>? onSamePromptsChanged,
   }) async {
     if (_initializing || _initialized) return;
     _initializing = true;
@@ -200,13 +210,17 @@ class PennaWorkbenchBridge extends ChangeNotifier {
               );
 
       final comfyRunner = ComfyRunner(config)
+        ..showImagesInChat = false
         ..executeHook = executeHook
         ..stopHook = stopHook
         ..statusHook = statusHook
         ..flowsForAgentHook = flowsForAgentHook
         ..settingsForAgentHook = settingsForAgentHook
         ..switchWorkflowHook = switchWorkflowHook
-        ..applySetHook = applySetHook;
+        ..applySetHook = applySetHook
+        ..dualPassEnabledHook = dualPassEnabledHook
+        ..samePromptsHook = samePromptsHook
+        ..dualPassSummaryHook = dualPassSummaryHook;
 
       final mcp = McpHub(() => config.config);
       if (enableNetworkLookup) {
@@ -273,6 +287,13 @@ class PennaWorkbenchBridge extends ChangeNotifier {
       bindShared(layoutChat);
       bindShared(mangaChat);
       vm.layoutAgent = layoutChat;
+      vm.onEditingPassChanged = onEditingPassChanged;
+      vm.onSamePromptsChanged = onSamePromptsChanged;
+      vm.syncDualPassState(
+        enabled: initialDualPassEnabled?.call() ?? false,
+        samePrompts: initialSamePrompts?.call() ?? false,
+        activePass: (initialActivePass?.call() ?? 0) + 1,
+      );
 
       config.addListener(_onConfigChanged);
       vm.addListener(_onVmChanged);

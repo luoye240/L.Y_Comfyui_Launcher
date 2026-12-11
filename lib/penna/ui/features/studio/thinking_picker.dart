@@ -6,25 +6,30 @@ part of 'chat_pane.dart';
 // 就卡(用户反馈),所以拖动和选档时只改这里自己的,滑块停稳了才存。
 
 String _thinkingName(String level) => switch (level) {
+  'off' => currentLanguage == 'en' ? 'Off' : tr('关闭'),
   'low' => tr('较低'),
   'high' => tr('较高'),
   'xhigh' => tr('极高'),
   _ => tr('中等'),
 };
 
-String _thinkingLabel(String level) => tr('思考强度:{0}', [_thinkingName(level)]);
+String _thinkingLabel(String level) => level == 'off'
+    ? tr('思考:关闭')
+    : tr('思考强度:{0}', [_thinkingName(level)]);
 
 /// 一档的颜色:轨道上从 [from] 渐变到 [to],字用 [ink](白底上要看得清)。
 typedef _ThinkingTone = ({Color from, Color to, Color ink});
 
-/// 和 [thinkingLevels] 一一对应,越高越热:青、蓝、紫红、橙红。
+/// 和 [thinkingLevels] 一一对应,越高越热:灰(关)、青、蓝、紫红、橙红。
 const _thinkingLight = <_ThinkingTone>[
+  (from: Color(0xFFCBD5E1), to: Color(0xFF94A3B8), ink: Color(0xFF64748B)),
   (from: Color(0xFF2DD4BF), to: Color(0xFF38BDF8), ink: Color(0xFF0F8A80)),
   (from: Color(0xFF60A5FA), to: Color(0xFF6366F1), ink: Color(0xFF4F46E5)),
   (from: Color(0xFF8B5CF6), to: Color(0xFFEC4899), ink: Color(0xFFB02BB5)),
   (from: Color(0xFFF59E0B), to: Color(0xFFF43F5E), ink: Color(0xFFE11D48)),
 ];
 const _thinkingDark = <_ThinkingTone>[
+  (from: Color(0xFF475569), to: Color(0xFF64748B), ink: Color(0xFF94A3B8)),
   (from: Color(0xFF2DD4BF), to: Color(0xFF38BDF8), ink: Color(0xFF5EEAD4)),
   (from: Color(0xFF60A5FA), to: Color(0xFF818CF8), ink: Color(0xFFA5B4FC)),
   (from: Color(0xFFA78BFA), to: Color(0xFFF472B6), ink: Color(0xFFF0ABFC)),
@@ -189,9 +194,12 @@ class _ThinkingButtonState extends State<_ThinkingButton>
             duration: Motion.of(context, Motion.base),
             curve: Motion.swift,
             builder: (_, value, _) => PennaButton(
+              key: const ValueKey('penna-thinking-button'),
               label: widget.compact ? '' : _thinkingLabel(_level),
               tooltip: widget.compact ? _thinkingLabel(_level) : null,
-              icon: Icons.psychology_outlined,
+              icon: _level == 'off'
+                  ? Icons.psychology_alt_outlined
+                  : Icons.psychology_outlined,
               foreground: value,
               background: open ? PennaColors.slate100 : null,
               onPressed: open ? _close : _open,
@@ -327,6 +335,7 @@ class _ThinkingCard extends StatelessWidget {
                             child: MouseRegion(
                               cursor: SystemMouseCursors.click,
                               child: GestureDetector(
+                                key: ValueKey('penna-thinking-option-$l'),
                                 onTap: () => onPreview(l),
                                 child: AnimatedDefaultTextStyle(
                                   duration: Motion.of(context, Motion.base),
@@ -374,8 +383,8 @@ class _ThinkingSpark {
 
 /// 滑块和特效这一帧的样子。每帧只改这里、只重画这一小块,不重建部件,拖得再快也不卡。
 class _ThinkingScene extends ChangeNotifier {
-  /// 一个强度每秒冒几粒:越高越热闹。
-  static const _sparksPerSecond = [4.0, 9.0, 18.0, 36.0];
+  /// 一个强度每秒冒几粒:越高越热闹,关闭时不冒。
+  static const _sparksPerSecond = [0.0, 4.0, 9.0, 18.0, 36.0];
   static const _maxSparks = 70;
 
   /// 圆钮追目标的快慢(秒,越小越快):拖的时候紧跟手,松手时滑过去。
@@ -407,7 +416,7 @@ class _ThinkingScene extends ChangeNotifier {
     press += ((dragging ? 1 : 0) - press) * _ease(dt, _chase * 2);
     if (ring > 0) ring = math.max(0, ring - dt / 0.5);
 
-    _owed += _sparksPerSecond[level] * dt;
+    _owed += _sparksPerSecond[level.clamp(0, _sparksPerSecond.length - 1)] * dt;
     for (; _owed >= 1 && sparks.length < _maxSparks; _owed--) {
       // 大多从圆钮附近冒出来,也有一些从走过的那段。
       final behind = _random.nextDouble();
@@ -428,6 +437,7 @@ class _ThinkingScene extends ChangeNotifier {
   /// 过了一档:一圈光加一小把火星。
   void burst() {
     ring = 1;
+    if (level <= 0) return;
     for (var i = 0; i < 12 && sparks.length < _maxSparks; i++) {
       final angle = _random.nextDouble() * math.pi * 2;
       final speed = _between(30, 80);

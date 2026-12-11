@@ -114,15 +114,19 @@ extension StudioChat on StudioViewModel {
       return [
         for (final draft in drafts)
           if (draft.complete)
-            placeDraft(
-              draft.text,
-              page: draft.page ?? page,
-              replacing: quote,
-              written: written,
-              name: draft.name,
-              seriesTitle: draft.series,
-              replace: draft.replace,
-            ),
+            if (draft.pass == 2 && comfy.dualPassEnabled && comfy.samePrompts)
+              null
+            else
+              placeDraft(
+                draft.text,
+                pass: draft.pass,
+                page: draft.page ?? (draft.pass == 1 ? page : null),
+                replacing: draft.pass == _editingPass ? quote : null,
+                written: written,
+                name: draft.name,
+                seriesTitle: draft.series,
+                replace: draft.replace,
+              ),
       ];
     });
     // 放不上要说出来(以前悄悄丢掉了);系列满了时页签下面还会亮提醒。

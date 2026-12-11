@@ -9,18 +9,36 @@ typedef DraftPage = ({
   List<Block> blocks,
   DiffProposal? pending,
   List<DiffProposal> queued,
+  List<Block> pass2Blocks,
+  DiffProposal? pass2Pending,
+  List<DiffProposal> pass2Queued,
 });
 
 DraftPage _newPage(
   int series, {
   String name = '',
   List<Block> blocks = const [],
+  List<Block> pass2Blocks = const [],
 }) => (
   series: series,
   name: name,
   blocks: blocks,
   pending: null,
   queued: const [],
+  pass2Blocks: pass2Blocks,
+  pass2Pending: null,
+  pass2Queued: const [],
+);
+
+DraftPage _copyPage(DraftPage p, {int? series, String? name}) => (
+  series: series ?? p.series,
+  name: name ?? p.name,
+  blocks: p.blocks,
+  pending: p.pending,
+  queued: p.queued,
+  pass2Blocks: p.pass2Blocks,
+  pass2Pending: p.pass2Pending,
+  pass2Queued: p.pass2Queued,
 );
 
 const DraftPage _blankPage = (
@@ -29,6 +47,9 @@ const DraftPage _blankPage = (
   blocks: [],
   pending: null,
   queued: [],
+  pass2Blocks: [],
+  pass2Pending: null,
+  pass2Queued: [],
 );
 
 /// 成稿分页。眼前这一页的内容就是 [StudioViewModel] 原来那几个字段
@@ -75,9 +96,12 @@ extension StudioPages on StudioViewModel {
   DraftPage get _livePage => (
     series: _pages[_page].series,
     name: _pages[_page].name,
-    blocks: _blocks,
-    pending: _pending,
-    queued: _queued,
+    blocks: _editingPass == 1 ? _blocks : _altBlocks,
+    pending: _editingPass == 1 ? _pending : _altPending,
+    queued: _editingPass == 1 ? _queued : _altQueued,
+    pass2Blocks: _editingPass == 2 ? _blocks : _altBlocks,
+    pass2Pending: _editingPass == 2 ? _pending : _altPending,
+    pass2Queued: _editingPass == 2 ? _queued : _altQueued,
   );
 
   /// 把第 [i] 页摆到眼前;换了系列,对话也跟着换。
@@ -86,9 +110,21 @@ extension StudioPages on StudioViewModel {
     _pages = List.unmodifiable(pages);
     _page = i;
     final next = _pages[i];
-    _blocks = next.blocks;
-    _pending = next.pending;
-    _queued = next.queued;
+    if (_editingPass == 2) {
+      _blocks = next.pass2Blocks;
+      _pending = next.pass2Pending;
+      _queued = next.pass2Queued;
+      _altBlocks = next.blocks;
+      _altPending = next.pending;
+      _altQueued = next.queued;
+    } else {
+      _blocks = next.blocks;
+      _pending = next.pending;
+      _queued = next.queued;
+      _altBlocks = next.pass2Blocks;
+      _altPending = next.pass2Pending;
+      _altQueued = next.pass2Queued;
+    }
     // 换到哪个系列就算用过它(自动归档看的是多久没用)。
     _touchSeries();
     if (next.series == from) return;
@@ -192,6 +228,9 @@ extension StudioPages on StudioViewModel {
       _blocks = const [];
       _pending = null;
       _queued = const [];
+      _altBlocks = const [];
+      _altPending = null;
+      _altQueued = const [];
       _chatId = _newId();
       _messages = const [];
       _forgetSeries(s);
@@ -230,13 +269,7 @@ extension StudioPages on StudioViewModel {
     _pages = List.unmodifiable([
       ...current.take(i),
       ...current.skip(i + 1),
-      (
-        series: fresh + 1,
-        name: p.name,
-        blocks: p.blocks,
-        pending: p.pending,
-        queued: p.queued,
-      ),
+      _copyPage(p, series: fresh + 1),
     ]);
     if (i < _page) _page--;
     if (follow) _show(_pages.length - 1);
@@ -372,13 +405,7 @@ extension StudioPages on StudioViewModel {
     );
     _pages = List.unmodifiable([
       ...current.take(i),
-      (
-        series: p.series,
-        name: name.trim(),
-        blocks: p.blocks,
-        pending: p.pending,
-        queued: p.queued,
-      ),
+      _copyPage(p, name: name.trim()),
       ...current.skip(i + 1),
     ]);
     _changed();
@@ -516,6 +543,9 @@ extension StudioPages on StudioViewModel {
     _blocks = const [];
     _pending = null;
     _queued = const [];
+    _altBlocks = const [];
+    _altPending = null;
+    _altQueued = const [];
     if (title.isNotEmpty) {
       _seriesNames = Map.unmodifiable({..._seriesNames, fresh: title});
     }
@@ -528,17 +558,18 @@ extension StudioPages on StudioViewModel {
   /// 不盖掉,放到新的一页(用户反馈:换了参考图和角色,照样写进了原来的页)。其余情况返回 null。
   /// 只靠系统提示不够:模型常常不写 page。回答同一条消息只开一次,重新运行不会越开越多。
   String? draftPageFor(List<AgentDraft> drafts, ChatMessage ask) {
-    final done = drafts.where((d) => d.complete).toList();
+    final done = drafts.where((d) => d.complete && d.pass == 1).toList();
     if (done.length != 1 || done.first.page != null) return null;
     // 比时间不比对象:重新回复时这条消息会多存一份回复,对象换了。
     if (layoutOnly || ask.quote != null || ask.time == _newPageFor?.time) {
       return null;
     }
-    if (body.trim().isEmpty || _blocks.any((b) => b.pinned)) return null;
+    final p1 = _joined(labels: true, blocks: pass1Blocks);
+    if (p1.trim().isEmpty || pass1Blocks.any((b) => b.pinned)) return null;
     final draft = done.first;
-    if (!draft.replace && !rewritesAllSections(body, draft.text)) return null;
+    if (!draft.replace && !rewritesAllSections(p1, draft.text)) return null;
     final image = ask.attachments.any((a) => a.isImage);
-    if (!looksLikeAnotherPicture(body, draft.text, newImage: image)) {
+    if (!looksLikeAnotherPicture(p1, draft.text, newImage: image)) {
       return null;
     }
     _newPageFor = ask;
@@ -546,11 +577,11 @@ extension StudioPages on StudioViewModel {
   }
 
   /// 把一份新成稿放到它该去的那一页:那页是空的直接填,有内容就提出待确认改动。
-  /// [replacing] 只对眼前这页有用(用户选来讨论的那一段)。放不了时返回原因。
-  /// [name] 是 Agent 给这页起的名字,[seriesTitle] 是它给这个系列起的名字;
-  /// 已经有名字的不改。[replace] 为真时整篇换掉,不按标注并进去(固定区照旧留着)。
+  /// [pass] 指定写入一采(1)还是二采(2);若同一条回复先写了第 1 路新页,后续带 pass=2
+  /// 且未指定 page 时自动落到同一页。
   String? placeDraft(
     String text, {
+    int pass = 1,
     String? page,
     String? replacing,
     Set<int>? written,
@@ -558,6 +589,31 @@ extension StudioPages on StudioViewModel {
     String? seriesTitle,
     bool replace = false,
   }) {
+    final targetPass = pass == 2 ? 2 : 1;
+    final effectivePage =
+        page ?? (targetPass == 2 && written != null && written.isNotEmpty ? null : null);
+    if (effectivePage == null &&
+        targetPass == 2 &&
+        written != null &&
+        written.isNotEmpty) {
+      final at = written.last;
+      if (at >= 0 && at < _pages.length) {
+        return _onPage(
+          at,
+          () => withEditingPass(2, () {
+            if (containsLines(body, text)) return tr('成稿已经是这样了');
+            final wasEmpty = body.trim().isEmpty;
+            final failed = proposeDraft(
+              text,
+              replacing: !replace ? replacing : null,
+              merge: !replace,
+            );
+            if (failed == null && wasEmpty) acceptDiff();
+            return failed;
+          }),
+        );
+      }
+    }
     if (_wantsNewSeries(page)) {
       final failed = _startSeries(seriesTitle?.trim() ?? '');
       if (failed != null) return failed;
@@ -573,18 +629,21 @@ extension StudioPages on StudioViewModel {
         !_seriesNames.containsKey(series)) {
       renameSeries(series, seriesTitle);
     }
-    return _onPage(at, () {
-      // 已经是这份了(比如重新运行得到一样的结果)就不用再提。
-      if (containsLines(body, text)) return tr('成稿已经是这样了');
-      final wasEmpty = body.trim().isEmpty;
-      final failed = proposeDraft(
-        text,
-        replacing: page == null && !replace ? replacing : null,
-        merge: !replace,
-      );
-      if (failed == null && wasEmpty) acceptDiff();
-      return failed;
-    });
+    return _onPage(
+      at,
+      () => withEditingPass(targetPass, () {
+        // 已经是这份了(比如重新运行得到一样的结果)就不用再提。
+        if (containsLines(body, text)) return tr('成稿已经是这样了');
+        final wasEmpty = body.trim().isEmpty;
+        final failed = proposeDraft(
+          text,
+          replacing: page == null && !replace ? replacing : null,
+          merge: !replace,
+        );
+        if (failed == null && wasEmpty) acceptDiff();
+        return failed;
+      }),
+    );
   }
 
   /// 眼前这页或这个系列还没名字时,要 Agent 这次写 `<[tag]>` 时起上;都有名字时是空串。
@@ -647,6 +706,11 @@ extension StudioPages on StudioViewModel {
           'blocks': [
             for (final b in p.blocks) {'text': b.text, 'pinned': b.pinned},
           ],
+          if (p.pass2Blocks.isNotEmpty)
+            'pass2Blocks': [
+              for (final b in p.pass2Blocks)
+                {'text': b.text, 'pinned': b.pinned},
+            ],
         },
     ],
     'page': _page,

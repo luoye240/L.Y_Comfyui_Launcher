@@ -269,6 +269,7 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
         _pendingPass2 = null;
       }
     });
+    _syncPennaDualPassState();
     unawaited(_refreshWorkflowDefinitions());
     unawaited(_refreshLoraTriggerWords());
   }
@@ -282,6 +283,7 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       _activePass = nextPass;
       _restorePassSnapshot(targetSnap);
     });
+    _syncPennaDualPassState();
     unawaited(_refreshWorkflowDefinitions());
     unawaited(_refreshLoraTriggerWords());
   }
@@ -289,6 +291,15 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
   void _toggleSamePrompts(bool same) {
     if (_samePrompts == same) return;
     _edit(() => _samePrompts = same);
+    _syncPennaDualPassState();
+  }
+
+  void _syncPennaDualPassState() {
+    _penna.vm?.syncDualPassState(
+      enabled: _dualPassEnabled,
+      samePrompts: _samePrompts,
+      activePass: _dualPassEnabled ? _activePass + 1 : 1,
+    );
   }
 
   String _passDisplayName(int pass) {
@@ -305,14 +316,18 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
     return '$prefix · $name';
   }
 
-  ComfyUITextToImageParameters _parametersForPass(
+    // Check if an explicit non-active pass 2 snapshot exists even when desktop dual-pass toggle is off.
+    bool get _hasPass2Snapshot => _dualPassEnabled || _passSnapshots[1] != null;
+
+    ComfyUITextToImageParameters _parametersForPass(
     int pass, {
     required bool resolveSeed,
     String? overridePositive,
     String? overrideNegative,
     String? injectedImagePath,
+    bool forceFromSnapshot = false,
   }) {
-    if (!_dualPassEnabled || pass == _activePass) {
+    if (!forceFromSnapshot && (!_dualPassEnabled || pass == _activePass)) {
       final base = _parameters(resolveSeed: resolveSeed);
       return _applyPassOverrides(
         base,
@@ -412,6 +427,10 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
     ComfyUITextToImageParameters base, {
     String? overridePositive,
     String? overrideNegative,
+    int? overrideWidth,
+    int? overrideHeight,
+    List<ComfyUILora>? overrideLoras,
+    List<ComfyUIWorkflowLoraEdit>? overrideWorkflowLoraEdits,
     String? injectedImagePath,
     String? targetSlotIdOverride,
   }) {
@@ -439,6 +458,14 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       ...base.toJson(),
       if (overridePositive != null) 'positive': overridePositive,
       if (overrideNegative != null) 'negative': overrideNegative,
+      if (overrideWidth != null) 'width': overrideWidth,
+      if (overrideHeight != null) 'height': overrideHeight,
+      if (overrideLoras != null)
+        'loras': [for (final l in overrideLoras) l.toJson()],
+      if (overrideWorkflowLoraEdits != null)
+        'workflow_lora_edits': [
+          for (final e in overrideWorkflowLoraEdits) e.toJson(),
+        ],
       if (refs.isNotEmpty) 'reference_images': refs,
     });
   }

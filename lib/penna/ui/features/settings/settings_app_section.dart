@@ -652,7 +652,7 @@ class _Appearance extends StatelessWidget {
               Text(tr('头像'), style: titleStyle),
               const SizedBox(height: 10),
               _AvatarRow(
-                name: 'Penna Agent',
+                name: 'LY Agent',
                 fromUser: false,
                 path: cfg.agentAvatar,
                 onChanged: (v) =>

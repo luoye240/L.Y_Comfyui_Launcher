@@ -141,6 +141,72 @@ extension LocalAgent on LocalModel {
     );
   }
 
+  /// 供外部本地网关调用的纯文本反推(直接读取打标/描述文本,不含对话提示标签)。
+  Future<({String? text, String? model, String? error})> reverseForBot(
+    String kind,
+    String modelQuery,
+    Attachment image,
+  ) async {
+    if (kind == 'tag') {
+      final m = modelQuery.trim().isEmpty
+          ? tagger
+          : _match(modelQuery, taggers, (x) => x.id, (x) => x.name);
+      if (m == null) return (text: null, model: null, error: '未找到打标模型');
+      if (taggerPaths(m) == null) {
+        return (text: null, model: m.name, error: '打标模型「${m.name}」尚未安装');
+      }
+      if (_tagging) return (text: null, model: m.name, error: '本地反推正在忙');
+      setImage(image);
+      pickTagger(m.id);
+      final problem = await runTagger();
+      final t = _tags;
+      if (problem != null || t == null) {
+        return (text: null, model: m.name, error: problem ?? '反推未产出结果');
+      }
+      final combined = [
+        for (final s in t.characters) s.tag,
+        for (final s in t.general) s.tag,
+      ].join(', ');
+      return (text: combined, model: m.name, error: null);
+    }
+    final m = modelQuery.trim().isEmpty
+        ? pickedCaption
+        : _match(modelQuery, captionModels, (x) => x.id, (x) => x.name);
+    if (modelQuery.trim().isNotEmpty && m == null) {
+      return (text: null, model: null, error: '未找到看图模型');
+    }
+    if (m == null && modelPath.isEmpty) {
+      return (text: null, model: null, error: '尚未选择本地看图模型');
+    }
+    if (m != null && captionPaths(m) == null) {
+      return (text: null, model: m.name, error: '看图模型「${m.name}」尚未安装');
+    }
+    if (_captioning || _starting) {
+      return (text: null, model: _captionName, error: '本地反推正在忙');
+    }
+    if (m != null) useCaption(m);
+    if (!florenceMode) {
+      if (serverExe == null) {
+        return (text: null, model: _captionName, error: 'llama.cpp 运行时未安装');
+      }
+      if (server.running && server.spec?.model != modelPath) {
+        await stopServer();
+      }
+      if (!server.running) {
+        final problem = await startServer();
+        if (problem != null) {
+          return (text: null, model: _captionName, error: problem);
+        }
+      }
+    }
+    setImage(image);
+    final problem = await runCaption();
+    if (problem != null) {
+      return (text: null, model: _captionName, error: problem);
+    }
+    return (text: _caption.trim(), model: _captionName, error: null);
+  }
+
   String get _captionName => pickedCaption?.name ?? fileName(modelPath);
 
   // —— 下载 ——

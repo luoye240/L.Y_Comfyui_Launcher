@@ -41,18 +41,29 @@ extension StudioDraft on StudioViewModel {
   /// 行首的分段标注(【主体】这类)只给人看,不带出去。
   String get finalPrompt => _joined(labels: false);
 
+  /// 无论当前标签页停在一采还是二采,分别读取一采 / 二采的最终纯英文提示词与带标注正文。
+  String get pass1FinalPrompt => _joined(labels: false, blocks: pass1Blocks);
+  String get pass2FinalPrompt => _joined(labels: false, blocks: pass2Blocks);
+  String get pass1LabeledPrompt => _joined(labels: true, blocks: pass1Blocks);
+  String get pass2LabeledPrompt => _joined(labels: true, blocks: pass2Blocks);
+
   /// 第 [page] 页的待确认改动都采纳之后交付的提示词(没有待确认改动就是它的最终提示词)。
   /// Agent 出图用它:只改了几段的成稿还在等确认时,出的也是并进去之后的整条
   /// (2026-11-24 用户反馈:提小修改时自动出图有时只出了改的那几段)。
-  String proposedPromptOf(int page) {
+  String proposedPromptOf(int page, {int pass = 1}) {
     final here = page == _page;
-    final blocks = here ? _blocks : _pages[page].blocks;
+    final blocks = here
+        ? (pass == 2 ? pass2Blocks : pass1Blocks)
+        : (pass == 2 ? _pages[page].pass2Blocks : _pages[page].blocks);
+    final pendingList = here
+        ? (pass == 2
+              ? (_editingPass == 2 ? [_pending, ..._queued] : [_altPending, ..._altQueued])
+              : (_editingPass == 1 ? [_pending, ..._queued] : [_altPending, ..._altQueued]))
+        : (pass == 2
+              ? [_pages[page].pass2Pending, ..._pages[page].pass2Queued]
+              : [_pages[page].pending, ..._pages[page].queued]);
     final added = {
-      for (final d
-          in here
-              ? [?_pending, ..._queued]
-              : [?_pages[page].pending, ..._pages[page].queued])
-        d.segmentIndex: d.added,
+      for (final d in pendingList.nonNulls) d.segmentIndex: d.added,
     };
     return _joined(
       labels: false,

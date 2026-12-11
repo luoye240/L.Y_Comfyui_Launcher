@@ -11,6 +11,14 @@ class ComfyUIWorkbenchPreferences {
     this.avoidDuplicateSave = true,
     this.comfyOutputDirectory,
     this.proxy = const ProxySettings(enabled: false),
+    this.botGatewayEnabled = false,
+    this.botGatewayPort = 17865,
+    this.botGatewayToken = '',
+    this.botMaxWidth = 2048,
+    this.botMaxHeight = 2048,
+    this.botMaxQueue = 5,
+    this.botAllowReverse = true,
+    this.botAllowSavePrompt = true,
   });
 
   final bool enterSends;
@@ -20,6 +28,14 @@ class ComfyUIWorkbenchPreferences {
   final bool avoidDuplicateSave;
   final String? comfyOutputDirectory;
   final ProxySettings proxy;
+  final bool botGatewayEnabled;
+  final int botGatewayPort;
+  final String botGatewayToken;
+  final int botMaxWidth;
+  final int botMaxHeight;
+  final int botMaxQueue;
+  final bool botAllowReverse;
+  final bool botAllowSavePrompt;
 
   factory ComfyUIWorkbenchPreferences.fromJson(Map<String, dynamic>? data) =>
       ComfyUIWorkbenchPreferences(
@@ -49,6 +65,28 @@ class ComfyUIWorkbenchPreferences {
             _ => null,
           },
         ),
+        botGatewayEnabled: data?['bot_gateway_enabled'] == true,
+        botGatewayPort: switch (data?['bot_gateway_port']) {
+          final int port when port >= 1024 && port <= 65535 => port,
+          _ => 17865,
+        },
+        botGatewayToken: data?['bot_gateway_token'] is String
+            ? (data!['bot_gateway_token'] as String).trim()
+            : '',
+        botMaxWidth: switch (data?['bot_max_width']) {
+          final int v when v >= 256 && v <= 4096 => v,
+          _ => 2048,
+        },
+        botMaxHeight: switch (data?['bot_max_height']) {
+          final int v when v >= 256 && v <= 4096 => v,
+          _ => 2048,
+        },
+        botMaxQueue: switch (data?['bot_max_queue']) {
+          final int v when v >= 1 && v <= 20 => v,
+          _ => 5,
+        },
+        botAllowReverse: data?['bot_allow_reverse'] != false,
+        botAllowSavePrompt: data?['bot_allow_save_prompt'] != false,
       );
 
   Map<String, Object?> toJson() => {
@@ -62,7 +100,36 @@ class ComfyUIWorkbenchPreferences {
     'proxy_mode': proxy.mode.name,
     'proxy_host': proxy.manualHost,
     'proxy_port': proxy.manualPort,
+    'bot_gateway_enabled': botGatewayEnabled,
+    'bot_gateway_port': botGatewayPort,
+    'bot_gateway_token': botGatewayToken,
+    'bot_max_width': botMaxWidth,
+    'bot_max_height': botMaxHeight,
+    'bot_max_queue': botMaxQueue,
+    'bot_allow_reverse': botAllowReverse,
+    'bot_allow_save_prompt': botAllowSavePrompt,
   };
+
+  ComfyUIWorkbenchPreferences copyWith({
+    bool? botGatewayEnabled,
+    int? botGatewayPort,
+    String? botGatewayToken,
+    int? botMaxWidth,
+    int? botMaxHeight,
+    int? botMaxQueue,
+    bool? botAllowReverse,
+    bool? botAllowSavePrompt,
+  }) => ComfyUIWorkbenchPreferences.fromJson({
+    ...toJson(),
+    if (botGatewayEnabled != null) 'bot_gateway_enabled': botGatewayEnabled,
+    if (botGatewayPort != null) 'bot_gateway_port': botGatewayPort,
+    if (botGatewayToken != null) 'bot_gateway_token': botGatewayToken,
+    if (botMaxWidth != null) 'bot_max_width': botMaxWidth,
+    if (botMaxHeight != null) 'bot_max_height': botMaxHeight,
+    if (botMaxQueue != null) 'bot_max_queue': botMaxQueue,
+    if (botAllowReverse != null) 'bot_allow_reverse': botAllowReverse,
+    if (botAllowSavePrompt != null) 'bot_allow_save_prompt': botAllowSavePrompt,
+  });
 
   String? proxyAddress(String? system) {
     if (!proxy.enabled) return null;

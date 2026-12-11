@@ -313,8 +313,9 @@ class _ChatPaneState extends State<ChatPane> with _Attachments<ChatPane> {
   void _adoptDraft(AgentDraft draft, String? replacing) {
     final problem = widget.vm.placeDraft(
       draft.text,
+      pass: draft.pass,
       page: draft.page,
-      replacing: replacing,
+      replacing: draft.pass == widget.vm.editingPass ? replacing : null,
       replace: draft.replace,
     );
     showToast(context, problem ?? tr('已放到左侧'), warn: problem != null);
@@ -341,20 +342,31 @@ class _ChatPaneState extends State<ChatPane> with _Attachments<ChatPane> {
     showToast(context, problem ?? tr('已加入 Skills'), warn: problem != null);
   }
 
-  DraftStatus _draftStatus(String text) {
+  DraftStatus _draftStatus(AgentDraft draft) {
     final vm = widget.vm;
+    final text = draft.text;
+    final isP2 = draft.pass == 2;
     // 成稿可能送到了同系列的别的页,所以这个系列的每一页都看一眼。
     // 只改了其中几段的成稿是并进去的,所以按行看它在不在,而不是找整段。
     final mine = vm.pages.where((p) => p.series == vm.series);
-    bool waiting(DraftPage p) => containsLines(
-      [?p.pending, ...p.queued].map((d) => d.added).join('\n'),
-      text,
-    );
-    if (mine.any((p) => p.pending != null && waiting(p))) {
+    bool waiting(DraftPage p) {
+      final pending = isP2 ? p.pass2Pending : p.pending;
+      final queued = isP2 ? p.pass2Queued : p.queued;
+      return pending != null &&
+          containsLines(
+            [pending, ...queued].map((d) => d.added).join('\n'),
+            text,
+          );
+    }
+
+    if (mine.any(waiting)) {
       return DraftStatus.pending;
     }
     return mine.any(
-          (p) => containsLines(p.blocks.map((b) => b.text).join(), text),
+          (p) => containsLines(
+            (isP2 ? p.pass2Blocks : p.blocks).map((b) => b.text).join(),
+            text,
+          ),
         )
         ? DraftStatus.applied
         : DraftStatus.ready;

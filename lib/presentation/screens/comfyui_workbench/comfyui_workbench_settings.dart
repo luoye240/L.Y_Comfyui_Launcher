@@ -230,6 +230,30 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
     }
   }
 
+  Future<void> _updateBotPreference(
+    ComfyUIWorkbenchPreferences Function(ComfyUIWorkbenchPreferences) change,
+  ) async {
+    final before = _preferences;
+    var updated = change(before);
+    if (updated.botGatewayEnabled && updated.botGatewayToken.trim().isEmpty) {
+      updated = updated.copyWith(
+        botGatewayToken: WorkbenchBotServer.generateToken(),
+      );
+    }
+    _edit(() => _preferences = updated);
+    await _applyBotServerPolicy();
+    try {
+      await widget.store.savePreferences(updated);
+    } catch (_) {
+      if (!mounted || _shuttingDown) return;
+      _edit(() {
+        if (identical(_preferences, updated)) _preferences = before;
+        _error = context.l10n.wbSettingsError;
+      });
+      await _applyBotServerPolicy();
+    }
+  }
+
   Future<void> _pickComfyOutputDirectory() async {
     try {
       final chosen = await FilePicker.platform.getDirectoryPath(
@@ -304,7 +328,7 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
               Padding(
                 padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
                 child: Text(
-                  'Penna 工作台与 Agent',
+                  'L.Y.工作台与Agent',
                   style: UiText.sans(
                     11,
                     weight: FontWeight.w600,
@@ -406,6 +430,12 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
                   l10n.set_pageStorage,
                   Icons.folder_outlined,
                 ),
+                (
+                  _WorkbenchSettingsTab.botGateway,
+                  'bot-gateway',
+                  'QQ Bot 网关',
+                  Icons.smart_toy_outlined,
+                ),
               ])
                 _SettingsNavItem(
                   key: ValueKey('workbench-settings-$keyName'),
@@ -487,6 +517,12 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
                 onClearDirectory: () =>
                     unawaited(_updateStoragePreference(clearDirectory: true)),
               ),
+              _WorkbenchSettingsTab.botGateway =>
+                _WorkbenchBotGatewaySettingsPage(
+                  server: _botServer,
+                  preferences: preferences,
+                  onUpdate: (fn) => unawaited(_updateBotPreference(fn)),
+                ),
               _ => _pennaSettingsBody(activeTab),
             },
           ),
@@ -561,6 +597,7 @@ enum _WorkbenchSettingsTab {
   chatDisplay,
   network,
   storage,
+  botGateway,
 }
 
 class _SettingsNavItem extends StatelessWidget {
@@ -698,6 +735,286 @@ class _WorkbenchStorageSettingsPage extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkbenchBotGatewaySettingsPage extends StatefulWidget {
+  const _WorkbenchBotGatewaySettingsPage({
+    required this.server,
+    required this.preferences,
+    required this.onUpdate,
+  });
+
+  final WorkbenchBotServer server;
+  final ComfyUIWorkbenchPreferences preferences;
+  final void Function(
+    ComfyUIWorkbenchPreferences Function(ComfyUIWorkbenchPreferences),
+  )
+  onUpdate;
+
+  @override
+  State<_WorkbenchBotGatewaySettingsPage> createState() =>
+      _WorkbenchBotGatewaySettingsPageState();
+}
+
+class _WorkbenchBotGatewaySettingsPageState
+    extends State<_WorkbenchBotGatewaySettingsPage> {
+  late final _portCtrl = TextEditingController(
+    text: '${widget.preferences.botGatewayPort}',
+  );
+  late final _maxSizeCtrl = TextEditingController(
+    text: '${widget.preferences.botMaxWidth}',
+  );
+  late final _maxQueueCtrl = TextEditingController(
+    text: '${widget.preferences.botMaxQueue}',
+  );
+
+  @override
+  void didUpdateWidget(covariant _WorkbenchBotGatewaySettingsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.preferences.botGatewayPort !=
+        widget.preferences.botGatewayPort) {
+      _portCtrl.text = '${widget.preferences.botGatewayPort}';
+    }
+    if (oldWidget.preferences.botMaxWidth != widget.preferences.botMaxWidth) {
+      _maxSizeCtrl.text = '${widget.preferences.botMaxWidth}';
+    }
+    if (oldWidget.preferences.botMaxQueue != widget.preferences.botMaxQueue) {
+      _maxQueueCtrl.text = '${widget.preferences.botMaxQueue}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _portCtrl.dispose();
+    _maxSizeCtrl.dispose();
+    _maxQueueCtrl.dispose();
+    super.dispose();
+  }
+
+  void _applyNumbers() {
+    final port = int.tryParse(_portCtrl.text.trim());
+    final maxSide = int.tryParse(_maxSizeCtrl.text.trim());
+    final maxQueue = int.tryParse(_maxQueueCtrl.text.trim());
+    widget.onUpdate(
+      (p) => p.copyWith(
+        botGatewayPort: port?.clamp(1024, 65535),
+        botMaxWidth: maxSide?.clamp(256, 4096),
+        botMaxHeight: maxSide?.clamp(256, 4096),
+        botMaxQueue: maxQueue?.clamp(1, 20),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = widget.preferences;
+    final running = widget.server.running;
+    final port = widget.server.boundPort ?? prefs.botGatewayPort;
+    final token = prefs.botGatewayToken;
+    final audit = widget.server.auditEntries.take(15).toList();
+    return SettingsPageFrame(
+      title: const SettingsPageTitle(
+        eyebrow: 'SNOWLUMA · BOT BRIDGE',
+        title: 'QQ Bot 本地受限网关',
+        description:
+            '仅供本机 127.0.0.1 访问，采用独立会话快照执行：不改桌面端 LoRA / 单双采状态、不在 Penna 成稿页新开页，仅允许选用已保存的 LoRA 组合并替换注入首个节点。',
+      ),
+      children: [
+        const WorkbenchSectionHeader(title: '监听状态与鉴权'),
+        WorkbenchCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WorkbenchSwitchRow(
+                key: const ValueKey('workbench-bot-gateway-toggle'),
+                title: '启用 QQ Bot 本地网关',
+                subtitle: running
+                    ? '运行中 · http://127.0.0.1:$port'
+                    : (widget.server.lastError ?? '未启动（仅绑定 127.0.0.1 回环地址）'),
+                value: prefs.botGatewayEnabled,
+                onChanged: (v) =>
+                    widget.onUpdate((p) => p.copyWith(botGatewayEnabled: v)),
+              ),
+              const Divider(height: 1, color: WorkbenchTokens.rowDivider),
+              WorkbenchSettingRow(
+                leading: const Icon(
+                  Icons.key_outlined,
+                  size: 18,
+                  color: WorkbenchTokens.muted,
+                ),
+                title: 'Bearer Token',
+                subtitle: token.isEmpty ? '启用后自动生成' : token,
+                control: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    if (token.isNotEmpty)
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: token));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('已复制 Token')),
+                          );
+                        },
+                        icon: const Icon(Icons.copy, size: 14),
+                        label: const Text('复制'),
+                      ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('workbench-bot-regen-token'),
+                      onPressed: () => widget.onUpdate(
+                        (p) => p.copyWith(
+                          botGatewayToken: WorkbenchBotServer.generateToken(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.refresh, size: 14),
+                      label: const Text('重置'),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: WorkbenchTokens.rowDivider),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  children: [
+                    SizedBox(
+                      width: 130,
+                      child: TextField(
+                        controller: _portCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: '监听端口',
+                          floatingLabelBehavior: FloatingLabelBehavior.always,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 140,
+                      child: TextField(
+                        controller: _maxSizeCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: '最大边长限制',
+                          floatingLabelBehavior: FloatingLabelBehavior.always,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 120,
+                      child: TextField(
+                        controller: _maxQueueCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: '最大排队数',
+                          floatingLabelBehavior: FloatingLabelBehavior.always,
+                        ),
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: _applyNumbers,
+                      child: const Text('应用端口与上限'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        const WorkbenchSectionHeader(title: '权限细粒度开关'),
+        WorkbenchCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WorkbenchSwitchRow(
+                key: const ValueKey('workbench-bot-allow-reverse'),
+                title: '允许调用工作台本地反推（/api/v1/reverse-prompt）',
+                subtitle: '关闭后 Bot 只能使用自身多模态视觉模型反推提示词',
+                value: prefs.botAllowReverse,
+                onChanged: (v) =>
+                    widget.onUpdate((p) => p.copyWith(botAllowReverse: v)),
+              ),
+              const Divider(height: 1, color: WorkbenchTokens.rowDivider),
+              WorkbenchSwitchRow(
+                key: const ValueKey('workbench-bot-allow-save'),
+                title: '允许追加保存提示词到档案库（/api/v1/prompts/save）',
+                subtitle: '仅可只增写入「QQBot」等分类，无权删除、重命名或修改已有条目',
+                value: prefs.botAllowSavePrompt,
+                onChanged: (v) =>
+                    widget.onUpdate((p) => p.copyWith(botAllowSavePrompt: v)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        const WorkbenchSectionHeader(title: '近期调用审计日志'),
+        WorkbenchCard(
+          child: audit.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    '暂无 Bot 接口调用记录',
+                    style: UiText.sans(12, color: WorkbenchTokens.muted),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (final entry in audit)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: entry.status < 400
+                                    ? const Color(0xFFECFDF5)
+                                    : const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(
+                                '${entry.status}',
+                                style: UiText.mono(
+                                  11,
+                                  color: entry.status < 400
+                                      ? const Color(0xFF065F46)
+                                      : WorkbenchTokens.danger,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${entry.method} ${entry.path} · [${entry.sessionId}] ${entry.detail}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: UiText.sans(
+                                  12,
+                                  color: WorkbenchTokens.ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
         ),
       ],
     );

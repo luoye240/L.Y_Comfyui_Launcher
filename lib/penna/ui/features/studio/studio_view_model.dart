@@ -144,6 +144,7 @@ const _maxActions = 100;
 typedef _Snapshot = ({
   List<DraftPage> pages,
   int page,
+  int editingPass,
   Map<int, String> seriesNames,
   Map<int, ChatSession> seriesChats,
   List<ChatMessage> messages,
@@ -422,11 +423,95 @@ class StudioViewModel extends ChangeNotifier {
 
   List<Block> _blocks;
   DiffProposal? _pending;
+  List<Block> _altBlocks = const [];
+  DiffProposal? _altPending;
+  List<DiffProposal> _altQueued = const [];
+  int _editingPass = 1;
+  bool _dualPass = false;
+  bool _samePrompts = false;
+  ValueChanged<int>? onEditingPassChanged;
+  ValueChanged<bool>? onSamePromptsChanged;
   List<ChatMessage> _messages;
   StreamSubscription<String>? _reply;
 
   List<Block> get blocks => _blocks;
   DiffProposal? get pending => _pending;
+  int get editingPass => _editingPass;
+  bool get dualPass => _dualPass;
+  bool get samePrompts => _samePrompts;
+  List<Block> get pass1Blocks => _editingPass == 1 ? _blocks : _altBlocks;
+  List<Block> get pass2Blocks => _editingPass == 2 ? _blocks : _altBlocks;
+
+  /// 在「一采词」与「二采词」视图之间切换,原地保留各自的分块、固定区和待确认 Diff。
+  void switchEditingPass(
+    int pass, {
+    bool notify = true,
+    bool emitCallback = false,
+  }) {
+    final target = pass == 2 ? 2 : 1;
+    if (target == _editingPass) return;
+    final tmpBlocks = _blocks;
+    final tmpPending = _pending;
+    final tmpQueued = _queued;
+    _blocks = _altBlocks;
+    _pending = _altPending;
+    _queued = _altQueued;
+    _altBlocks = tmpBlocks;
+    _altPending = tmpPending;
+    _altQueued = tmpQueued;
+    _editingPass = target;
+    bodySelection = null;
+    _quote = null;
+    if (emitCallback) onEditingPassChanged?.call(target);
+    if (notify) _changed();
+  }
+
+  /// 临时切换到指定 [pass] 执行 [action] 后切回原视图,供一轮同时落盘一/二采成稿使用。
+  T withEditingPass<T>(int pass, T Function() action) {
+    final prev = _editingPass;
+    if (pass != prev) switchEditingPass(pass, notify: false);
+    try {
+      return action();
+    } finally {
+      if (_editingPass != prev) switchEditingPass(prev, notify: false);
+    }
+  }
+
+  /// 同步桌面端双采与同词开关状态;关闭双采时自动退回一采词视图。
+  void syncDualPassState({
+    required bool enabled,
+    required bool samePrompts,
+    int? activePass,
+  }) {
+    var changed = false;
+    if (_dualPass != enabled) {
+      _dualPass = enabled;
+      changed = true;
+    }
+    if (_samePrompts != samePrompts) {
+      _samePrompts = samePrompts;
+      changed = true;
+    }
+    final desiredPass = !enabled
+        ? 1
+        : activePass == 2
+        ? 2
+        : activePass == 1
+        ? 1
+        : _editingPass;
+    if (desiredPass != _editingPass) {
+      switchEditingPass(desiredPass, notify: false);
+      changed = true;
+    }
+    if (changed) notifyListeners();
+  }
+
+  void setSamePromptsFromPane(bool same) {
+    if (_samePrompts == same) return;
+    _samePrompts = same;
+    onSamePromptsChanged?.call(same);
+    notifyListeners();
+  }
 
   /// 眼前这场对话的编号:换了对话(新对话、打开历史、换系列)就变。
   String get chatId => _chatId;

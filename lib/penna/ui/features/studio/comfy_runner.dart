@@ -93,8 +93,20 @@ class ComfyRunner extends ChangeNotifier {
   ComfyStatusHook? statusHook;
   String Function()? flowsForAgentHook;
   String Function()? settingsForAgentHook;
-  ({String? flow, String? problem}) Function(String wanted)? switchWorkflowHook;
-  ({List<String> changed, String? problem}) Function(String spec)? applySetHook;
+  ({String? flow, String? problem}) Function(String wanted, {int pass})?
+  switchWorkflowHook;
+  ({List<String> changed, String? problem}) Function(String spec, {int pass})?
+  applySetHook;
+  bool Function()? dualPassEnabledHook;
+  bool Function()? samePromptsHook;
+  String Function()? dualPassSummaryHook;
+
+  bool get dualPassEnabled => dualPassEnabledHook?.call() ?? false;
+  bool get samePrompts => samePromptsHook?.call() ?? false;
+  String get dualPassSummary => dualPassSummaryHook?.call() ?? '';
+
+  /// 工作台模式由中央对照画布展示生成结果,Agent 对话泡内不贴图。
+  bool showImagesInChat = true;
 
   void updateExternalProgress(ComfyProgress? p) {
     if (_progress == p) return;

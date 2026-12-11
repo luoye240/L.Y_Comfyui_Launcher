@@ -74,6 +74,7 @@ extension StudioStorage on StudioViewModel {
           p['series'] as int,
           name: (p['name'] as String?) ?? '',
           blocks: blocksOf(p['blocks']),
+          pass2Blocks: blocksOf(p['pass2Blocks']),
         ),
       if (j['pages'] == null) _newPage(0, blocks: blocksOf(j['blocks'])),
     ]);
@@ -129,9 +130,17 @@ extension StudioStorage on StudioViewModel {
       for (final s in (j['seriesPinned'] as List?) ?? const [])
         if (s is int) s,
     });
-    _blocks = pages[page].blocks;
+    if (_editingPass == 2) {
+      _blocks = pages[page].pass2Blocks;
+      _altBlocks = pages[page].blocks;
+    } else {
+      _blocks = pages[page].blocks;
+      _altBlocks = pages[page].pass2Blocks;
+    }
     _pending = null;
     _queued = const [];
+    _altPending = null;
+    _altQueued = const [];
     _translation = translation;
     _translationBy = translationBy;
     _chatId = chatId;

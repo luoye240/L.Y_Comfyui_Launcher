@@ -41,9 +41,12 @@ extension ComfyFlows on ComfyRunner {
   }
 
   /// Agent 写的 `<comfy-set>`:改画面大小、采样器参数,存进眼前的工作流。
-  /// 返回改了哪些,或改不成的原因。
-  ({List<String> changed, String? problem}) applySet(String spec) {
-    if (applySetHook case final hook?) return hook(spec);
+  /// [pass] 为 2 且接有工作台双采时改二采参数。
+  ({List<String> changed, String? problem}) applySet(
+    String spec, {
+    int pass = 1,
+  }) {
+    if (applySetHook case final hook?) return hook(spec, pass: pass);
     var changed = const <String>[];
     final problem = edit((wf) {
       final done = applyComfySet(wf, spec);
@@ -223,10 +226,12 @@ extension ComfyFlows on ComfyRunner {
     return null;
   }
 
-  /// 按名字换工作流(Agent 写的 `<comfy-workflow>`):先比工作流的名字,再比它用的模型
-  /// (完整名字、去掉文件夹和后缀的名字,或只有一个包含它的)。返回换上的工作流名,或找不到的原因。
-  ({String? flow, String? problem}) switchWorkflow(String wanted) {
-    if (switchWorkflowHook case final hook?) return hook(wanted);
+  /// 按名字换工作流(Agent 写的 `<comfy-workflow>`):[pass] 为 2 时切二采工作流。
+  ({String? flow, String? problem}) switchWorkflow(
+    String wanted, {
+    int pass = 1,
+  }) {
+    if (switchWorkflowHook case final hook?) return hook(wanted, pass: pass);
     final w = wanted.trim().toLowerCase();
     if (w.isEmpty) return (flow: null, problem: tr('没说换成哪个'));
     final named = [

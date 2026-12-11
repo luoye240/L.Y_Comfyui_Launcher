@@ -121,7 +121,7 @@ class LlmRequest {
   /// 已经出了字,但这条回复没写完时调用。
   final void Function(LlmCut cut)? onCut;
 
-  /// 思考强度:low、medium、high、xhigh;null 是不指定,用模型自己的默认。
+  /// 思考强度:off、low、medium、high、xhigh;null 是不指定,用模型自己的默认。
   final String? effort;
 
   /// 只换思考强度的一份。

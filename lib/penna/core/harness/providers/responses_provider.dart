@@ -38,7 +38,8 @@ Map<String, Object?> responsesBody(LlmRequest req) => {
     'temperature': req.temperature,
     if (req.topP < 1) 'top_p': req.topP,
   },
-  if (req.effort case final effort?) 'reasoning': {'effort': effort},
+  if (req.effort case final effort? when effort != 'off')
+    'reasoning': {'effort': effort},
   if (req.webSearch || req.tools.isNotEmpty)
     'tools': [
       if (req.webSearch) {'type': 'web_search'},

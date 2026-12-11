@@ -139,7 +139,7 @@ class ChatMessageView extends StatelessWidget {
 
   /// 把回复里的一份新成稿放到左侧它该去的那一页。
   final ValueChanged<AgentDraft> onAdoptDraft;
-  final DraftStatus Function(String text) draftStatus;
+  final DraftStatus Function(AgentDraft draft) draftStatus;
 
   /// 这条回复还在生成。
   final bool streaming;
@@ -199,6 +199,7 @@ class ChatMessageView extends StatelessWidget {
   /// (设成手动确认时要点它才出;出过了是「再出一张」)。
   List<Widget> _images(bool asked) {
     final runner = comfy;
+    if (!(runner?.showImagesInChat ?? true)) return const [];
     return [
       if (message.images.any((p) => !isVideoFile(p))) ...[
         const SizedBox(height: 10),
@@ -427,9 +428,9 @@ class ChatMessageView extends StatelessWidget {
             draft: draft,
             // 只有最后一份可能还在写。
             writing: streaming && i == drafts.length - 1,
-            status: draftStatus(draft.text),
+            status: draftStatus(draft),
             onAdopt: () => onAdoptDraft(draft),
-            onGenerate: onGenerate == null
+            onGenerate: !(comfy?.showImagesInChat ?? true) || onGenerate == null
                 ? null
                 : () => onGenerate!(stripSectionLabels(draft.text)),
           ),
@@ -583,7 +584,7 @@ class ChatMessageView extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    m.fromUser ? tr('用户') : 'Penna Agent',
+                    m.fromUser ? tr('用户') : 'LY Agent',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

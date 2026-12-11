@@ -541,8 +541,14 @@ class BodyCard extends StatelessWidget {
         tint += used;
       }
     }
+    final isPass2View = vm.dualPass && vm.editingPass == 2;
+    final blockedBySync = isPass2View && vm.samePrompts;
+    final p1SyncPreview = blockedBySync
+        ? stripSectionLabels(vm.pass1Blocks.map((b) => b.text).join())
+        : '';
     return PennaCard(
       radius: 6,
+      borderColor: isPass2View ? const Color(0xFFDDD6FE) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -554,9 +560,197 @@ class BodyCard extends StatelessWidget {
               generate: true,
             ),
           ),
-          ...columns,
+          if (vm.dualPass) ...[
+            const SizedBox(height: 8),
+            _DualPassDraftBar(vm: vm),
+          ],
+          if (blockedBySync) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F3FF),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFDDD6FE)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.link,
+                        size: 14,
+                        color: Color(0xFF6D28D9),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '二采已开启「同提示词」：出图将直接沿用一采最终提示词',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF4C1D95),
+                          ),
+                        ),
+                      ),
+                      PennaButton(
+                        label: '改用独立二采词',
+                        borderColor: const Color(0xFFDDD6FE),
+                        foreground: const Color(0xFF6D28D9),
+                        onPressed: () => vm.setSamePromptsFromPane(false),
+                      ),
+                    ],
+                  ),
+                  if (p1SyncPreview.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    SelectableText(
+                      p1SyncPreview,
+                      style: monoStyle.copyWith(color: PennaColors.slate500),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ] else
+            ...columns,
         ],
       ),
+    );
+  }
+}
+
+class _DualPassDraftBar extends StatelessWidget {
+  const _DualPassDraftBar({required this.vm});
+
+  final StudioViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    const pass2Color = Color(0xFF6D28D9);
+    const pass2Bg = Color(0xFFF5F3FF);
+    const pass2Border = Color(0xFFDDD6FE);
+    final p1 = vm.editingPass == 1;
+    Widget tab({
+      required Key key,
+      required String label,
+      required bool selected,
+      required Color accent,
+      required VoidCallback onTap,
+    }) => MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        key: key,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: Motion.base,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: selected ? PennaColors.card : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x0F0F172A),
+                      blurRadius: 3,
+                      offset: Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 3,
+                backgroundColor: selected ? accent : PennaColors.slate400,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? accent : PennaColors.slate500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: WrapAlignment.spaceBetween,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: PennaColors.slate100,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: PennaColors.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tab(
+                key: const ValueKey('penna-pass-tab-1'),
+                label: '一采词',
+                selected: p1,
+                accent: PennaColors.primary,
+                onTap: () => vm.switchEditingPass(1, emitCallback: true),
+              ),
+              tab(
+                key: const ValueKey('penna-pass-tab-2'),
+                label: '二采词',
+                selected: !p1,
+                accent: pass2Color,
+                onTap: () => vm.switchEditingPass(2, emitCallback: true),
+              ),
+            ],
+          ),
+        ),
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            key: const ValueKey('penna-same-prompts-toggle'),
+            onTap: () => vm.setSamePromptsFromPane(!vm.samePrompts),
+            child: AnimatedContainer(
+              duration: Motion.base,
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: vm.samePrompts ? pass2Bg : PennaColors.card,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(
+                  color: vm.samePrompts ? pass2Border : PennaColors.border,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    vm.samePrompts ? Icons.link : Icons.link_off,
+                    size: 13,
+                    color: vm.samePrompts ? pass2Color : PennaColors.slate500,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    vm.samePrompts ? '同提示词锁定' : '独立二采词',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: vm.samePrompts ? pass2Color : PennaColors.slate500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

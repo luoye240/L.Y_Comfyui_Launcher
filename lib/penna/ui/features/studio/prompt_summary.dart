@@ -21,7 +21,9 @@ class _SummarySectionState extends State<_SummarySection> {
 
   @override
   Widget build(BuildContext context) {
-    final prompt = vm.finalPrompt;
+    final p1Prompt = vm.pass1FinalPrompt;
+    final p2Prompt = vm.pass2FinalPrompt;
+    final isDual = vm.dualPass;
     final runner = vm.comfy;
     return Column(
       children: [
@@ -61,7 +63,10 @@ class _SummarySectionState extends State<_SummarySection> {
             color: PennaColors.editorBg,
             child: _images
                 ? _ComfyStrip(runner: runner)
-                : prompt.isEmpty && vm.tags.isEmpty && vm.promptLog.isEmpty
+                : p1Prompt.isEmpty &&
+                      p2Prompt.isEmpty &&
+                      vm.tags.isEmpty &&
+                      vm.promptLog.isEmpty
                 ? Center(
                     child: Text(
                       tr('暂无内容'),
@@ -86,11 +91,15 @@ class _SummarySectionState extends State<_SummarySection> {
                           ),
                           const SizedBox(height: 12),
                         ],
-                        if (prompt.isNotEmpty) ...[
+                        if (p1Prompt.isNotEmpty) ...[
                           _CopyCard(
                             icon: Icons.verified_outlined,
-                            iconColor: PennaColors.accent,
-                            title: vm.pages.length > 1
+                            iconColor: isDual
+                                ? PennaColors.primary
+                                : PennaColors.accent,
+                            title: isDual
+                                ? '① 一采最终提示词'
+                                : vm.pages.length > 1
                                 ? tr(
                                     '最终提示词 · {0}'
                                     ' · 第 {1} 页',
@@ -100,7 +109,7 @@ class _SummarySectionState extends State<_SummarySection> {
                                     ],
                                   )
                                 : tr('最终提示词'),
-                            text: prompt,
+                            text: p1Prompt,
                             toast: tr('已复制'),
                             onCopied: vm.recordPrompt,
                             extra: Row(
@@ -130,6 +139,46 @@ class _SummarySectionState extends State<_SummarySection> {
                               ],
                             ),
                           ),
+                        ],
+                        if (isDual) ...[
+                          const SizedBox(height: 10),
+                          if (vm.samePrompts)
+                            PennaCard(
+                              color: const Color(0xFFF5F3FF),
+                              borderColor: const Color(0xFFDDD6FE),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.link,
+                                    size: 14,
+                                    color: Color(0xFF6D28D9),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      '② 二采最终提示词：已开启「同提示词」，直接沿用上方一采提示词',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: const Color(0xFF4C1D95),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else if (p2Prompt.isNotEmpty)
+                            _CopyCard(
+                              icon: Icons.auto_awesome_outlined,
+                              iconColor: const Color(0xFF6D28D9),
+                              title: '② 二采最终提示词',
+                              text: p2Prompt,
+                              toast: tr('已复制'),
+                            ),
                         ],
                         if (vm.promptLog.isNotEmpty) ...[
                           const SizedBox(height: 14),

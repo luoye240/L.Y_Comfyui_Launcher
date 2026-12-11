@@ -537,7 +537,7 @@ const factoryPresets = [
 
 /// 全部用户设置。[secrets] 单独加密保存,不进 [toJson]。
 /// 思考强度,滑块上从左到右。
-const thinkingLevels = ['low', 'medium', 'high', 'xhigh'];
+const thinkingLevels = ['off', 'low', 'medium', 'high', 'xhigh'];
 
 /// [AppConfig.contextPages] 能选的几档;0 是不限。
 const contextPageChoices = [2, 4, 8, 16, 0];
@@ -568,6 +568,7 @@ class AppConfig {
     this.paraphrase = true,
     this.presets = factoryPresets,
     this.activePresetId = defaultPresetId,
+    this.pass2PresetId = defaultPresetId,
     this.fontLatin = '',
     this.fontCjk = '',
     this.agentAvatar = '',
@@ -668,6 +669,7 @@ class AppConfig {
       activePresetId: m['trialPreset'] == true
           ? mossPresetId
           : m['activePresetId'] as String? ?? defaultPresetId,
+      pass2PresetId: m['pass2PresetId'] as String? ?? defaultPresetId,
       fontLatin: m['fontLatin'] as String? ?? '',
       fontCjk: m['fontCjk'] as String? ?? '',
       agentAvatar: m['agentAvatar'] as String? ?? '',
@@ -858,6 +860,9 @@ class AppConfig {
   final bool paraphrase;
   final List<AgentPreset> presets;
   final String activePresetId;
+
+  /// 开启双采串联时,二采提示词用的 Preset id(与一采共用 [presets])。
+  final String pass2PresetId;
 
   /// 用户指定的英文 / 中文字体名;空串表示用内置字体。
   final String fontLatin;
@@ -1063,6 +1068,7 @@ class AppConfig {
     'paraphrase': paraphrase,
     'presets': [for (final p in presets) p.toJson()],
     'activePresetId': activePresetId,
+    'pass2PresetId': pass2PresetId,
     'presetsVersion': _presetsVersion,
     'fontLatin': fontLatin,
     'fontCjk': fontCjk,
@@ -1127,6 +1133,11 @@ class AppConfig {
     orElse: () => presets.first,
   );
 
+  AgentPreset get pass2Preset => presets.firstWhere(
+    (p) => p.id == pass2PresetId,
+    orElse: () => activePreset,
+  );
+
   String llmKey(String llmId) => secrets[llmSecretKey(llmId)] ?? '';
 
   /// 这个接口登录过 Grok 账号。
@@ -1177,6 +1188,7 @@ class AppConfig {
     bool? paraphrase,
     List<AgentPreset>? presets,
     String? activePresetId,
+    String? pass2PresetId,
     String? fontLatin,
     String? fontCjk,
     String? agentAvatar,
@@ -1243,6 +1255,7 @@ class AppConfig {
     paraphrase: paraphrase ?? this.paraphrase,
     presets: presets ?? this.presets,
     activePresetId: activePresetId ?? this.activePresetId,
+    pass2PresetId: pass2PresetId ?? this.pass2PresetId,
     fontLatin: fontLatin ?? this.fontLatin,
     fontCjk: fontCjk ?? this.fontCjk,
     agentAvatar: agentAvatar ?? this.agentAvatar,
@@ -1415,6 +1428,7 @@ extension PresetEditing on AppConfig {
     return copyWith(
       presets: rest,
       activePresetId: activePresetId == id ? rest.first.id : activePresetId,
+      pass2PresetId: pass2PresetId == id ? rest.first.id : pass2PresetId,
     );
   }
 }
