@@ -19,6 +19,7 @@ import '../studio/activity_bar.dart';
 import '../studio/right_bar.dart';
 import '../studio/chat_pane.dart';
 import '../studio/page_strip.dart';
+import '../studio/send_to_draft.dart';
 import '../studio/studio_view_model.dart';
 import 'layout_board.dart';
 import 'layout_camera.dart';
@@ -168,13 +169,14 @@ class _LayoutPageState extends State<LayoutPage> {
     });
   }
 
-  void _toDraft() {
-    final problem = widget.vm.restorePrompt((
-      time: DateTime.now(),
-      text: board.json,
-    ), title: tr('区域控制'));
-    if (problem != null) return showToast(context, problem, warn: true);
-    widget.onOpenStudio();
+  Future<void> _toDraft() async {
+    final sent = await sendPromptToStudio(
+      context,
+      widget.vm,
+      board.json,
+      title: tr('区域控制'),
+    );
+    if (mounted && sent) widget.onOpenStudio();
   }
 
   /// 「交给 Agent」:照画板现在的形状、视角、灯光、体块写描述(唯一的入口,见 [handOverRequest])。
@@ -643,6 +645,7 @@ class _TopBar extends StatelessWidget {
                           icon: const Icon(Icons.swap_horiz),
                           onPressed: board.swap,
                         ),
+                        const SizedBox(width: 4),
                         LayoutSizePicker(board: board, snap: snap),
                         const SizedBox(width: 4),
                         _PerspectiveButton(board: board),

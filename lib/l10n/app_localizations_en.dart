@@ -21468,4 +21468,745 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wbAgentManagedInPanelHint =>
       'Multiple instructions configured; add, toggle, edit, or remove individual items in the Agent panel Instructions tab.';
+
+  @override
+  String get wbCompareNow => 'Compare with current image';
+
+  @override
+  String get wbComparePin => 'Set as baseline A';
+
+  @override
+  String get wbCompareUnpin => 'Clear baseline';
+
+  @override
+  String get wbCompareWithA => 'Compare with A';
+
+  @override
+  String get wbCompareGroup => 'Add to experiment';
+
+  @override
+  String get wbCompareLeave => 'Remove from experiment';
+
+  @override
+  String get wbCompareExperiments => 'Experiment';
+
+  @override
+  String get wbCompareTitle => 'History comparison';
+
+  @override
+  String get wbCompareFirst => 'Pass 1';
+
+  @override
+  String get wbCompareSecond => 'Pass 2';
+
+  @override
+  String get wbCompareSwap => 'Swap A and B';
+
+  @override
+  String get wbCompareOnly => 'Changes only';
+
+  @override
+  String get wbCompareUnknown => 'Unknown';
+
+  @override
+  String get wbCompareAbsent => 'Not loaded';
+
+  @override
+  String get wbCompareEmpty => 'Known settings match';
+
+  @override
+  String get wbCompareCaution => 'Multiple changes. Effects may be combined.';
+
+  @override
+  String get wbComparePartial => 'Incomplete settings · view only';
+
+  @override
+  String get wbCompareVerify => 'Test change';
+
+  @override
+  String get wbCompareConfirm =>
+      'Generate once using A, replacing only this setting.';
+
+  @override
+  String get wbCompareReuse =>
+      'Reuse A’s reference inputs on the current ComfyUI server.';
+
+  @override
+  String get wbCompareBlocked =>
+      'Cannot reproduce this change. Check workflow, models and inputs.';
+
+  @override
+  String get wbCompareQueued =>
+      'Test submitted. The result will be compared with A.';
+
+  @override
+  String get wbCompareDenoise => 'Denoise';
+
+  @override
+  String get wbCompareRename => 'Same fingerprint, different name';
+
+  @override
+  String get wbCompareInput => 'First-pass input';
+
+  @override
+  String get wbCompareInputDiff =>
+      'Different inputs. Test a pass 2 setting with A’s input.';
+
+  @override
+  String get wbCompareDifferent => 'Different snapshot';
+
+  @override
+  String get wbCompareSplit => 'Wipe';
+
+  @override
+  String get wbCompareSide => 'Side by side';
+
+  @override
+  String get wbCompareSingle => 'Single';
+
+  @override
+  String get wbCompareLock => 'Lock divider';
+
+  @override
+  String get wbCompareUnlock => 'Unlock divider';
+
+  @override
+  String get wbCompareShow => 'Show settings';
+
+  @override
+  String get wbCompareHide => 'Hide settings';
+
+  @override
+  String get wbComparePick => 'Choose another completed image';
+
+  @override
+  String get wbCompareSameSource => 'Saved settings only';
+
+  @override
+  String get wbCompareTestResult => 'Test result';
+
+  @override
+  String get lyControlTitle => 'External agents';
+
+  @override
+  String get lyControlEnable => 'Enable for this session';
+
+  @override
+  String get lyControlStop =>
+      'Stop access and request cancellation of external jobs';
+
+  @override
+  String get lyControlScope => 'Permissions';
+
+  @override
+  String get lyControlNotice =>
+      'Local only. Apply permissions while active. Stopping a session revokes its token. Clients in the same session share a budget.';
+
+  @override
+  String get lyControlModels => 'List models, samplers and schedulers';
+
+  @override
+  String get lyControlFlows => 'Inspect workflow catalogue';
+
+  @override
+  String get lyControlLoras => 'List and use all LoRAs';
+
+  @override
+  String get lyControlCombos => 'List all LoRA combinations and weights';
+
+  @override
+  String get lyControlGenerate =>
+      'Allow generation on the connected ComfyUI server';
+
+  @override
+  String get lyControlBudget => 'Job budget';
+
+  @override
+  String get lyControlRemaining => 'Jobs remaining';
+
+  @override
+  String get lyControlPrivate =>
+      'History and private records stay local. Select references separately. Style sessions can access new thumbnails. Generation settings go to ComfyUI.';
+
+  @override
+  String get lyControlPort => 'Local port';
+
+  @override
+  String get lyControlFailed =>
+      'Unable to start. Check port availability and authorization settings.';
+
+  @override
+  String get lyControlScript =>
+      'Authorized by startup script. Use the original terminal. Stop to authorize here.';
+
+  @override
+  String get lyControlConnect => 'Client setup';
+
+  @override
+  String get lyControlCopyToken => 'Copy session token';
+
+  @override
+  String get lyControlCopyCli => 'Copy PowerShell commands';
+
+  @override
+  String get lyControlGuide =>
+      'Legacy setup: copy the token into a hidden PowerShell prompt only if you need the environment-based CLI. For DSH use paired local MCP above.';
+
+  @override
+  String get lyControlClients => 'Recent clients (self-reported)';
+
+  @override
+  String get lyControlAudit => 'Activity (last 100 requests)';
+
+  @override
+  String get lyControlEmpty => 'No requests yet';
+
+  @override
+  String get lyControlCopyFailed => 'Copy failed';
+
+  @override
+  String get lyControlMissing =>
+      'Client missing. Check the tools directory in the package.';
+
+  @override
+  String get kbTitle => 'LoRA knowledge';
+
+  @override
+  String get kbRead => 'Read shared public metadata and AI notes';
+
+  @override
+  String get kbResearch => 'Request permitted online lookups';
+
+  @override
+  String get kbAnnotate => 'Append AI notes without replacing sources';
+
+  @override
+  String get kbSource => 'Source';
+
+  @override
+  String get kbUnknown => 'Unknown source';
+
+  @override
+  String get kbPrivate => 'Private model';
+
+  @override
+  String get kbRemoved => 'Removed or archived';
+
+  @override
+  String get kbSelf => 'Self-trained';
+
+  @override
+  String get kbWeb => 'Other website';
+
+  @override
+  String get kbAuthor => 'Author';
+
+  @override
+  String get kbOriginal => 'Original name';
+
+  @override
+  String get kbLink =>
+      'Source URL (use the model repository root for Hugging Face)';
+
+  @override
+  String get kbNotes => 'Original description or notes (local only)';
+
+  @override
+  String get kbWeight => 'Suggested weight';
+
+  @override
+  String get kbBase => 'Base model';
+
+  @override
+  String get kbObserved => 'Local experiment notes';
+
+  @override
+  String get kbHeader =>
+      'Choose model, read training metadata and calculate SHA-256';
+
+  @override
+  String get kbNoHash => 'No full hash yet. Offline notes are available.';
+
+  @override
+  String get kbImport => 'Import text notes';
+
+  @override
+  String get kbOnline => 'Allow online lookup for this model';
+
+  @override
+  String get kbShare =>
+      'Share public metadata and AI notes with external agents';
+
+  @override
+  String get kbPrivacy =>
+      'Civitai receives the model hash. Hugging Face receives only the repository name. No file uploads. Private models stay offline and unshared.';
+
+  @override
+  String get kbLookup => 'Save and look up (cache first)';
+
+  @override
+  String get kbRefresh => 'Save and refresh online';
+
+  @override
+  String get kbPublic => 'Cached public metadata';
+
+  @override
+  String get kbAI => 'AI notes (unverified)';
+
+  @override
+  String get kbMatched => 'Hash verified';
+
+  @override
+  String get kbUnverified => 'Unverified match';
+
+  @override
+  String get kbMissing => 'No public match';
+
+  @override
+  String get kbError => 'Lookup failed. Existing data retained.';
+
+  @override
+  String get kbInvalid => 'Check the file, hash, source URL and permissions.';
+
+  @override
+  String get kbTraining =>
+      'Training metadata (frequent tags are not necessarily triggers)';
+
+  @override
+  String get labTitle => 'LoRA lab';
+
+  @override
+  String get labSweep => 'Weight sweep';
+
+  @override
+  String get labOff => 'Off';
+
+  @override
+  String get labAblate => 'Disable one at a time';
+
+  @override
+  String get labHint =>
+      'Reuse the history seed and settings. Each trial starts from A. Up to 12 new images, weights −2 to 2.';
+
+  @override
+  String get labStart => 'Generate';
+
+  @override
+  String get labStop => 'Stop after current';
+
+  @override
+  String get labSave => 'Save to LoRA profiles';
+
+  @override
+  String get labSaved => 'Saved';
+
+  @override
+  String get labAi => 'Summarize with AI';
+
+  @override
+  String get labSend => 'Send only this text to the current model';
+
+  @override
+  String get labTags =>
+      'Preferred,Sharper lines,Richer colors,Softer,More detail,Stronger style,Layout shift,Artifacts';
+
+  @override
+  String get labError =>
+      'Check weights and count. Select a complete record with editable active LoRAs.';
+
+  @override
+  String get labBusy =>
+      'Wait for an idle queue and connect to the original server.';
+
+  @override
+  String get labFailed => 'Trial interrupted. Completed results kept.';
+
+  @override
+  String get labAiError => 'Check the agent HTTP model and connection.';
+
+  @override
+  String get styleScope =>
+      'Style iteration (new results only). Thumbnails may reach external models.';
+
+  @override
+  String get styleLoop => 'Style matching';
+
+  @override
+  String get stylePause => 'Pause new jobs and previews';
+
+  @override
+  String get styleResume => 'Resume iterations';
+
+  @override
+  String get effectTitle => 'Combo effects';
+
+  @override
+  String get effectSame => 'Same order and weights';
+
+  @override
+  String get effectVariant => 'Different weights or order';
+
+  @override
+  String get effectPin => 'Example';
+
+  @override
+  String get effectScenes =>
+      'Portrait,Full body,Group,Landscape,Architecture,Still life,Other';
+
+  @override
+  String get effectEvidence => 'Same recipe ratings by scene';
+
+  @override
+  String get effectMissing => 'History unavailable or combo changed';
+
+  @override
+  String get effectHint =>
+      'Only enabled LoRAs are matched. Star examples and select two to compare. Variants are counted separately.';
+
+  @override
+  String get effectEmpty =>
+      'No matches yet. Apply the combo and generate an image.';
+
+  @override
+  String get effectScene => 'Scene';
+
+  @override
+  String get effectRemove => 'Clear this rating';
+
+  @override
+  String get lyGuideTitle => 'Agent instructions';
+
+  @override
+  String get lyCommandsTitle => 'CLI / MCP reference';
+
+  @override
+  String get lyGuideHint =>
+      'Copy or edit the handoff instructions. These words do not grant permissions.';
+
+  @override
+  String get lyFindCommand => 'Find a command or parameter';
+
+  @override
+  String get lyHelpFailed => 'Unable to read or save the local guide.';
+
+  @override
+  String get lyPairDsh => 'Pair DSH';
+
+  @override
+  String get lyForgetDsh => 'Unpair DSH';
+
+  @override
+  String get lyPairTrust =>
+      'Trust this Windows user to use the locally paired bridge while a workbench session is open? Do not use a shared Windows account.';
+
+  @override
+  String get lyForgetWarn =>
+      'End this workbench control session and forget the local pairing? DSH itself will not be restarted.';
+
+  @override
+  String get lyApplyScope => 'Apply permissions now';
+
+  @override
+  String get lyScopeApplyHint =>
+      'Use the displayed permissions for the current session? New calls use them immediately; work already submitted to ComfyUI may finish.';
+
+  @override
+  String get lyFlowGrants => 'Workflow and sampler permissions';
+
+  @override
+  String get lyFlowGrantHint =>
+      'Supported workflows and exposed sampling fields start enabled. Expand a workflow to set exceptions.';
+
+  @override
+  String get lyScopeRevision => 'Effective permission revision';
+
+  @override
+  String get lyDshTitle => 'DeepSeek Harness · local MCP';
+
+  @override
+  String get lyDshPaired => 'Local bridge paired';
+
+  @override
+  String get lyDshUnpaired => 'Local bridge not paired';
+
+  @override
+  String get lyDshSetup =>
+      'Configure a stdio MCP server once in DSH. Use the command and arguments below, without an environment token. After opening or switching a workbench session, ask for ly_status first.';
+
+  @override
+  String get lyDshCopy => 'Copy stdio MCP setup';
+
+  @override
+  String get lyLoraList => 'LoRA library';
+
+  @override
+  String get lyLoraPolicy => 'Knowledge defaults';
+
+  @override
+  String get lyLoraPolicyHelp =>
+      'Defaults apply to new items without initiating network requests. Existing overrides remain. Private data is not shared.';
+
+  @override
+  String get lyLoraCounts =>
+      'Existing profiles: inherited / overridden / private';
+
+  @override
+  String get lyLoraLegacy =>
+      'Also inherit ambiguous legacy flags (overwrites those old choices)';
+
+  @override
+  String get lyWorkflowRecipes => 'Workflow configurations';
+
+  @override
+  String get lyWorkflowRecipeHint =>
+      'Only this workflow’s configurations are shown. Captures ordered LoRAs, weights and samplers, never prompts.';
+
+  @override
+  String get lyRecipeDuplicate => 'This name already exists';
+
+  @override
+  String get lyRecipeUnavailable =>
+      'Not applied: required nodes or LoRAs are unavailable';
+
+  @override
+  String get lyConfirmRecipe =>
+      'Replace unsaved LoRAs and sampling settings? Both prompts stay untouched.';
+
+  @override
+  String get lyDirectOn => 'Grant all fields';
+
+  @override
+  String get lyDirectOff => 'Revoke';
+
+  @override
+  String get lyDirectIssue => 'Granted, execution blocked';
+
+  @override
+  String get lyDirectReady => 'Granted for this session · all editable fields';
+
+  @override
+  String get lyDirectStaged => 'Applies on session start';
+
+  @override
+  String get lyDirectNeedGenerate => 'Workflow granted. Enable generation.';
+
+  @override
+  String get lyDirectNeedRef => 'Granted. Select a reference image.';
+
+  @override
+  String get lyDirectHint =>
+      'Grant all fields allows this session to run local custom nodes and embedded LoRAs. Only grant trusted workflows. References are separate.';
+
+  @override
+  String get lyUiOverview => 'Overview';
+
+  @override
+  String get lyUiFlows => 'Workflows';
+
+  @override
+  String get lyUiResources => 'Permissions';
+
+  @override
+  String get lyUiConnect => 'Connect';
+
+  @override
+  String get lyUiActivity => 'Activity';
+
+  @override
+  String get lyUiLive => 'Live';
+
+  @override
+  String get lyUiDraft => 'Pending';
+
+  @override
+  String get lyUiNext => 'On start';
+
+  @override
+  String get lyUiSearch => 'Search by name or ID';
+
+  @override
+  String get lyUiEmpty => 'No matching workflows';
+
+  @override
+  String get lyUiStop => 'Stop session';
+
+  @override
+  String get lyUiPause => 'Pause';
+
+  @override
+  String get lyUiReady => 'Ready to generate';
+
+  @override
+  String get lyUiBlocked => 'Unavailable';
+
+  @override
+  String get lyUiOffline => 'ComfyUI disconnected';
+
+  @override
+  String get lyUiChanged => 'Workflow or server changed. Grant access again.';
+
+  @override
+  String get lyUiNoBudget => 'Budget exhausted';
+
+  @override
+  String get lyUiIdle => 'Idle';
+
+  @override
+  String get lyUiReview => 'Awaiting review';
+
+  @override
+  String get lyUiDone => 'Finished';
+
+  @override
+  String get lyUiBest => 'Best result';
+
+  @override
+  String get lyUiSampling => 'Sampling parameters';
+
+  @override
+  String get lyUiInputs => 'Inputs and configuration';
+
+  @override
+  String get lyUiGrant => 'Full grant';
+
+  @override
+  String get lyUiNone => 'Generation disabled';
+
+  @override
+  String get lyUiStyle => 'Style iteration only';
+
+  @override
+  String get lyUiMode => 'Generation';
+
+  @override
+  String get lyUiLimit => 'Round limit reached';
+
+  @override
+  String get lyUiMatched => 'Goal reached';
+
+  @override
+  String get lyUiPlateau => 'Plateau reached';
+
+  @override
+  String get lyUiScope => 'Permissions changed';
+
+  @override
+  String get lyUiFailed => 'Iteration failed';
+
+  @override
+  String get lyUiPaused => 'Paused';
+
+  @override
+  String get lyHubLab => 'Lab';
+
+  @override
+  String get lyHubRecords => 'Experiments';
+
+  @override
+  String get lyHubProfiles => 'Profiles';
+
+  @override
+  String get lyHubInbox => 'Uncatalogued';
+
+  @override
+  String get lyHubWorks => 'View works';
+
+  @override
+  String get lyHubChoose => 'Choose a work as the baseline';
+
+  @override
+  String get lyHubNoWork =>
+      'Add to generation and create a baseline image first.';
+
+  @override
+  String get lyHubNoProfile => 'No saved profile';
+
+  @override
+  String get lyHubInspect => 'Inspect';
+
+  @override
+  String get lyHubTested => 'Tested';
+
+  @override
+  String get lyHubUntested => 'Untested';
+
+  @override
+  String get lyHubCompare => 'Selected for comparison';
+
+  @override
+  String get lyHubAdded => 'Added to generation';
+
+  @override
+  String get lyTools => 'Tools';
+
+  @override
+  String get lyPrism => 'Prism tank';
+
+  @override
+  String get lyReserved => 'Reserved for a future release';
+
+  @override
+  String get lyPreset => 'Canvas presets';
+
+  @override
+  String get lyExcludeNai => 'Exclude NAI';
+
+  @override
+  String get lyArchived => 'Saved by AI';
+
+  @override
+  String get lyCached => 'Public info cached';
+
+  @override
+  String get lyIntro => 'Model description';
+
+  @override
+  String get lyProtected => 'Manual description protected on refresh';
+
+  @override
+  String get lyCandidate => 'Suggested description';
+
+  @override
+  String get lyAdopt => 'Use suggestion';
+
+  @override
+  String get lyKeep => 'Keep my description';
+
+  @override
+  String get lyIntroHint =>
+      'Your saved edits take priority. Source notes are kept separately.';
+
+  @override
+  String get lyNoIntro => 'No description yet. Add your own.';
+
+  @override
+  String get lyPrior => 'Previous manual description';
+
+  @override
+  String get lySingle => 'Single LoRA';
+
+  @override
+  String get lySeparate => 'Ungroup';
+
+  @override
+  String get lyGroupRemove =>
+      'Remove this group from the current setup? The saved preset will stay in your library.';
+
+  @override
+  String get lySkip => 'Skip duplicates';
+
+  @override
+  String get lyRes => 'Resolution';
+
+  @override
+  String get lyRememberSize => 'Save current size';
+
+  @override
+  String get lySizeFull => 'Saved sizes full. Manage them in Region Control.';
+
+  @override
+  String get lyLensFail => 'Cannot load LoRA Lens. Check the WebView2 runtime.';
+
+  @override
+  String get lyAdjusted => 'Edited';
 }

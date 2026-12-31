@@ -20,22 +20,33 @@ class _WorkbenchObfuscationPage extends StatefulWidget {
     super.key,
     this.active = true,
     this.takePendingInputs,
+    this.botSubmenuForBytes,
   });
 
   final bool active;
   final List<({String name, Uint8List bytes, String? path})> Function()?
   takePendingInputs;
+  final WorkbenchBotSubmenuConfig? Function(Uint8List bytes)?
+  botSubmenuForBytes;
 
   @override
   State<_WorkbenchObfuscationPage> createState() =>
       _WorkbenchObfuscationPageState();
 }
 
+enum _ToolPage { original, lens, mask, prism }
+
 class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
   final _pageFocus = FocusNode(debugLabel: 'workbench-obfuscation-focus');
   final _items = <_ObfuscationItem>[];
   int _selected = 0;
   ComfyUIObfuscationMode _mode = ComfyUIObfuscationMode.auto;
+  _ToolPage _tool = _ToolPage.original;
+  final _loaded = <_ToolPage>{};
+  void _selectTool(_ToolPage page) => setState(() {
+    _tool = page;
+    _loaded.add(page);
+  });
   bool _dragOver = false;
   int _generation = 0;
 
@@ -70,12 +81,13 @@ class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
   void consumePendingInputs() {
     final pending = widget.takePendingInputs?.call() ?? const [];
     if (pending.isNotEmpty) {
+      if (_tool != _ToolPage.original) _selectTool(_ToolPage.original);
       unawaited(_addInputs(pending));
     }
   }
 
   void pasteFromClipboardShortcut() {
-    if (widget.active) {
+    if (widget.active && _tool == _ToolPage.original) {
       unawaited(_pasteFromClipboard());
     }
   }
@@ -241,7 +253,9 @@ class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       await writeImageBytesToClipboardAsPng(output.pngBytes);
-      messenger?.showSnackBar(SnackBar(content: Text(l10n.wbObfuscationCopied)));
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.wbObfuscationCopied)),
+      );
     } catch (error) {
       messenger?.showSnackBar(
         SnackBar(content: Text('${l10n.wbCopyImageFailed}: $error')),
@@ -268,7 +282,9 @@ class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
     final outPath = path.toLowerCase().endsWith('.png') ? path : '$path.png';
     await File(outPath).writeAsBytes(output.pngBytes);
     if (!mounted) return;
-    messenger?.showSnackBar(SnackBar(content: Text(l10n.wbObfuscationSaved(1))));
+    messenger?.showSnackBar(
+      SnackBar(content: Text(l10n.wbObfuscationSaved(1))),
+    );
   }
 
   Future<void> _saveAll() async {
@@ -315,6 +331,89 @@ class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Material(
+      color: WorkbenchTokens.canvas,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: 6,
+                children: [
+                  for (final (page, key, title) in [
+                    (
+                      _ToolPage.original,
+                      'tools-obfuscation',
+                      l.wbObfuscationTitle,
+                    ),
+                    (_ToolPage.lens, 'tools-lens', 'LoRA Lens'),
+                    (_ToolPage.mask, 'tools-mask', '图层打码台'),
+                    (_ToolPage.prism, 'tools-prism', l.lyPrism),
+                  ])
+                    WorkbenchPanelTab(
+                      key: ValueKey(key),
+                      label: title,
+                      selected: _tool == page,
+                      onTap: () => _selectTool(page),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                for (final page in [_ToolPage.lens, _ToolPage.mask])
+                  if (_loaded.contains(page))
+                    Offstage(
+                      key: ValueKey(page),
+                      offstage: _tool != page || !widget.active,
+                      child: TickerMode(
+                        enabled: _tool == page && widget.active,
+                        child: _OfflineHtmlTool(mask: page == _ToolPage.mask),
+                      ),
+                    ),
+                if (_tool == _ToolPage.original || _tool == _ToolPage.prism)
+                  _tool == _ToolPage.prism
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.layers_outlined,
+                                size: 30,
+                                color: WorkbenchTokens.muted,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                l.lyPrism,
+                                style: UiText.sans(16, weight: FontWeight.w600),
+                              ),
+                              Text(
+                                l.lyReserved,
+                                style: UiText.sans(
+                                  13,
+                                  color: WorkbenchTokens.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : _obfuscationBody(context),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _obfuscationBody(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -408,6 +507,9 @@ class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
                                 title: l10n.wbObfuscationOriginal,
                                 subtitle: current.name,
                                 bytes: current.inputBytes,
+                                botSubmenu: widget.botSubmenuForBytes?.call(
+                                  current.inputBytes,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 14),
@@ -419,9 +521,10 @@ class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
                                     l10n.wbObfuscationActionDeobfuscated,
                                   ComfyUIObfuscationAction.obfuscated =>
                                     l10n.wbObfuscationActionObfuscated,
-                                  null => current.processing
-                                      ? l10n.wbObfuscationProcessing
-                                      : current.error ?? '',
+                                  null =>
+                                    current.processing
+                                        ? l10n.wbObfuscationProcessing
+                                        : current.error ?? '',
                                 },
                                 badgeColor: switch (current.output?.action) {
                                   ComfyUIObfuscationAction.deobfuscated =>
@@ -436,6 +539,11 @@ class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
                                 onDoubleTapCopy: current.output != null
                                     ? () => _copyResult(current)
                                     : null,
+                                botSubmenu: current.output != null
+                                    ? widget.botSubmenuForBytes?.call(
+                                        current.output!.pngBytes,
+                                      )
+                                    : null,
                               ),
                             ),
                           ],
@@ -448,7 +556,8 @@ class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: _items.length,
-                            separatorBuilder: (_, _) => const SizedBox(width: 8),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
                             itemBuilder: (context, index) {
                               final item = _items[index];
                               final selected = index == _selected;
@@ -472,7 +581,8 @@ class _WorkbenchObfuscationPageState extends State<_WorkbenchObfuscationPage> {
                                     fit: StackFit.expand,
                                     children: [
                                       Image.memory(
-                                        item.output?.pngBytes ?? item.inputBytes,
+                                        item.output?.pngBytes ??
+                                            item.inputBytes,
                                         fit: BoxFit.cover,
                                         cacheWidth: 160,
                                       ),
@@ -617,6 +727,7 @@ class _ObfuscationPreviewCard extends StatelessWidget {
     this.loading = false,
     this.error,
     this.onDoubleTapCopy,
+    this.botSubmenu,
   });
 
   final String title;
@@ -626,6 +737,7 @@ class _ObfuscationPreviewCard extends StatelessWidget {
   final bool loading;
   final String? error;
   final VoidCallback? onDoubleTapCopy;
+  final WorkbenchBotSubmenuConfig? botSubmenu;
 
   @override
   Widget build(BuildContext context) {
@@ -698,16 +810,14 @@ class _ObfuscationPreviewCard extends StatelessWidget {
                         context,
                         globalPosition: details.globalPosition,
                         memoryBytes: bytes,
+                        botSubmenu: botSubmenu,
                       ),
                     ),
                     child: InteractiveViewer(
                       minScale: 0.5,
                       maxScale: 6.0,
                       child: Center(
-                        child: Image.memory(
-                          bytes!,
-                          fit: BoxFit.contain,
-                        ),
+                        child: Image.memory(bytes!, fit: BoxFit.contain),
                       ),
                     ),
                   ),

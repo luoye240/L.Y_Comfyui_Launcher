@@ -349,4 +349,148 @@ void main() {
       ('rg_active.safetensors', 0.6, 0.6),
     ]);
   });
+
+  test('does not misclassify Lora Stacker as modelOnly when consumers are missing or routed via Reroute', () {
+    final graph = <String, dynamic>{
+      'ckpt': {'class_type': 'CheckpointLoaderSimple', 'inputs': {}},
+      'stacker_isolated': {
+        'class_type': 'Lora Stacker (LoraManager)',
+        'inputs': {
+          'loras': [
+            {'name': 'iso_lora', 'strength': 0.8, 'clipStrength': 0.7, 'active': true},
+          ],
+        },
+      },
+      'reroute': {
+        'class_type': 'Reroute',
+        'inputs': {'': ['stacker_isolated', 0]},
+      },
+      'loader': {
+        'class_type': 'Lora Loader (LoraManager)',
+        'inputs': {
+          'model': ['ckpt', 0],
+          'clip': ['ckpt', 1],
+          'lora_stack': ['reroute', 0],
+          'loras': {'__value__': <Object>[]},
+        },
+      },
+      'standalone_stacker': {
+        'class_type': 'Lora Stacker (LoraManager)',
+        'inputs': {
+          'loras': [
+            {'name': 'stack_only', 'strength': 0.9, 'clipStrength': 0.85, 'active': true},
+          ],
+        },
+      },
+    };
+    final groups = comfyUIWorkflowLoraGroups(graph);
+    final isolated = groups.singleWhere((g) => g.node == 'stacker_isolated');
+    final standalone = groups.singleWhere((g) => g.node == 'standalone_stacker');
+    expect(isolated.modelOnly, isFalse);
+    expect(standalone.modelOnly, isFalse);
+  });
+
+  test(
+    'syncs LoraManager inputs.text when template LoRAs are removed, toggled, or replaced by additions',
+    () {
+      final graph = <String, dynamic>{
+        'base': {'class_type': 'CheckpointLoaderSimple', 'inputs': {}},
+        '943': {
+          'class_type': 'Lora Loader (LoraManager)',
+          'inputs': {
+            'model': ['base', 0],
+            'text':
+                '<lora:old_removed:0.60> <lora:old_disabled:0.50> <lora:old_kept:0.40>',
+            'loras': {
+              '__value__': [
+                {
+                  'name': 'old_removed',
+                  'strength': '0.60',
+                  'clipStrength': '0.60',
+                  'active': true,
+                },
+                {
+                  'name': 'old_disabled',
+                  'strength': '0.50',
+                  'clipStrength': '0.50',
+                  'active': true,
+                },
+                {
+                  'name': 'old_kept',
+                  'strength': '0.40',
+                  'clipStrength': '0.40',
+                  'active': true,
+                },
+              ],
+            },
+          },
+        },
+        'out': {
+          'class_type': 'PreviewImage',
+          'inputs': {
+            'images': ['943', 0],
+          },
+        },
+      };
+      final template = WorkflowTemplate(
+        id: 'moss-sync',
+        version: '1',
+        name: 'MOSS',
+        description: '',
+        workflowJson: graph,
+        slots: const [
+          WorkflowSlot(
+            id: 'image',
+            direction: SlotDirection.output,
+            dataType: SlotDataType.image,
+            nodeId: 'out',
+            label: 'Output',
+          ),
+        ],
+      );
+      final groups = comfyUIWorkflowLoraGroups(graph);
+      final entries = groups.single.entries;
+      final params = ComfyUITextToImageParameters(
+        importedWorkflow: template,
+        positive: 'p',
+        seed: 1,
+        workflowLoraEdits: [
+          ComfyUIWorkflowLoraEdit(
+            templateId: template.id,
+            version: template.version,
+            key: entries[0].key,
+            removed: true,
+          ),
+          ComfyUIWorkflowLoraEdit(
+            templateId: template.id,
+            version: template.version,
+            key: entries[1].key,
+            active: false,
+          ),
+        ],
+        loras: const [
+          ComfyUILora(
+            name: r'MOSS Image\new_style.safetensors',
+            workflowNode: '943',
+            modelStrength: 0.75,
+            clipStrength: 0.75,
+            active: true,
+          ),
+          ComfyUILora(
+            name: r'MOSS Image\off_style.safetensors',
+            workflowNode: '943',
+            modelStrength: 0.3,
+            active: false,
+          ),
+        ],
+      );
+
+      final built = ComfyUITextToImage.build(params);
+      final text = built['943']['inputs']['text'] as String;
+      expect(text, isNot(contains('old_removed')));
+      expect(text, isNot(contains('old_disabled')));
+      expect(text, isNot(contains('off_style')));
+      expect(text, '<lora:old_kept:0.40> <lora:new_style:0.75>');
+    },
+  );
 }

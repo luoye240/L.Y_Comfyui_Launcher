@@ -26,7 +26,6 @@ class _Header extends StatelessWidget {
         ),
       ),
     ),
-    const SizedBox(width: 6),
   ];
   final VoidCallback onOpenSettings;
 
@@ -46,242 +45,244 @@ class _Header extends StatelessWidget {
     final pinned = chain.any((l) => l.id == cfg.activeLlmId)
         ? cfg.activeLlmId
         : null;
-    return PennaBar(
-      color: PennaColors.card,
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) => SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minWidth: box.maxWidth),
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: pennaBarHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: PennaColors.card,
+        border: Border(bottom: BorderSide(color: PennaColors.border)),
+      ),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 5,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (chain.isEmpty)
+            PennaButton(
+              label: tr('未连接模型 · 去设置'),
+              icon: Icons.auto_awesome,
+              background: PennaColors.slate50,
+              foreground: PennaColors.slate500,
+              borderColor: PennaColors.border,
+              onPressed: onOpenSettings,
+            )
+          else
+            SizedBox(
+              width: 144,
+              key: const ValueKey('agent-model-width'),
+              child: PopupMenuButton<String>(
+                popUpAnimationStyle: Motion.menu(context),
+                tooltip: _llmLabel(chain.first),
+                position: PopupMenuPosition.under,
+                offset: const Offset(0, 6),
+                onSelected: (v) {
+                  if (v == _manageModels) return onOpenSettings();
+                  _pick(v);
+                },
+                itemBuilder: (_) => _llmMenu(chain, pinned, _pick),
+                child: Bouncy(
+                  child: PennaCard(
+                    color: PennaColors.slate50,
+                    radius: 6,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 14,
+                          color: PennaColors.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            _llmLabel(chain.first),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.keyboard_arrow_down,
+                          size: 14,
+                          color: PennaColors.slate500,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ..._chatButtons(context),
+          PopupMenuButton<String>(
+            key: const ValueKey('penna-p1-preset-picker'),
+            popUpAnimationStyle: Motion.menu(context),
+            tooltip: vm.comfy.dualPassEnabled
+                ? '一采模型提示词 Preset'
+                : tr('切换 Preset'),
+            position: PopupMenuPosition.under,
+            offset: const Offset(0, 6),
+            onSelected: (id) => config.update(cfg.copyWith(activePresetId: id)),
+            itemBuilder: (_) => [
+              for (final p in cfg.presets)
+                PopupMenuItem(
+                  value: p.id,
+                  height: 34,
+                  padding: EdgeInsets.zero,
+                  child: _PresetMenuRow(
+                    name: p.displayName,
+                    selected: p.id == cfg.activePreset.id,
+                  ),
+                ),
+            ],
+            child: Bouncy(
+              child: PennaCard(
+                color: PennaColors.slate100,
+                borderColor: PennaColors.slate100,
+                radius: 6,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (chain.isEmpty)
-                      PennaButton(
-                        label: tr('未连接模型 · 去设置'),
-                        icon: Icons.auto_awesome,
-                        background: PennaColors.slate50,
-                        foreground: PennaColors.slate500,
-                        borderColor: PennaColors.border,
-                        onPressed: onOpenSettings,
-                      )
-                    else
-                      PopupMenuButton<String>(
-                        popUpAnimationStyle: Motion.menu(context),
-                        tooltip: tr('Agent 使用的模型'),
-                        position: PopupMenuPosition.under,
-                        offset: const Offset(0, 6),
-                        onSelected: (v) {
-                          if (v == _manageModels) return onOpenSettings();
-                          _pick(v);
-                        },
-                        itemBuilder: (_) => _llmMenu(chain, pinned, _pick),
-                        child: Bouncy(
-                          child: PennaCard(
-                            color: PennaColors.slate50,
-                            radius: 6,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.auto_awesome,
-                                  size: 14,
-                                  color: PennaColors.primary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _llmLabel(chain.first),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.keyboard_arrow_down,
-                                  size: 14,
-                                  color: PennaColors.slate500,
-                                ),
-                              ],
-                            ),
+                    if (vm.comfy.dualPassEnabled) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: PennaColors.primaryBg,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '一采',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: PennaColors.primary,
                           ),
                         ),
                       ),
-                    const SizedBox(width: 6),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ..._chatButtons(context),
-                        PopupMenuButton<String>(
-                          key: const ValueKey('penna-p1-preset-picker'),
-                          popUpAnimationStyle: Motion.menu(context),
-                          tooltip: vm.comfy.dualPassEnabled
-                              ? '一采模型提示词 Preset'
-                              : tr('切换 Preset'),
-                          position: PopupMenuPosition.under,
-                          offset: const Offset(0, 6),
-                          onSelected: (id) =>
-                              config.update(cfg.copyWith(activePresetId: id)),
-                          itemBuilder: (_) => [
-                            for (final p in cfg.presets)
-                              PopupMenuItem(
-                                value: p.id,
-                                height: 34,
-                                padding: EdgeInsets.zero,
-                                child: _PresetMenuRow(
-                                  name: p.displayName,
-                                  selected: p.id == cfg.activePreset.id,
-                                ),
-                              ),
-                          ],
-                          child: Bouncy(
-                            child: PennaCard(
-                              color: PennaColors.slate100,
-                              borderColor: PennaColors.slate100,
-                              radius: 6,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (vm.comfy.dualPassEnabled) ...[
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 1,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: PennaColors.primaryBg,
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        '一采',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: PennaColors.primary,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 5),
-                                  ] else ...[
-                                    Icon(
-                                      Icons.tune,
-                                      size: 14,
-                                      color: PennaColors.slate500,
-                                    ),
-                                    const SizedBox(width: 4),
-                                  ],
-                                  Text(
-                                    cfg.activePreset.displayName,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: PennaColors.slate700,
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.keyboard_arrow_down,
-                                    size: 14,
-                                    color: PennaColors.slate500,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                      const SizedBox(width: 5),
+                    ] else ...[
+                      Icon(Icons.tune, size: 14, color: PennaColors.slate500),
+                      const SizedBox(width: 4),
+                    ],
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 88),
+                      child: Text(
+                        cfg.activePreset.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: PennaColors.slate700,
                         ),
-                        if (!vm.layoutOnly &&
-                            vm.manga == null &&
-                            vm.comfy.dualPassEnabled) ...[
-                          const SizedBox(width: 6),
-                          PopupMenuButton<String>(
-                            key: const ValueKey('penna-p2-preset-picker'),
-                            popUpAnimationStyle: Motion.menu(context),
-                            tooltip: '二采模型提示词 Preset（与一采共用选项）',
-                            position: PopupMenuPosition.under,
-                            offset: const Offset(0, 6),
-                            onSelected: (id) =>
-                                config.update(cfg.copyWith(pass2PresetId: id)),
-                            itemBuilder: (_) => [
-                              for (final p in cfg.presets)
-                                PopupMenuItem(
-                                  value: p.id,
-                                  height: 34,
-                                  padding: EdgeInsets.zero,
-                                  child: _PresetMenuRow(
-                                    name: p.displayName,
-                                    selected: p.id == cfg.pass2Preset.id,
-                                  ),
-                                ),
-                            ],
-                            child: Bouncy(
-                              child: PennaCard(
-                                color: const Color(0xFFF5F3FF),
-                                borderColor: const Color(0xFFDDD6FE),
-                                radius: 6,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 1,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(
-                                          0xFF6D28D9,
-                                        ).withValues(alpha: 0.14),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: const Text(
-                                        '二采',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF6D28D9),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      cfg.pass2Preset.displayName,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF6D28D9),
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.keyboard_arrow_down,
-                                      size: 14,
-                                      color: Color(0xFF6D28D9),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.keyboard_arrow_down,
+                      size: 14,
+                      color: PennaColors.slate500,
                     ),
                   ],
                 ),
               ),
             ),
           ),
-        ),
-      ],
+          if (!vm.layoutOnly &&
+              vm.manga == null &&
+              vm.comfy.dualPassEnabled) ...[
+            PopupMenuButton<String>(
+              key: const ValueKey('penna-p2-preset-picker'),
+              popUpAnimationStyle: Motion.menu(context),
+              tooltip: '二采模型提示词 Preset（与一采共用选项）',
+              position: PopupMenuPosition.under,
+              offset: const Offset(0, 6),
+              onSelected: (id) =>
+                  config.update(cfg.copyWith(pass2PresetId: id)),
+              itemBuilder: (_) => [
+                for (final p in cfg.presets)
+                  PopupMenuItem(
+                    value: p.id,
+                    height: 34,
+                    padding: EdgeInsets.zero,
+                    child: _PresetMenuRow(
+                      name: p.displayName,
+                      selected: p.id == cfg.pass2Preset.id,
+                    ),
+                  ),
+              ],
+              child: Bouncy(
+                child: PennaCard(
+                  color: const Color(0xFFF5F3FF),
+                  borderColor: const Color(0xFFDDD6FE),
+                  radius: 6,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(
+                            0xFF6D28D9,
+                          ).withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          '二采',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF6D28D9),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 88),
+                        child: Text(
+                          cfg.pass2Preset.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF6D28D9),
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.keyboard_arrow_down,
+                        size: 14,
+                        color: Color(0xFF6D28D9),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

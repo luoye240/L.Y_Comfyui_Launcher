@@ -9,9 +9,16 @@ import 'package:nai_launcher/core/comfyui/comfyui.dart';
 import 'package:nai_launcher/data/services/comfyui_workbench_store.dart';
 import 'package:nai_launcher/presentation/screens/comfyui_workbench/comfyui_workbench.dart';
 
+import 'package:nai_launcher/penna/ui/features/studio/prompt_pane.dart';
+import 'package:nai_launcher/penna/ui/features/studio/studio_view_model.dart';
+
 import '../../helpers/comfyui_fixture.dart';
 
-class _LocalHttp extends HttpOverrides {}
+class _LocalHttp extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context)..idleTimeout = Duration.zero;
+}
 
 WorkflowTemplate _txt2imgWorkflow(String id, String name) => WorkflowTemplate(
   id: id,
@@ -296,6 +303,7 @@ void main() {
       await tester.runAsync(() async {
         await store.saveWorkflow(ComfyUIWorkbenchWorkflow(moss, Uint8List(0)));
         await store.saveWorkflow(ComfyUIWorkbenchWorkflow(krea2, Uint8List(0)));
+        await store.save(ComfyUIWorkbenchSettings(serverUrl: server.url));
       });
 
       final submittedIds = <String>[];
@@ -317,9 +325,25 @@ void main() {
       await tester.pumpWidget(
         ComfyUIWorkbenchApp(store: store, locale: const Locale('zh')),
       );
+      final opener = find.byKey(
+        const ValueKey('workbench-open-generation-tab'),
+      );
       await until(
         () =>
-            find.byKey(const ValueKey('workbench-generate')).evaluate().isNotEmpty &&
+            opener.evaluate().isNotEmpty ||
+            find
+                .byKey(const ValueKey('workbench-generate'))
+                .evaluate()
+                .isNotEmpty,
+      );
+      if (opener.evaluate().isNotEmpty) await tester.tap(opener);
+      await tester.pump();
+      await until(
+        () =>
+            find
+                .byKey(const ValueKey('workbench-generate'))
+                .evaluate()
+                .isNotEmpty &&
             tester
                     .widget<FilledButton>(
                       find.byKey(const ValueKey('workbench-generate')),
@@ -329,7 +353,9 @@ void main() {
       );
 
       // Enable dual-pass mode
-      await tester.tap(find.byKey(const ValueKey('workbench-dual-pass-toggle')));
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-dual-pass-toggle')),
+      );
       await tester.pumpAndSettle();
 
       // Choose 一采moss工作流测试 for Pass 1
@@ -375,6 +401,10 @@ void main() {
       await tester.runAsync(() async => server.complete(submittedIds[0]));
       await until(() => server.posts.length == 2 && submittedIds.length == 2);
       await tester.runAsync(() async => server.complete(submittedIds[1]));
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-center-tab-canvas')),
+      );
+      await tester.pump();
       await until(
         () => find
             .byKey(const ValueKey('workbench-dual-canvas'))
@@ -398,8 +428,39 @@ void main() {
         findsOneWidget,
       );
 
+      final workspace = find.byKey(
+        const ValueKey('workbench-generate-workspace'),
+      );
+      final vm = tester
+          .widget<PromptPane>(find.byType(PromptPane, skipOffstage: false))
+          .vm;
+      await tester.tap(workspace);
+      await tester.pump();
+      expect(find.text('请先在提示词工作区填写正面提示词'), findsOneWidget);
+      expect(server.posts, hasLength(2));
+      expect(vm.placeDraft('workspace base'), isNull);
+      expect(vm.placeDraft('workspace detail', pass: 2), isNull);
+      await tester.pumpAndSettle();
+      await tester.tap(workspace);
+      await until(() => server.posts.length == 3 && submittedIds.length == 3);
+      await tester.runAsync(() async => server.complete(submittedIds[2]));
+      await until(() => server.posts.length == 4 && submittedIds.length == 4);
+      await tester.runAsync(() async => server.complete(submittedIds[3]));
+      expect(
+        (server.posts[2]['prompt'] as Map)['2']['inputs']['text'],
+        'workspace base',
+      );
+      expect(
+        (server.posts[3]['prompt'] as Map)['2']['inputs']['text'],
+        'workspace detail',
+      );
+      await until(() => find.text('工作区生成').evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+
       // Test same-prompt toggle preserves Pass 2's text as read-only while generating with Pass 1's prompt
-      await tester.tap(find.byKey(const ValueKey('workbench-same-prompt-toggle')));
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-same-prompt-toggle')),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('workbench-pass-tab-1')));
       await tester.pumpAndSettle();
@@ -410,12 +471,13 @@ void main() {
       expect(lockedField.readOnly, isTrue);
 
       await tester.tap(find.byKey(const ValueKey('workbench-generate')));
-      await until(() => server.posts.length == 3 && submittedIds.length == 3);
-      await tester.runAsync(() async => server.complete(submittedIds[2]));
-      await until(() => server.posts.length == 4 && submittedIds.length == 4);
-      await tester.runAsync(() async => server.complete(submittedIds[3]));
+      await until(() => server.posts.length == 5 && submittedIds.length == 5);
+      await tester.runAsync(() async => server.complete(submittedIds[4]));
+      await until(() => server.posts.length == 6 && submittedIds.length == 6);
+      await tester.runAsync(() async => server.complete(submittedIds[5]));
       expect(
-        (server.posts[3]['prompt'] as Map<String, dynamic>)['2']['inputs']['text'],
+        (server.posts[5]['prompt']
+            as Map<String, dynamic>)['2']['inputs']['text'],
         'moss base anime portrait',
       );
 

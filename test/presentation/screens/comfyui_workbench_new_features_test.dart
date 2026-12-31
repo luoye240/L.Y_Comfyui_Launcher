@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
 import 'package:nai_launcher/core/comfyui/comfyui.dart';
+import 'package:nai_launcher/data/services/comfyui_workbench_preferences.dart';
 import 'package:nai_launcher/data/services/comfyui_workbench_store.dart';
 import 'package:nai_launcher/presentation/screens/comfyui_workbench/comfyui_workbench.dart';
 
@@ -200,47 +201,50 @@ WorkflowTemplate _dualSamplerWorkflow() => const WorkflowTemplate(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('comfyUIOrderedSamplerNodes orders samplers topologically and build applies overrides', () {
-    final wf = _dualSamplerWorkflow();
-    final ordered = comfyUIOrderedSamplerNodes(wf.workflowJson, '7');
-    expect(ordered.map((s) => s.nodeId).toList(), ['20', '5']);
-    expect(ordered[0].label, '一采主采样器');
-    expect(ordered[1].label, '二采细化采样器');
+  test(
+    'comfyUIOrderedSamplerNodes orders samplers topologically and build applies overrides',
+    () {
+      final wf = _dualSamplerWorkflow();
+      final ordered = comfyUIOrderedSamplerNodes(wf.workflowJson, '7');
+      expect(ordered.map((s) => s.nodeId).toList(), ['20', '5']);
+      expect(ordered[0].label, '一采主采样器');
+      expect(ordered[1].label, '二采细化采样器');
 
-    final params = ComfyUITextToImageParameters(
-      importedWorkflow: wf,
-      positive: '1girl',
-      width: 1920,
-      height: 832,
-      steps: 12,
-      cfg: 1.5,
-      seed: 999,
-      sampler: 'er_sde',
-      scheduler: 'normal',
-      samplerOverrides: const {
-        '20': {
-          'steps': 24,
-          'cfg': 3.5,
-          'seed': 777,
-          'sampler': 'euler',
-          'scheduler': 'simple',
+      final params = ComfyUITextToImageParameters(
+        importedWorkflow: wf,
+        positive: '1girl',
+        width: 1920,
+        height: 832,
+        steps: 12,
+        cfg: 1.5,
+        seed: 999,
+        sampler: 'er_sde',
+        scheduler: 'normal',
+        samplerOverrides: const {
+          '20': {
+            'steps': 24,
+            'cfg': 3.5,
+            'seed': 777,
+            'sampler': 'euler',
+            'scheduler': 'simple',
+          },
+          '5': {
+            'steps': 12,
+            'cfg': 1.5,
+            'seed': 999,
+            'sampler': 'er_sde',
+            'scheduler': 'normal',
+          },
         },
-        '5': {
-          'steps': 12,
-          'cfg': 1.5,
-          'seed': 999,
-          'sampler': 'er_sde',
-          'scheduler': 'normal',
-        },
-      },
-    );
-    final compiled = ComfyUITextToImage.build(params);
-    expect(compiled['20']['inputs']['steps'], 24);
-    expect(compiled['20']['inputs']['seed'], 777);
-    expect(compiled['5']['inputs']['steps'], 12);
-    expect(compiled['5']['inputs']['seed'], 999);
-    expect(compiled['5']['inputs']['sampler_name'], 'er_sde');
-  });
+      );
+      final compiled = ComfyUITextToImage.build(params);
+      expect(compiled['20']['inputs']['steps'], 24);
+      expect(compiled['20']['inputs']['seed'], 777);
+      expect(compiled['5']['inputs']['steps'], 12);
+      expect(compiled['5']['inputs']['seed'], 999);
+      expect(compiled['5']['inputs']['sampler_name'], 'er_sde');
+    },
+  );
 
   testWidgets(
     'presets 1920x832/832x1920, KSampler switcher, LoRA link, and history duration bubble work together',
@@ -253,7 +257,9 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(() => HttpOverrides.global = null);
 
-      final directory = Directory.systemTemp.createTempSync('new-features-test-');
+      final directory = Directory.systemTemp.createTempSync(
+        'new-features-test-',
+      );
       final server = (await tester.runAsync(ComfyUITestFixture.start))!;
       server.nodes['CheckpointLoaderSimple']!['ckpt_name'] = [
         ['moss_base.safetensors'],
@@ -305,18 +311,22 @@ void main() {
         ComfyUIWorkbenchApp(store: store, locale: const Locale('zh')),
       );
       await until(
-        () =>
-            find
-                .byKey(const ValueKey('workbench-open-generation-tab'))
-                .evaluate()
-                .isNotEmpty,
+        () => find
+            .byKey(const ValueKey('workbench-open-generation-tab'))
+            .evaluate()
+            .isNotEmpty,
       );
-      await tester.tap(find.byKey(const ValueKey('workbench-open-generation-tab')));
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-open-generation-tab')),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await until(
         () =>
-            find.byKey(const ValueKey('workbench-generate')).evaluate().isNotEmpty &&
+            find
+                .byKey(const ValueKey('workbench-generate'))
+                .evaluate()
+                .isNotEmpty &&
             tester
                     .widget<FilledButton>(
                       find.byKey(const ValueKey('workbench-generate')),
@@ -352,7 +362,10 @@ void main() {
       );
 
       // 2. Check Multi-KSampler switcher (starts on K1, switch to K2, change steps, submit)
-      expect(find.byKey(const ValueKey('workbench-sampler-switch')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('workbench-sampler-switch')),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('workbench-sampler-switch')),
@@ -398,7 +411,9 @@ void main() {
       expect(prompt['4']['inputs']['height'], 1920);
 
       // 3. Check history duration pill renders inside left-drawer History tab once completed
-      await tester.tap(find.byKey(const ValueKey('workbench-left-tab-history')));
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-left-tab-history')),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       final durationBadge = find.byWidgetPredicate(
@@ -568,18 +583,22 @@ void main() {
       ),
     );
     await until(
-      () =>
-          find
-              .byKey(const ValueKey('workbench-open-generation-tab'))
-              .evaluate()
-              .isNotEmpty,
+      () => find
+          .byKey(const ValueKey('workbench-open-generation-tab'))
+          .evaluate()
+          .isNotEmpty,
     );
-    await tester.tap(find.byKey(const ValueKey('workbench-open-generation-tab')));
+    await tester.tap(
+      find.byKey(const ValueKey('workbench-open-generation-tab')),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await until(
       () =>
-          find.byKey(const ValueKey('workbench-generate')).evaluate().isNotEmpty &&
+          find
+              .byKey(const ValueKey('workbench-generate'))
+              .evaluate()
+              .isNotEmpty &&
           tester
                   .widget<FilledButton>(
                     find.byKey(const ValueKey('workbench-generate')),
@@ -654,14 +673,16 @@ void main() {
         locale: const Locale('zh'),
       ),
     );
+    final reopen = find.byKey(const ValueKey('workbench-open-generation-tab'));
     await until(
       () =>
+          reopen.evaluate().isNotEmpty ||
           find
-              .byKey(const ValueKey('workbench-open-generation-tab'))
+              .byKey(const ValueKey('workbench-generate'))
               .evaluate()
               .isNotEmpty,
     );
-    await tester.tap(find.byKey(const ValueKey('workbench-open-generation-tab')));
+    if (reopen.evaluate().isNotEmpty) await tester.tap(reopen);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await until(() => linkFinder.evaluate().isNotEmpty);
@@ -704,4 +725,398 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 6));
   });
+
+  testWidgets(
+    'LoRA picker pins favorites and persists folder/sort; anchored negative block card uses red border and frozen row; multi-queue lets user switch between history and live canvas',
+    (tester) async {
+      HttpOverrides.global = _LocalHttp();
+      FlutterSecureStorage.setMockInitialValues({});
+      tester.view.physicalSize = const Size(1440, 960);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(() => HttpOverrides.global = null);
+
+      const prefs = ComfyUIWorkbenchPreferences();
+      final prefRoundTrip = ComfyUIWorkbenchPreferences.fromJson(
+        prefs
+            .copyWith(
+              loraFavoriteIds: ['Styles/zeta_style'],
+              loraPickerFolder: 'Styles',
+              loraPickerSortLatest: true,
+              promptBlockCardSize: 180,
+            )
+            .toJson(),
+      );
+      expect(prefRoundTrip.loraFavoriteIds, ['Styles/zeta_style']);
+      expect(prefRoundTrip.loraPickerFolder, 'Styles');
+      expect(prefRoundTrip.loraPickerSortLatest, isTrue);
+      expect(prefRoundTrip.promptBlockCardSize, 180);
+
+      final dir = Directory.systemTemp.createTempSync('wb-enhancements-');
+      final server = (await tester.runAsync(ComfyUITestFixture.start))!;
+      addTearDown(() async {
+        await server.close();
+        try {
+          await dir.delete(recursive: true);
+        } on FileSystemException catch (e) {
+          if (!Platform.isWindows || e.osError?.errorCode != 32) rethrow;
+        }
+      });
+
+      final pngBytes = Uint8List.fromList(
+        image.encodePng(image.Image(width: 64, height: 64)),
+      );
+      server.png = pngBytes;
+      server.nodes['CheckpointLoaderSimple']!['ckpt_name'] = [
+        ['moss_base.safetensors'],
+      ];
+      server.nodes['KSampler'] = {
+        'sampler_name': [
+          ['euler', 'er_sde'],
+        ],
+        'scheduler': [
+          ['simple', 'normal'],
+        ],
+      };
+      (server.nodes['LoraLoader']!['lora_name'][0] as List)
+        ..clear()
+        ..addAll(<String>[
+          'Styles/alpha_lora.safetensors',
+          'Styles/zeta_lora.safetensors',
+          'Char/hero_lora.safetensors',
+        ]);
+      server.loraMetadata.addAll([
+        {
+          'folder': 'Styles',
+          'file_path': '/lib/Styles/alpha_lora.safetensors',
+          'file_name': 'alpha_lora',
+          'model_name': 'Alpha Style',
+          'updated_at': 200,
+        },
+        {
+          'folder': 'Styles',
+          'file_path': '/lib/Styles/zeta_lora.safetensors',
+          'file_name': 'zeta_lora',
+          'model_name': 'Zeta Style',
+          'updated_at': 100,
+        },
+      ]);
+
+      final store = ComfyUIWorkbenchStore(dir, defaultServerUrl: server.url);
+      final wf = _dualSamplerWorkflow();
+      await tester.runAsync(() async {
+        await store.saveBlockOrganization({
+          'groups': [
+            {'id': 'g', 'name': '人物'},
+            {'id': 'hands', 'name': '手部', 'parent': 'g'},
+          ],
+        });
+        await store.saveWorkflow(ComfyUIWorkbenchWorkflow(wf, Uint8List(0)));
+        await store.save(
+          ComfyUIWorkbenchSettings(
+            serverUrl: server.url,
+            selectedWorkflow: comfyUIWorkflowKey(wf),
+          ),
+        );
+      });
+
+      final submitted = <String>[];
+      server.onSubmit = (id, _) async => submitted.add(id);
+
+      Future<void> until(bool Function() cond) async {
+        final deadline = DateTime.now().add(const Duration(seconds: 12));
+        while (!cond() && DateTime.now().isBefore(deadline)) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 25)),
+          );
+          await tester.pump(const Duration(milliseconds: 25));
+        }
+        expect(cond(), isTrue);
+      }
+
+      // Session 1: LoRA picker favorite pin + folder/sort persistence + negative card + frozen row
+      await tester.pumpWidget(
+        ComfyUIWorkbenchApp(store: store, locale: const Locale('zh')),
+      );
+      await until(
+        () => find
+            .byKey(const ValueKey('workbench-open-generation-tab'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-open-generation-tab')),
+      );
+      await tester.pump();
+      await until(
+        () =>
+            find
+                .byKey(const ValueKey('workbench-add-lora'))
+                .evaluate()
+                .isNotEmpty &&
+            tester
+                    .widget<IconButton>(
+                      find.byKey(const ValueKey('workbench-add-lora')),
+                    )
+                    .onPressed !=
+                null,
+      );
+
+      // Open Add LoRA modal, switch folder to Styles, toggle sort to Latest, favorite Zeta
+      await tester.tap(find.byKey(const ValueKey('workbench-add-lora')));
+      await until(() => find.text('Zeta Style').evaluate().isNotEmpty);
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-lora-folder-Styles')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('最新排序'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          const ValueKey('workbench-lora-fav-Styles/zeta_lora.safetensors'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Favorited Zeta must stay before Alpha even when sorted by Latest (Alpha=200 > Zeta=100)
+      final zetaPos = tester.getTopLeft(find.text('Zeta Style'));
+      final alphaPos = tester.getTopLeft(find.text('Alpha Style'));
+      expect(
+        zetaPos.dy < alphaPos.dy ||
+            (zetaPos.dy == alphaPos.dy && zetaPos.dx < alphaPos.dx),
+        isTrue,
+      );
+
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+
+      // Open anchored Prompt Blocks popover on Negative tab & verify red border card + frozen row
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-prompt-tab-negative')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('workbench-blocks-prompt')));
+      await until(
+        () =>
+            find
+                .byKey(const ValueKey('workbench-block-new'))
+                .evaluate()
+                .isNotEmpty &&
+            tester
+                    .widget<FilledButton>(
+                      find.byKey(const ValueKey('workbench-block-new')),
+                    )
+                    .onPressed !=
+                null,
+      );
+      Future<void> filterBlocks(String name) async {
+        await tester.tap(find.byKey(const ValueKey('block-folder-filter')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(name).last);
+        await tester.pumpAndSettle();
+      }
+
+      await filterBlocks('人物 / 手部');
+      await tester.tap(find.byKey(const ValueKey('workbench-block-new')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.enterText(
+        find.byKey(const ValueKey('workbench-block-text')),
+        'lowres, bad hands',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('workbench-block-name')),
+        '防崩坏红边卡片',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('workbench-block-save')));
+      final surfaceFinder = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key as ValueKey<String>).value.startsWith(
+              'workbench-block-surface-',
+            ),
+      );
+      await until(
+        () =>
+            find.byType(AlertDialog).evaluate().isEmpty &&
+            surfaceFinder.evaluate().isNotEmpty,
+      );
+
+      String? savedFolder;
+      store.loadPromptBlocks().then((storedBlocks) {
+        savedFolder = storedBlocks.firstWhere((b) => b.name == '防崩坏红边卡片').folder ?? '';
+      });
+      await until(() => savedFolder != null);
+      expect(savedFolder, 'hands');
+      await filterBlocks('未分类');
+      expect(surfaceFinder, findsNothing);
+      await filterBlocks('人物');
+      expect(surfaceFinder, findsOneWidget);
+      // Negative card border must be red (#EF4444)
+      final cardMaterial = tester.widget<Material>(surfaceFinder.first);
+      final shape = cardMaterial.shape as RoundedRectangleBorder;
+      expect(shape.side.color, const Color(0xFFEF4444));
+
+      // Adjust card size slider
+      final slider = find.byKey(const ValueKey('workbench-block-card-size'));
+      await tester.drag(slider, const Offset(20, 0));
+      await tester.pumpAndSettle();
+
+      // Click card to pin to frozen row
+      await tester.tap(find.text('防崩坏红边卡片'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('workbench-frozen-pill-0')),
+        findsOneWidget,
+      );
+
+      // Multi-queue history & canvas switching: complete Task 1, then run Task 2 + queue Task 3
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-prompt-tab-positive')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('workbench-positive')),
+        'first finished scene',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('workbench-generate')));
+      await until(() => submitted.length == 1);
+      await tester.runAsync(() async => server.complete(submitted[0]));
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-center-tab-canvas')),
+      );
+      await tester.pump();
+      await until(
+        () => find
+            .byKey(const ValueKey('workbench-result-image'))
+            .evaluate()
+            .isNotEmpty,
+      );
+
+      // Start Task 2 (stays running) & Task 3 (queued)
+      await tester.enterText(
+        find.byKey(const ValueKey('workbench-positive')),
+        'second running scene',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('workbench-generate')));
+      await until(() => submitted.length == 2);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('workbench-positive')),
+        'third queued scene',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('workbench-generate')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Open History tab: running Task 2 ('进行中'), queued Task 3 ('排队中'), and completed Task 1 must all show
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-left-tab-history')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining('进行中'), findsWidgets);
+      expect(find.textContaining('排队中'), findsWidgets);
+
+      // Clicking completed Task 1 switches canvas away from running Task 2 to historical result
+      await tester.tap(
+        find
+            .byWidgetPredicate(
+              (w) =>
+                  w.key is ValueKey<String> &&
+                  (w.key as ValueKey<String>).value.startsWith(
+                    'workbench-history-duration-',
+                  ),
+            )
+            .first,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        find.byKey(const ValueKey('workbench-result-image')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('workbench-canvas-return-live')),
+        findsOneWidget,
+      );
+
+      // Clicking return-live jumps back to active running canvas
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-canvas-return-live')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        find.byKey(const ValueKey('workbench-canvas-return-live')),
+        findsNothing,
+      );
+
+      // Finish active tasks cleanly before tearing down
+      await tester.runAsync(() async => server.complete(submitted[1]));
+      await until(() => submitted.length == 3);
+      await tester.runAsync(() async => server.complete(submitted[2]));
+      await until(
+        () =>
+            find.textContaining('进行中').evaluate().isEmpty &&
+            find.textContaining('排队中').evaluate().isEmpty,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
+
+      // Session 2: relaunch with same store and verify LoRA picker memory + favorites persisted
+      await tester.pumpWidget(
+        ComfyUIWorkbenchApp(store: store, locale: const Locale('zh')),
+      );
+      final reopen = find.byKey(
+        const ValueKey('workbench-open-generation-tab'),
+      );
+      await until(
+        () =>
+            reopen.evaluate().isNotEmpty ||
+            find
+                .byKey(const ValueKey('workbench-generate'))
+                .evaluate()
+                .isNotEmpty,
+      );
+      if (reopen.evaluate().isNotEmpty) await tester.tap(reopen);
+      await until(
+        () =>
+            find
+                .byKey(const ValueKey('workbench-add-lora'))
+                .evaluate()
+                .isNotEmpty &&
+            tester
+                    .widget<IconButton>(
+                      find.byKey(const ValueKey('workbench-add-lora')),
+                    )
+                    .onPressed !=
+                null,
+      );
+      await tester.tap(find.byKey(const ValueKey('workbench-add-lora')));
+      await until(() => find.text('Zeta Style').evaluate().isNotEmpty);
+
+      // Still inside Styles folder & Zeta remains pinned above Alpha
+      expect(find.text('Zeta Style'), findsOneWidget);
+      expect(find.text('hero_lora.safetensors'), findsNothing);
+      final zetaPos2 = tester.getTopLeft(find.text('Zeta Style'));
+      final alphaPos2 = tester.getTopLeft(find.text('Alpha Style'));
+      expect(
+        zetaPos2.dy < alphaPos2.dy ||
+            (zetaPos2.dy == alphaPos2.dy && zetaPos2.dx < alphaPos2.dx),
+        isTrue,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
+    },
+  );
 }

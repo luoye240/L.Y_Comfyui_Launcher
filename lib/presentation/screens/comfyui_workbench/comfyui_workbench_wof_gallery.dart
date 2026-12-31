@@ -57,22 +57,31 @@ extension _WorkbenchWofGallery on _WorkbenchGalleryState {
     return (entries: entries, layout: layout);
   }
 
+  void _setScrubberDragging(bool dragging) {
+    _scrubberDragging = dragging;
+    _scrollSettleTimer?.cancel();
+    if (dragging) {
+      _rapidScrollBurstCount = 0;
+      _fastScrolling.value = true;
+      return;
+    }
+    _scrollSettleTimer = Timer(const Duration(milliseconds: 120), () {
+      _rapidScrollBurstCount = 0;
+      if (mounted && !_scrubberDragging) {
+        _fastScrolling.value = false;
+      }
+    });
+  }
+
   bool _handleTimelineScrollNotification(
     ScrollNotification notification,
     double viewport,
   ) {
+    if (_scrubberDragging) return false;
     if (notification is ScrollEndNotification) {
       _scrollSettleTimer?.cancel();
       _rapidScrollBurstCount = 0;
-      if (_fastScrolling && mounted) {
-        // Defer exit to microtask so setState doesn't clash mid-layout.
-        scheduleMicrotask(() {
-          if (mounted && _fastScrolling) {
-            // ignore: invalid_use_of_protected_member
-            setState(() => _fastScrolling = false);
-          }
-        });
-      }
+      _fastScrolling.value = false;
       return false;
     }
     if (notification is ScrollUpdateNotification) {
@@ -82,25 +91,16 @@ extension _WorkbenchWofGallery on _WorkbenchGalleryState {
       final delta = (offset - _lastScrollOffset).abs();
       _lastScrollOffset = offset;
       _lastScrollAtUs = nowUs;
-      // Only defer tile decoding during sustained rapid scrollbar scrubbing
-      // so single wheel ticks or programmatic jumpTo calls render immediately.
-      if (elapsedUs > 0 && elapsedUs < 45000 && delta > viewport * 1.1) {
+      final fastBurst = elapsedUs > 0 && elapsedUs < 80000 && delta > 85;
+      if (fastBurst) {
         _rapidScrollBurstCount++;
-        if (_rapidScrollBurstCount >= 2) {
-          if (!_fastScrolling && mounted) {
-            scheduleMicrotask(() {
-              if (mounted && !_fastScrolling) {
-                // ignore: invalid_use_of_protected_member
-                setState(() => _fastScrolling = true);
-              }
-            });
-          }
+        if (_rapidScrollBurstCount >= 2 || delta > viewport * 0.45) {
+          _fastScrolling.value = true;
           _scrollSettleTimer?.cancel();
-          _scrollSettleTimer = Timer(const Duration(milliseconds: 90), () {
+          _scrollSettleTimer = Timer(const Duration(milliseconds: 120), () {
             _rapidScrollBurstCount = 0;
-            if (mounted && _fastScrolling) {
-              // ignore: invalid_use_of_protected_member
-              setState(() => _fastScrolling = false);
+            if (mounted && !_scrubberDragging) {
+              _fastScrolling.value = false;
             }
           });
         }
@@ -125,7 +125,6 @@ extension _WorkbenchWofGallery on _WorkbenchGalleryState {
         final entries = resolved.entries;
         final layout = resolved.layout;
         if (layout.isEmpty) return const SizedBox.shrink();
-        final window = GalleryTimelineWindow();
         Widget header(GalleryTimelineSection section, {bool sticky = false}) {
           final day = section.date!;
           final ids = _multi
@@ -158,44 +157,19 @@ extension _WorkbenchWofGallery on _WorkbenchGalleryState {
                   child: SizedBox(
                     width: width,
                     height: layout.extent,
-                    child: ListenableBuilder(
-                      listenable: _scroll,
-                      builder: (context, _) {
-                        final offset = _scroll.hasClients ? _scroll.offset : 0.0;
-                        window.reset(offset, viewport);
-                        final indices = layout.indicesIn(
-                          window.top,
-                          window.bottom,
-                        );
-                        final first = layout.sectionIndexAt(window.top);
-                        final last = layout.sectionIndexAt(window.bottom);
-                        return Stack(
-                          children: [
-                            if (_group != GalleryGroupMode.none)
-                              for (var i = first; i <= last; i++)
-                                Positioned(
-                                  top: layout.sections[i].headerTop,
-                                  left: galleryTimelineLeftPadding,
-                                  right: gutter,
-                                  height: layout.headerHeight,
-                                  child: header(layout.sections[i]),
-                                ),
-                            for (final i in indices)
-                              Positioned.fromRect(
-                                key: ValueKey(works[i].id),
-                                rect: layout.tiles[i],
-                                child: RepaintBoundary(
-                                  child: _tile(
-                                    works[i],
-                                    sideDetails,
-                                    decodeWidth: decodeWidth,
-                                    deferImage: _fastScrolling,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
+                    child: _BufferedTimelineViewport(
+                      scroll: _scroll,
+                      layout: layout,
+                      viewport: viewport,
+                      gutter: gutter,
+                      groupMode: _group,
+                      works: works,
+                      headerBuilder: header,
+                      tileBuilder: (i) => _tile(
+                        works[i],
+                        sideDetails,
+                        decodeWidth: decodeWidth,
+                      ),
                     ),
                   ),
                 ),
@@ -224,11 +198,110 @@ extension _WorkbenchWofGallery on _WorkbenchGalleryState {
                   entries: entries,
                   groupMode: _group,
                   scrollController: _scroll,
+                  onDraggingChanged: _setScrubberDragging,
                 ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+class _BufferedTimelineViewport extends StatefulWidget {
+  const _BufferedTimelineViewport({
+    required this.scroll,
+    required this.layout,
+    required this.viewport,
+    required this.gutter,
+    required this.groupMode,
+    required this.works,
+    required this.headerBuilder,
+    required this.tileBuilder,
+  });
+
+  final ScrollController scroll;
+  final GalleryTimelineLayout layout;
+  final double viewport, gutter;
+  final GalleryGroupMode groupMode;
+  final List<ComfyUIWork> works;
+  final Widget Function(GalleryTimelineSection section) headerBuilder;
+  final Widget Function(int index) tileBuilder;
+
+  @override
+  State<_BufferedTimelineViewport> createState() =>
+      _BufferedTimelineViewportState();
+}
+
+class _BufferedTimelineViewportState extends State<_BufferedTimelineViewport> {
+  final GalleryTimelineWindow _window = GalleryTimelineWindow();
+
+  @override
+  void initState() {
+    super.initState();
+    _recomputeWindow(force: true);
+    widget.scroll.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant _BufferedTimelineViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.scroll, widget.scroll)) {
+      oldWidget.scroll.removeListener(_onScroll);
+      widget.scroll.addListener(_onScroll);
+    }
+    if (!identical(oldWidget.layout, widget.layout) ||
+        oldWidget.viewport != widget.viewport ||
+        oldWidget.groupMode != widget.groupMode) {
+      _recomputeWindow(force: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scroll.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_recomputeWindow(force: false) && mounted) {
+      setState(() {});
+    }
+  }
+
+  bool _recomputeWindow({required bool force}) {
+    final offset = widget.scroll.hasClients ? widget.scroll.offset : 0.0;
+    final viewport = widget.viewport;
+    if (!force && !_window.needsUpdate(offset, viewport)) {
+      return false;
+    }
+    _window.reset(offset, viewport);
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final indices = widget.layout.indicesIn(_window.top, _window.bottom);
+    final first = widget.layout.sectionIndexAt(_window.top);
+    final last = widget.layout.sectionIndexAt(_window.bottom);
+    return Stack(
+      children: [
+        if (widget.groupMode != GalleryGroupMode.none)
+          for (var i = first; i <= last; i++)
+            Positioned(
+              top: widget.layout.sections[i].headerTop,
+              left: galleryTimelineLeftPadding,
+              right: widget.gutter,
+              height: widget.layout.headerHeight,
+              child: widget.headerBuilder(widget.layout.sections[i]),
+            ),
+        for (final i in indices)
+          Positioned.fromRect(
+            key: ValueKey(widget.works[i].id),
+            rect: widget.layout.tiles[i],
+            child: RepaintBoundary(child: widget.tileBuilder(i)),
+          ),
+      ],
     );
   }
 }

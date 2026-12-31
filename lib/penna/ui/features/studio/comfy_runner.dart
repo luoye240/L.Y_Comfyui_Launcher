@@ -59,8 +59,12 @@ const _maxImages = 40;
 
 /// 连接情况:连上了吗、一问一答多少毫秒、ComfyUI 的版本;连不上时 [error] 是原因。
 typedef ComfyStatus = ({bool connected, int ms, String version, String? error});
-typedef ComfyExecuteHook =
-    Future<ComfyResult> Function(String prompt, {Object? owner, ComfySize? size});
+typedef ComfyExecuteHook = Future<ComfyResult> Function(
+  String prompt, {
+  Object? owner,
+  String? secondPrompt,
+  ComfySize? size,
+});
 typedef ComfyStatusHook = ComfyStatus Function();
 
 /// 内置文生图的名字(存进设置的是原文,显示时翻译)。
@@ -268,6 +272,7 @@ class ComfyRunner extends ChangeNotifier {
   /// [owner] 记着是谁要的,出图时界面据此显示进度。
   Future<ComfyResult> _execute(
     String prompt, {
+    String? secondPrompt,
     Object? owner,
     ComfySize? size,
   }) async {
@@ -282,7 +287,12 @@ class ComfyRunner extends ChangeNotifier {
       notifyListeners();
       ComfyResult res;
       try {
-        res = await hook(prompt, owner: owner, size: size);
+        res = await hook(
+          prompt,
+          owner: owner,
+          secondPrompt: secondPrompt,
+          size: size,
+        );
       } on Object catch (e) {
         res = (
           images: none,

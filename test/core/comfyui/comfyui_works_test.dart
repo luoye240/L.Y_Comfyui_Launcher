@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
 import 'package:nai_launcher/core/comfyui/comfyui.dart';
+import 'package:nai_launcher/core/comfyui/comfyui_workflow_loras.dart';
 import 'package:nai_launcher/core/comfyui/comfyui_works.dart';
 
 ComfyUIGenerationRecord _record(
@@ -144,6 +145,96 @@ void main() {
       );
       expect(stats.models, isEmpty);
       expect(stats.days, isEmpty);
+    },
+  );
+
+  test(
+    'ComfyUIWork omits removed and disabled workflow template LoRAs from work.loras',
+    () {
+      final graph = <String, dynamic>{
+        'base': {'class_type': 'CheckpointLoaderSimple', 'inputs': {}},
+        '943': {
+          'class_type': 'Lora Loader (LoraManager)',
+          'inputs': {
+            'model': ['base', 0],
+            'text': '<lora:tpl_a:0.60> <lora:tpl_b:0.50> <lora:tpl_c:0.40>',
+            'loras': {
+              '__value__': [
+                {'name': 'tpl_a', 'strength': 0.6, 'active': true},
+                {'name': 'tpl_b', 'strength': 0.5, 'active': true},
+                {'name': 'tpl_c', 'strength': 0.4, 'active': true},
+              ],
+            },
+          },
+        },
+        'out': {
+          'class_type': 'PreviewImage',
+          'inputs': {
+            'images': ['943', 0],
+          },
+        },
+      };
+      final template = WorkflowTemplate(
+        id: 'moss-work',
+        version: '1',
+        name: 'MOSS',
+        description: '',
+        workflowJson: graph,
+        slots: const [
+          WorkflowSlot(
+            id: 'image',
+            direction: SlotDirection.output,
+            dataType: SlotDataType.image,
+            nodeId: 'out',
+            label: 'Output',
+          ),
+        ],
+      );
+      final entries = comfyUIWorkflowLoraGroups(graph).single.entries;
+      final work = ComfyUIWork(
+        ComfyUIGenerationRecord(
+          taskId: 'task-lora-filter',
+          serverUrl: 'http://127.0.0.1:8188',
+          clientId: 'fixture',
+          templateId: template.id,
+          templateVersion: template.version,
+          source: ComfyUIGenerationSource.manual,
+          parameters: ComfyUITextToImageParameters(
+            importedWorkflow: template,
+            positive: 'p',
+            seed: 1,
+            workflowLoraEdits: [
+              ComfyUIWorkflowLoraEdit(
+                templateId: template.id,
+                version: template.version,
+                key: entries[0].key,
+                removed: true,
+              ),
+              ComfyUIWorkflowLoraEdit(
+                templateId: template.id,
+                version: template.version,
+                key: entries[1].key,
+                active: false,
+              ),
+            ],
+            loras: const [
+              ComfyUILora(
+                name: r'MOSS Image\kept_user.safetensors',
+                workflowNode: '943',
+                modelStrength: 0.8,
+                active: true,
+              ),
+            ],
+          ),
+          capabilities: const ComfyUIGenerationCapabilities(),
+          status: ComfyUIGenerationStatus.completed,
+          outputPath: 'output.png',
+        ),
+        null,
+      );
+      expect(work.loras, {r'MOSS Image\kept_user.safetensors', 'tpl_c'});
+      expect(work.loras, isNot(contains('tpl_a')));
+      expect(work.loras, isNot(contains('tpl_b')));
     },
   );
 }

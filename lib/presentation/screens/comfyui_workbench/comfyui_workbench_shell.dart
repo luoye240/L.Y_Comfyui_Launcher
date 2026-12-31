@@ -27,11 +27,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Center(
-          child: Container(
-            width: 18,
-            height: 1,
-            color: colors.outlineVariant,
-          ),
+          child: Container(width: 18, height: 1, color: colors.outlineVariant),
         ),
       );
     }
@@ -91,6 +87,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                         _clearPrimaryPages();
                         _galleryOpen = true;
                         _galleryFilter = null;
+                        _galleryPreviewTarget = null;
                       });
                       _openWorkFiles();
                     },
@@ -122,6 +119,22 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                     onPressed: () => _openPennaPage(() => _posesOpen = true),
                   ),
                   _railAction(
+                    key: const ValueKey('workbench-archive-tab'),
+                    expanded: expanded,
+                    label: '档案库',
+                    icon: Icons.inventory_2_outlined,
+                    selected: _archiveOpen && !_settingsOpen,
+                    onPressed: () => _openPennaPage(() => _archiveOpen = true),
+                  ),
+                  _railAction(
+                    key: const ValueKey('workbench-notebook-tab'),
+                    expanded: expanded,
+                    label: '记事本',
+                    icon: Icons.sticky_note_2_outlined,
+                    selected: _notebookOpen && !_settingsOpen,
+                    onPressed: () => _openPennaPage(() => _notebookOpen = true),
+                  ),
+                  _railAction(
                     key: const ValueKey('workbench-blocks-tab'),
                     expanded: expanded,
                     label: l10n.wbPromptBlocks,
@@ -132,7 +145,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                   _railAction(
                     key: const ValueKey('workbench-lora-combos-tab'),
                     expanded: expanded,
-                    label: l10n.wbLoraCombos,
+                    label: 'LoRA',
                     icon: Icons.layers_outlined,
                     selected: _loraCombosOpen && !_settingsOpen,
                     onPressed: _openLoraCombosPage,
@@ -149,7 +162,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                   _railAction(
                     key: const ValueKey('workbench-obfuscation-tab'),
                     expanded: expanded,
-                    label: l10n.wbObfuscationNav,
+                    label: l10n.lyTools,
                     icon: Icons.auto_awesome_mosaic_outlined,
                     selected: _obfuscationOpen && !_settingsOpen,
                     onPressed: () => _edit(() {
@@ -440,9 +453,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
       final width = constraints.maxWidth;
       final agentDocked = width >= 660;
       const leftRailWidth = 44.0;
-      const minEditor = 264.0,
-          minAgent = 300.0,
-          minCanvas = 240.0;
+      const minEditor = 264.0, minAgent = 300.0, minCanvas = 240.0;
       final defaultEditor = width >= 1500
           ? 380.0
           : width >= 1100
@@ -471,10 +482,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
 
       final maxEditor = min(
         600.0,
-        max(
-          minEditor,
-          width - minCanvas - agentBand,
-        ),
+        max(minEditor, width - minCanvas - agentBand),
       );
       final editorWidth = (_panelWidths['editor'] ?? defaultEditor).clamp(
         minEditor,
@@ -594,7 +602,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
   Widget _leftRail(BuildContext context) {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
-    final historyCount = _sessionRecords().length;
+    final historyCount = _sessionRecords().length + _generationQueue.length;
     return Container(
       key: const ValueKey('workbench-left-rail'),
       decoration: BoxDecoration(
@@ -611,10 +619,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
               icon: const Icon(Icons.chevron_right, size: 18),
               constraints: const BoxConstraints.tightFor(width: 34, height: 34),
               padding: EdgeInsets.zero,
-              onPressed: () => _edit(() {
-                _editorOpen = true;
-                _historyOpen = false;
-              }),
+              onPressed: () => _toggleEditor(true),
             ),
           ),
           const Divider(height: 8),
@@ -622,10 +627,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
             key: const ValueKey('workbench-open-generation-tab'),
             icon: Icons.tune,
             label: l10n.wbParameters,
-            onTap: () => _edit(() {
-              _editorOpen = true;
-              _historyOpen = false;
-            }),
+            onTap: () => _toggleEditor(true),
           ),
           const SizedBox(height: 6),
           _LeftRailTabButton(
@@ -647,7 +649,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
     final historySelected = _historyOpen;
-    final historyCount = _sessionRecords().length;
+    final historyCount = _sessionRecords().length + _generationQueue.length;
     return Column(
       key: const ValueKey('workbench-left-drawer'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -661,30 +663,36 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
           ),
           child: Row(
             children: [
-              _DrawerTabChip(
-                key: const ValueKey('workbench-left-tab-generation'),
-                icon: Icons.tune,
-                label: l10n.wbParameters,
-                selected: !historySelected,
-                onTap: () => _edit(() {
-                  _editorOpen = true;
-                  _historyOpen = false;
-                }),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: _DrawerTabChip(
+                        key: const ValueKey('workbench-left-tab-generation'),
+                        icon: Icons.tune,
+                        label: l10n.wbParameters,
+                        selected: !historySelected,
+                        onTap: () => _toggleEditor(true),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: _DrawerTabChip(
+                        key: const ValueKey('workbench-left-tab-history'),
+                        icon: Icons.history,
+                        label: historyCount > 0
+                            ? '${l10n.gen_history} ($historyCount)'
+                            : l10n.gen_history,
+                        selected: historySelected,
+                        onTap: () => _edit(() {
+                          _editorOpen = false;
+                          _historyOpen = true;
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(width: 4),
-              _DrawerTabChip(
-                key: const ValueKey('workbench-left-tab-history'),
-                icon: Icons.history,
-                label: historyCount > 0
-                    ? '${l10n.gen_history} ($historyCount)'
-                    : l10n.gen_history,
-                selected: historySelected,
-                onTap: () => _edit(() {
-                  _editorOpen = false;
-                  _historyOpen = true;
-                }),
-              ),
-              const Spacer(),
               Tooltip(
                 message: l10n.navShell_collapse,
                 child: IconButton(
@@ -695,10 +703,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
                     height: 30,
                   ),
                   padding: EdgeInsets.zero,
-                  onPressed: () => _edit(() {
-                    _editorOpen = false;
-                    _historyOpen = false;
-                  }),
+                  onPressed: () => _toggleEditor(false),
                 ),
               ),
             ],
@@ -764,10 +769,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
           child: IndexedStack(
             index: _centerTab,
             sizing: StackFit.expand,
-            children: [
-              _pennaPromptPane(context),
-              _resultView(context),
-            ],
+            children: [_pennaPromptPane(context), _resultView(context)],
           ),
         ),
       ],
@@ -824,11 +826,7 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
               attach: _penna.chatAttach,
             ),
           ),
-          RightBar(
-            vm: vm,
-            runner: runner,
-            config: config,
-          ),
+          RightBar(vm: vm, runner: runner, config: config),
         ],
       );
     }
@@ -897,10 +895,78 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
   Widget _historyPanel(BuildContext context, {required bool overlay}) {
     final l10n = context.l10n;
     final records = _sessionRecords();
+    final queued = _generationQueue;
+    final hasAny =
+        records.isNotEmpty ||
+        queued.isNotEmpty ||
+        _compareAnchor != null ||
+        _experiment.isNotEmpty;
+    final liveStep = (_progress != null && _progress!.totalSteps > 0)
+        ? '${_progress!.currentStep}/${_progress!.totalSteps}'
+        : null;
+    final rows = <Widget>[
+      FilledButton.tonalIcon(
+        icon: const Icon(Icons.science_outlined),
+        label: Text(l10n.labTitle),
+        onPressed: () =>
+            _openLab(_compareCurrent ?? _compareAnchor ?? records.firstOrNull),
+      ),
+      if (_compareAnchor != null || _experiment.isNotEmpty)
+        _comparisonShelf(context),
+      for (final record in records) ...[
+        () {
+          final isLive = _active && _record?.taskId == record.taskId;
+          final liveStatus = liveStep != null ? '进行中 · $liveStep' : '进行中';
+          return _WorkbenchHistoryItem(
+            record: record,
+            comparison: _compareActions(record),
+            status: isLive ? liveStatus : _statusLabel(l10n, record.status),
+            isLive: isLive,
+            livePreview: isLive ? _livePreview : null,
+            selected: isLive
+                ? _viewingLiveTask
+                : (!_active || !_viewingLiveTask) &&
+                      record.taskId == _selectedResultId,
+            onSelect: isLive
+                ? () => _edit(() {
+                    _historyPair = null;
+                    _viewingLiveTask = true;
+                    _centerTab = 1;
+                  })
+                : record.outputPath == null
+                ? null
+                : () => _edit(() {
+                    _historyPair = null;
+                    _viewingLiveTask = false;
+                    _selectedResultId = record.taskId;
+                    _canvasRecord = record;
+                    _centerTab = 1;
+                  }),
+            onSendToObfuscation: record.outputPath == null
+                ? null
+                : () => unawaited(
+                    _sendToObfuscation(filePath: record.outputPath),
+                  ),
+            botSubmenu: _botSubmenuAction(
+              filePath: record.outputPath,
+              promptText: record.parameters.effectivePositive,
+            ),
+            onImportMetadata: _canRestoreWork(record)
+                ? () => _restoreImage(record)
+                : null,
+            onPlaceOnCanvas: record.outputPath == null
+                ? null
+                : () => _openResult(record),
+          );
+        }(),
+      ],
+      for (final (qIndex, req) in queued.indexed)
+        _WorkbenchQueuedHistoryItem(index: qIndex, request: req),
+    ];
     return Container(
       key: const ValueKey('workbench-history-panel'),
       color: WorkbenchTokens.card,
-      child: records.isEmpty
+      child: !hasAny
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -914,34 +980,68 @@ extension _WorkbenchShell on ComfyUIWorkbenchState {
           : ListView.separated(
               key: const PageStorageKey('workbench-generation-history'),
               padding: const EdgeInsets.all(10),
-              itemCount: records.length,
+              itemCount: rows.length,
               separatorBuilder: (_, _) => const Divider(height: 14),
-              itemBuilder: (context, index) => _WorkbenchHistoryItem(
-                record: records[index],
-                status: _statusLabel(l10n, records[index].status),
-                selected: records[index].taskId == _selectedResultId,
-                onSelect: records[index].outputPath == null
-                    ? null
-                    : () => _edit(() {
-                        _selectedResultId = records[index].taskId;
-                        _canvasRecord = records[index];
-                        _centerTab = 1;
-                      }),
-                onSendToObfuscation: records[index].outputPath == null
-                    ? null
-                    : () => unawaited(
-                        _sendToObfuscation(
-                          filePath: records[index].outputPath,
-                        ),
-                      ),
-                onImportMetadata: _canRestoreWork(records[index])
-                    ? () => _restoreImage(records[index])
-                    : null,
-                onPlaceOnCanvas: records[index].outputPath == null
-                    ? null
-                    : () => _openResult(records[index]),
+              itemBuilder: (context, index) => rows[index],
+            ),
+    );
+  }
+}
+
+class _WorkbenchQueuedHistoryItem extends StatelessWidget {
+  const _WorkbenchQueuedHistoryItem({
+    required this.index,
+    required this.request,
+  });
+
+  final int index;
+  final _QueuedGenerationRequest request;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      key: ValueKey('workbench-history-queued-${request.id}'),
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: Container(
+              width: 48,
+              height: 48,
+              color: const Color(0xFFF3F4F6),
+              child: const Icon(
+                Icons.schedule_outlined,
+                size: 18,
+                color: WorkbenchTokens.muted,
               ),
             ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  request.summary.isNotEmpty ? request.summary : request.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+                Text(
+                  '排队中 · #${index + 1} · ${request.label}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: WorkbenchTokens.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -952,8 +1052,12 @@ class _WorkbenchHistoryItem extends StatelessWidget {
     required this.status,
     required this.selected,
     required this.onSelect,
+    this.isLive = false,
+    this.livePreview,
     this.onSendToObfuscation,
+    this.botSubmenu,
     this.onImportMetadata,
+    this.comparison,
     this.onPlaceOnCanvas,
   });
 
@@ -961,8 +1065,12 @@ class _WorkbenchHistoryItem extends StatelessWidget {
   final String status;
   final bool selected;
   final VoidCallback? onSelect;
+  final bool isLive;
+  final Uint8List? livePreview;
   final VoidCallback? onSendToObfuscation;
+  final WorkbenchBotSubmenuConfig? botSubmenu;
   final VoidCallback? onImportMetadata;
+  final WorkbenchCompareActions? comparison;
   final VoidCallback? onPlaceOnCanvas;
 
   @override
@@ -998,98 +1106,142 @@ class _WorkbenchHistoryItem extends StatelessWidget {
                   filePath: path,
                   promptText: record.parameters.effectivePositive,
                   onSendToObfuscation: onSendToObfuscation,
+                  botSubmenu: botSubmenu,
                   onImportMetadata: onImportMetadata,
+                  comparison: comparison,
                   onPlaceOnCanvas: onPlaceOnCanvas,
                 ),
               ),
         child: InkWell(
           onTap: onSelect,
           child: Row(
-          children: [
-            SizedBox.square(
-              dimension: 48,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(5),
-                    child: ColoredBox(
-                      color: _workbenchCanvasColor,
-                      child: path == null
-                          ? Icon(
-                              record.status == ComfyUIGenerationStatus.completed
-                                  ? Icons.broken_image_outlined
-                                  : Icons.history,
-                              size: 18,
-                            )
-                          : Image.file(
-                              File(path),
-                              fit: BoxFit.contain,
-                              cacheWidth: 96,
-                              errorBuilder: (_, _, _) => Tooltip(
-                                message: l10n.wbImageUnavailable,
-                                child: const Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 18,
+            children: [
+              SizedBox.square(
+                dimension: 48,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(5),
+                      child: ColoredBox(
+                        color: _workbenchCanvasColor,
+                        child: isLive && livePreview != null
+                            ? Image.memory(
+                                livePreview!,
+                                fit: BoxFit.cover,
+                                gaplessPlayback: true,
+                              )
+                            : path == null
+                            ? Icon(
+                                isLive
+                                    ? Icons.hourglass_top_outlined
+                                    : record.status ==
+                                          ComfyUIGenerationStatus.completed
+                                    ? Icons.broken_image_outlined
+                                    : Icons.history,
+                                size: 18,
+                                color: isLive ? WorkbenchTokens.accent : null,
+                              )
+                            : Image.file(
+                                File(path),
+                                fit: BoxFit.contain,
+                                cacheWidth: 96,
+                                errorBuilder: (_, _, _) => Tooltip(
+                                  message: l10n.wbImageUnavailable,
+                                  child: const Icon(
+                                    Icons.broken_image_outlined,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
-                            ),
+                      ),
                     ),
-                  ),
-                  if (durationLabel != null)
-                    Positioned(
-                      top: 2,
-                      left: 2,
-                      child: Container(
-                        key: ValueKey(
-                          'workbench-history-duration-${record.taskId}',
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xB8111827),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          durationLabel,
-                          style: const TextStyle(
-                            fontSize: 9,
-                            height: 1.0,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                    if (comparison?.pinned == true ||
+                        comparison?.grouped == true)
+                      Positioned(
+                        bottom: 2,
+                        left: 2,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: WorkbenchTokens.accent,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              [
+                                if (comparison?.pinned == true) 'A',
+                                if (comparison?.grouped == true) '✓',
+                              ].join(' '),
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                    if (durationLabel != null)
+                      Positioned(
+                        top: 2,
+                        left: 2,
+                        child: Container(
+                          key: ValueKey(
+                            'workbench-history-duration-${record.taskId}',
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xB8111827),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            durationLabel,
+                            style: const TextStyle(
+                              fontSize: 9,
+                              height: 1.0,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  Text(
-                    when == null ? status : '$status · $when',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
                     ),
-                  ),
-                ],
+                    Text(
+                      when == null ? status : '$status · $when',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: isLive
+                            ? WorkbenchTokens.accent
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontWeight: isLive ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
@@ -1204,12 +1356,21 @@ class _DrawerTabChip extends StatelessWidget {
           children: [
             Icon(icon, size: 14, color: color),
             const SizedBox(width: 5),
-            Text(
-              label,
-              style: UiText.sans(
-                12,
-                weight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? WorkbenchTokens.accent : WorkbenchTokens.ink,
+            Flexible(
+              child: Tooltip(
+                message: label,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: UiText.sans(
+                    12,
+                    weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected
+                        ? WorkbenchTokens.accent
+                        : WorkbenchTokens.ink,
+                  ),
+                ),
               ),
             ),
           ],

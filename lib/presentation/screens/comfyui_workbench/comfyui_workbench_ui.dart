@@ -57,9 +57,12 @@ class WorkbenchCard extends StatelessWidget {
         ),
       ),
       clipBehavior: Clip.antiAlias,
-      child: padding == EdgeInsets.zero
-          ? child
-          : Padding(padding: padding, child: child),
+      child: Material(
+        type: MaterialType.transparency,
+        child: padding == EdgeInsets.zero
+            ? child
+            : Padding(padding: padding, child: child),
+      ),
     );
   }
 }
@@ -608,4 +611,40 @@ class WorkbenchUnderlineTabBar<T> extends StatelessWidget {
       ),
     );
   }
+}
+
+class WorkbenchPanelTab extends StatelessWidget {
+  const WorkbenchPanelTab({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    child: TextButton(
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        backgroundColor: selected
+            ? WorkbenchTokens.accent.withValues(alpha: .10)
+            : null,
+        foregroundColor: selected
+            ? WorkbenchTokens.accent
+            : WorkbenchTokens.muted,
+        textStyle: UiText.sans(
+          13,
+          weight: selected ? FontWeight.w600 : FontWeight.w500,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(WorkbenchTokens.controlRadius),
+        ),
+      ),
+      onPressed: onTap,
+      child: Text(label),
+    ),
+  );
 }

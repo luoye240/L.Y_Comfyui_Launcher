@@ -57,6 +57,7 @@ class ComfyUITestFixture {
   final pending = <String>{};
   final running = <String>{};
   final history = <String, Object>{};
+  final definitions = <String, Map<String, dynamic>>{};
   final nodes = <String, Map<String, dynamic>>{
     'CheckpointLoaderSimple': {
       'ckpt_name': [
@@ -215,7 +216,9 @@ class ComfyUITestFixture {
     } else if (path.startsWith('/object_info/')) {
       final node = request.uri.pathSegments.last;
       await json({
-        if (nodes.containsKey(node))
+        if (definitions[node] case final definition?)
+          node: definition
+        else if (nodes.containsKey(node))
           node: {
             'input': {'required': nodes[node]},
           },

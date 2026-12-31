@@ -11,6 +11,7 @@ import '../../../penna/core/harness/attachment.dart';
 import '../../../penna/core/harness/characters/character_dict.dart';
 import '../../../penna/core/harness/local/model_scan.dart';
 import '../../../penna/core/harness/mcp/mcp_hub.dart';
+import '../../../penna/core/harness/independent_search.dart';
 import '../../../penna/core/harness/providers/llm_router.dart';
 import '../../../penna/core/harness/tags/tag_dictionary.dart';
 import '../../../penna/core/harness/tags/tag_search.dart';
@@ -39,9 +40,11 @@ import 'comfyui_workbench_agent.dart';
 class PennaWorkbenchBridge extends ChangeNotifier {
   PennaWorkbenchBridge({
     this.enableNetworkLookup = true,
+    this.archiveLookup,
   });
 
   final bool enableNetworkLookup;
+  final ArchiveLookup? archiveLookup;
 
   ConfigService? _config;
   SkillStore? _skills;
@@ -111,6 +114,12 @@ class PennaWorkbenchBridge extends ChangeNotifier {
     chatInputFocus.requestFocus();
   }
 
+  Future<String?> summarizeBlockTitle(String promptText, {bool isNegative = false}) async {
+    final vm = _vm;
+    if (vm == null) throw const FormatException('Agent 尚未就绪，请稍后重试');
+    return vm.summarizeBlockTitle(promptText, isNegative: isNegative);
+  }
+
   Future<void> initialize({
     required ComfyUIWorkbenchStore store,
     required ComfyUIAgentModelStore agentModelStore,
@@ -130,7 +139,9 @@ class PennaWorkbenchBridge extends ChangeNotifier {
     bool Function()? initialSamePrompts,
     int Function()? initialActivePass,
     ValueChanged<int>? onEditingPassChanged,
+    Future<bool> Function(Map<int,List<String>>)? onNegativeDrafts,
     ValueChanged<bool>? onSamePromptsChanged,
+    VoidCallback? onEnableDualPass,
   }) async {
     if (_initializing || _initialized) return;
     _initializing = true;
@@ -277,6 +288,7 @@ class PennaWorkbenchBridge extends ChangeNotifier {
         target.archive = archive;
         target.notebooks = notebooks;
         target.mcp = mcp;
+        target.archiveLookup = archiveLookup;
         target.soul = soul;
         target.local = local;
         target.poses = poses;
@@ -288,7 +300,9 @@ class PennaWorkbenchBridge extends ChangeNotifier {
       bindShared(mangaChat);
       vm.layoutAgent = layoutChat;
       vm.onEditingPassChanged = onEditingPassChanged;
+      vm.onNegativeDrafts = onNegativeDrafts;
       vm.onSamePromptsChanged = onSamePromptsChanged;
+      vm.onEnableDualPass = onEnableDualPass;
       vm.syncDualPassState(
         enabled: initialDualPassEnabled?.call() ?? false,
         samePrompts: initialSamePrompts?.call() ?? false,

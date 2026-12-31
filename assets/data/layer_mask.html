@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图层打码台</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #101216;
+    --panel: #191d24;
+    --panel-2: #202630;
+    --line: #303844;
+    --muted: #9aa5b4;
+    --text: #eef2f7;
+    --accent: #8daeff;
+    --accent-2: #6e91ee;
+    --danger: #f07e83;
+  }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; }
+  body {
+    overflow: hidden;
+    background: radial-gradient(ellipse at 18% 0%, #1b2230 0, transparent 42%), var(--bg);
+    color: var(--text);
+    font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  button { font: inherit; }
+  .app { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+  .topbar {
+    height: 72px; flex: 0 0 72px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; border-bottom: 1px solid rgba(255,255,255,.07); background: rgba(15,18,23,.76);
+    backdrop-filter: blur(16px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-mark {
+    width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px;
+    background: linear-gradient(145deg, #9db8ff, #617fe0); color: #111827; font-size: 19px; font-weight: 900;
+    box-shadow: 0 6px 22px rgba(104,137,232,.25);
+  }
+  .brand h1 { margin: 0; font-size: 16px; letter-spacing: .3px; font-weight: 700; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+  .top-actions { display: flex; align-items: center; gap: 9px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px;
+    padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); color: var(--text);
+    background: #222832; cursor: pointer; transition: .16s ease; white-space: nowrap;
+  }
+  .btn:hover { background: #2a3340; border-color: #465366; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary { border-color: transparent; color: #101827; font-weight: 750; background: linear-gradient(135deg, #b2c6ff, #829ff5); box-shadow: 0 5px 18px rgba(115,147,239,.18); }
+  .btn.primary:hover { background: linear-gradient(135deg, #c5d3ff, #96adff); }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: #ffc1c4; border-color: rgba(240,126,131,.3); background: rgba(240,126,131,.08); }
+  .btn.small { min-height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; }
+  .btn:disabled { opacity: .38; cursor: not-allowed; transform: none; }
+  .layout {
+    flex: 1; min-height: 0; display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px; padding: 16px;
+  }
+  .workspace { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+  .workspace-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+  .section-title { display: flex; align-items: center; gap: 9px; font-weight: 650; }
+  .section-title .dot { width: 7px; height: 7px; border-radius: 50%; background: #8eaaff; box-shadow: 0 0 12px #8eaaff; }
+  .subtle { color: var(--muted); font-size: 12px; }
+  .workspace-actions { display: flex; align-items: center; gap: 8px; }
+  .stage {
+    position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    padding: 36px 20px 38px; border: 1px solid #2c3440; border-radius: 16px;
+    background-color: #171b22;
+    background-image: radial-gradient(rgba(255,255,255,.055) .7px, transparent .7px);
+    background-size: 16px 16px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.025), 0 14px 40px rgba(0,0,0,.16);
+  }
+  .stage.drag-over { border-color: #9bb4ff; box-shadow: inset 0 0 0 2px rgba(141,174,255,.22), 0 0 35px rgba(105,139,236,.13); }
+  .empty-state { text-align: center; max-width: 360px; padding: 24px; pointer-events: none; }
+  .empty-icon { width: 66px; height: 66px; margin: 0 auto 17px; display: grid; place-items: center; border-radius: 20px; color: #a8bcff; background: rgba(133,160,240,.1); border: 1px solid rgba(150,174,245,.18); font-size: 29px; }
+  .empty-state h2 { margin: 0 0 7px; font-size: 16px; }
+  .empty-state p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+  .empty-state .hint { margin-top: 15px; color: #78869a; font-size: 11px; }
+  .canvas-wrap {
+    position: relative; display: none; flex: 0 0 auto; line-height: 0;
+    filter: drop-shadow(0 18px 34px rgba(0,0,0,.28));
+  }
+  #mainCanvas {
+    display: block; width: 100%; height: 100%;
+    background: transparent; touch-action: none; cursor: default;
+  }
+  .selection {
+    position: absolute; display: none; border: 1px solid rgba(150,183,255,.98); outline: 1px solid rgba(28,43,74,.8);
+    pointer-events: none; transform-origin: center center; z-index: 5;
+  }
+  .selection::after { content: ""; position: absolute; inset: 0; background: rgba(125,158,245,.045); }
+  .handle {
+    position: absolute; z-index: 2; display: grid; place-items: center; pointer-events: auto; touch-action: none;
+    border: 2px solid #1a2438; background: #b8caff; color: #152039; box-shadow: 0 2px 9px rgba(0,0,0,.45); cursor: grab;
+  }
+  .handle:active { cursor: grabbing; }
+  .rotate-handle { width: 23px; height: 23px; border-radius: 50%; left: 50%; top: -35px; transform: translateX(-50%); font-size: 16px; line-height: 1; }
+  .rotate-stem { position: absolute; left: 50%; top: -14px; width: 1px; height: 13px; background: #a9c0ff; transform: translateX(-50%); }
+  .resize-handle { width: 13px; height: 13px; border-radius: 4px; right: -7px; bottom: -7px; cursor: nwse-resize; }
+  .stage-caption { position: absolute; bottom: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; color: #768296; font-size: 11px; pointer-events: none; }
+  .bottom-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .selection-tools { display: flex; align-items: center; gap: 7px; }
+  .selection-label { color: #aeb9c8; font-size: 12px; margin-right: 3px; }
+  .status { min-width: 0; color: #8f9cad; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sidebar { min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 2px; }
+  .side-card { border: 1px solid #2c3440; border-radius: 15px; background: linear-gradient(160deg, rgba(31,37,47,.96), rgba(24,29,37,.96)); padding: 16px; box-shadow: 0 10px 28px rgba(0,0,0,.12); }
+  .side-card h3 { margin: 0; font-size: 14px; font-weight: 700; }
+  .side-card .desc { margin: 5px 0 13px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+  .mask-preview {
+    height: 184px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    border-radius: 11px; border: 1px dashed #465366; background-color: #171c24;
+    background-image: linear-gradient(45deg,#242b36 25%,transparent 25%),linear-gradient(-45deg,#242b36 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#242b36 75%),linear-gradient(-45deg,transparent 75%,#242b36 75%);
+    background-size: 18px 18px; background-position: 0 0,0 9px,9px -9px,-9px 0;
+    cursor: grab; touch-action: none; user-select: none;
+  }
+  .mask-preview:active { cursor: grabbing; }
+  .mask-preview img { display: none; max-width: 88%; max-height: 88%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 5px 10px rgba(0,0,0,.25)); }
+  .mask-placeholder { max-width: 190px; padding: 12px; text-align: center; color: #8996a8; font-size: 11px; line-height: 1.7; pointer-events: none; }
+  .mask-placeholder .plus { display: block; font-size: 25px; color: #a6baff; margin-bottom: 5px; }
+  .mask-buttons { display: flex; gap: 8px; margin-top: 11px; }
+  .mask-buttons .btn { flex: 1; }
+  .file-name { margin-top: 9px; color: #8492a5; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-divider { height: 1px; background: rgba(255,255,255,.07); margin: 14px 0; }
+  .layer-count { display: flex; justify-content: space-between; align-items: center; color: #aeb9c8; font-size: 12px; }
+  .count-pill { padding: 2px 8px; border-radius: 20px; background: #2b3545; color: #c8d5ff; font-size: 11px; }
+  .tips { display: flex; flex-direction: column; gap: 11px; }
+  .tip { display: flex; gap: 9px; align-items: flex-start; color: #a4afbd; font-size: 11px; line-height: 1.65; }
+  .tip-num { flex: 0 0 19px; width: 19px; height: 19px; display: grid; place-items: center; border-radius: 6px; background: #2b3545; color: #b8caff; font-size: 10px; font-weight: 700; }
+  .drag-ghost { position: fixed; z-index: 9999; width: 76px; height: 76px; padding: 8px; display: grid; place-items: center; border-radius: 12px; border: 1px solid rgba(173,195,255,.6); background: rgba(30,39,57,.86); box-shadow: 0 12px 35px rgba(0,0,0,.4); pointer-events: none; transform: translate(-50%,-50%); }
+  .drag-ghost img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .toast { position: fixed; z-index: 10000; left: 50%; bottom: 25px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; padding: 10px 16px; border-radius: 10px; background: #e5edff; color: #17233d; font-size: 12px; font-weight: 650; box-shadow: 0 10px 30px rgba(0,0,0,.3); transition: .2s ease; }
+  .toast.show { opacity: 1; transform: translate(-50%,0); }
+  input[type=file] { display: none; }
+  @media (max-width: 850px) {
+    body { overflow: auto; }
+    .app { min-height: 100%; height: auto; }
+    .topbar { padding: 0 14px; }
+    .layout { grid-template-columns: 1fr; grid-template-rows: auto; padding: 12px; }
+    .workspace { min-height: 60vh; }
+    .stage { min-height: 420px; }
+    .sidebar { display: grid; grid-template-columns: 1fr 1fr; align-items: start; overflow-y: visible; padding-right: 0; }
+  }
+  @media (max-width: 560px) {
+    .topbar { height: auto; min-height: 68px; flex-basis: auto; gap: 8px; }
+    .brand p { display: none; }
+    .top-actions .btn.ghost { display: none; }
+    .layout { display: flex; flex-direction: column; }
+    .workspace { min-height: 62vh; }
+    .stage { min-height: 360px; padding: 32px 12px 36px; }
+    .sidebar { display: flex; }
+    .bottom-bar { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">✦</div>
+      <div><h1>图层打码台</h1><p>拖入底图 · 添加贴图 · 自由摆放与旋转</p></div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="downloadBtn" title="导出 PNG">↓ 下载 PNG</button>
+      <button class="btn primary" id="copyBtn">▣ 点击复制</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="workspace">
+      <div class="workspace-head">
+        <div class="section-title"><span class="dot"></span><span>编辑画布</span><span class="subtle" id="canvasInfo">尚未添加底图</span></div>
+        <div class="workspace-actions"><button class="btn small" id="chooseBaseBtn">＋ 选择底图</button></div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">▧</div>
+          <h2>把需要打码的图片拖到这里</h2>
+          <p>拖入新图片会直接替换当前底图。<br>也可以点击右侧选择底图。</p>
+          <div class="hint">支持 PNG、JPG、WEBP、GIF 等常见图片格式</div>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="mainCanvas"></canvas>
+          <div class="selection" id="selectionBox">
+            <span class="rotate-stem"></span>
+            <button class="handle rotate-handle" id="rotateHandle" title="拖动旋转">↻</button>
+            <button class="handle resize-handle" id="resizeHandle" title="拖动缩放"></button>
+          </div>
+        </div>
+        <div class="stage-caption"><span>底图画布</span><span>选中贴图后：拖动移动 · 圆形手柄旋转 · 角点缩放</span></div>
+      </div>
+      <div class="bottom-bar">
+        <div class="selection-tools">
+          <span class="selection-label" id="selectedLabel">未选中贴图</span>
+          <button class="btn small" id="rotateLeftBtn" disabled>↶ 旋转 15°</button>
+          <button class="btn small" id="rotateRightBtn" disabled>↷ 旋转 15°</button>
+          <button class="btn small danger" id="deleteBtn" disabled>删除图层</button>
+        </div>
+        <div class="status" id="status">图片仅在本地浏览器中处理，不会上传。</div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="side-card">
+        <h3>打码图片 / 贴图素材</h3>
+        <p class="desc">在这里放一张固定素材。按住预览拖到左侧画布，即可添加到顶层；同一素材可以重复添加。</p>
+        <div class="mask-preview" id="maskPreview" title="按住并拖到画布上">
+          <img id="maskPreviewImg" alt="打码贴图预览">
+          <div class="mask-placeholder" id="maskPlaceholder"><span class="plus">＋</span>拖入一张图片，或点击下方按钮选择<br>建议使用透明背景 PNG</div>
+        </div>
+        <div class="mask-buttons">
+          <button class="btn small" id="chooseMaskBtn">选择打码图</button>
+          <button class="btn small ghost" id="clearMaskBtn" disabled>清除</button>
+        </div>
+        <div class="file-name" id="maskFileName">尚未载入打码图片</div>
+        <div class="side-divider"></div>
+        <div class="layer-count"><span>画布贴图图层</span><span class="count-pill" id="layerCount">0 个</span></div>
+      </section>
+
+      <section class="side-card">
+        <h3>操作说明</h3>
+        <p class="desc">简单几步完成图片覆盖与打码。</p>
+        <div class="tips">
+          <div class="tip"><span class="tip-num">1</span><span>把需要处理的图片拖入画布，新的底图会替换旧底图。</span></div>
+          <div class="tip"><span class="tip-num">2</span><span>把右侧打码素材拖到画布，贴图会作为独立图层浮在最上方。</span></div>
+          <div class="tip"><span class="tip-num">3</span><span>拖动贴图可移动；拖动上方圆形手柄可旋转；拖动右下角可缩放。</span></div>
+          <div class="tip"><span class="tip-num">4</span><span>点击右上角“点击复制”，将合成后的 PNG 复制到剪贴板。</span></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<input id="baseInput" type="file" accept="image/*">
+<input id="maskInput" type="file" accept="image/*">
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage');
+  const canvas = $('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const canvasWrap = $('canvasWrap');
+  const emptyState = $('emptyState');
+  const selectionBox = $('selectionBox');
+  const maskPreview = $('maskPreview');
+  const maskPreviewImg = $('maskPreviewImg');
+  const maskPlaceholder = $('maskPlaceholder');
+  const toastEl = $('toast');
+
+  let baseImage = null;
+  let baseName = '';
+  let maskImage = null;
+  let maskName = '';
+  let maskUrl = null;
+  let overlays = [];
+  let selectedId = null;
+  let nextId = 1;
+  let gesture = null;
+  let maskDrag = null;
+  let toastTimer = null;
+
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+  }
+  function setStatus(message) { $('status').textContent = message; }
+  function fitCanvas() {
+    if (!baseImage) return;
+    const cs = getComputedStyle(stage);
+    const availW = Math.max(1, stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    const availH = Math.max(1, stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
+    const scale = Math.min(availW / canvas.width, availH / canvas.height, 1);
+    const displayW = Math.max(1, Math.floor(canvas.width * scale * 100) / 100);
+    const displayH = Math.max(1, Math.floor(canvas.height * scale * 100) / 100);
+    canvasWrap.style.width = `${displayW}px`;
+    canvasWrap.style.height = `${displayH}px`;
+    updateSelection();
+  }
+  function loadImageFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        reject(new Error('请选择有效的图片文件'));
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => resolve({ img, url });
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片读取失败，请换一张图片试试')); };
+      img.src = url;
+    });
+  }
+  async function setBaseFile(file) {
+    try {
+      const { img, url } = await loadImageFile(file);
+      if (baseImage && baseImage.__objectUrl) URL.revokeObjectURL(baseImage.__objectUrl);
+      baseImage = img;
+      baseImage.__objectUrl = url;
+      baseName = file.name;
+      overlays = [];
+      selectedId = null;
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      $('canvasInfo').textContent = `${canvas.width} × ${canvas.height}`;
+      emptyState.style.display = 'none';
+      canvasWrap.style.display = 'block';
+      fitCanvas();
+      render();
+      setStatus(`已载入底图：${baseName}（${canvas.width} × ${canvas.height}）`);
+      toast('底图已载入');
+    } catch (err) { toast(err.message); }
+  }
+  async function setMaskFile(file) {
+    try {
+      const { img, url } = await loadImageFile(file);
+      if (maskUrl) URL.revokeObjectURL(maskUrl);
+      maskImage = img;
+      maskUrl = url;
+      maskName = file.name;
+      maskPreviewImg.src = url;
+      maskPreviewImg.style.display = 'block';
+      maskPlaceholder.style.display = 'none';
+      $('maskFileName').textContent = `${maskName} · ${img.naturalWidth} × ${img.naturalHeight}`;
+      $('clearMaskBtn').disabled = false;
+      setStatus(`打码素材已载入：${maskName}。按住右侧预览拖入画布。`);
+      toast('打码素材已载入');
+    } catch (err) { toast(err.message); }
+  }
+  function clearMask() {
+    if (maskUrl) URL.revokeObjectURL(maskUrl);
+    maskImage = null; maskUrl = null; maskName = '';
+    maskPreviewImg.removeAttribute('src');
+    maskPreviewImg.style.display = 'none';
+    maskPlaceholder.style.display = 'block';
+    $('maskFileName').textContent = '尚未载入打码图片';
+    $('clearMaskBtn').disabled = true;
+    setStatus('已清除打码素材');
+  }
+  function render() {
+    if (!baseImage) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+    for (const item of overlays) {
+      ctx.save();
+      ctx.translate(item.x, item.y);
+      ctx.rotate(item.rotation);
+      ctx.globalAlpha = item.opacity;
+      ctx.drawImage(item.image, -item.w / 2, -item.h / 2, item.w, item.h);
+      ctx.restore();
+    }
+    updateSelection();
+    $('layerCount').textContent = `${overlays.length} 个`;
+  }
+  function selectedOverlay() { return overlays.find(item => item.id === selectedId) || null; }
+  function updateSelection() {
+    const item = selectedOverlay();
+    const enabled = !!item && !!baseImage;
+    selectionBox.style.display = enabled ? 'block' : 'none';
+    $('rotateLeftBtn').disabled = !enabled;
+    $('rotateRightBtn').disabled = !enabled;
+    $('deleteBtn').disabled = !enabled;
+    $('selectedLabel').textContent = enabled ? `已选中贴图 ${overlays.findIndex(x => x.id === selectedId) + 1}` : '未选中贴图';
+    if (!enabled) return;
+    const sx = canvas.clientWidth / canvas.width;
+    const sy = canvas.clientHeight / canvas.height;
+    selectionBox.style.left = `${(item.x - item.w / 2) * sx}px`;
+    selectionBox.style.top = `${(item.y - item.h / 2) * sy}px`;
+    selectionBox.style.width = `${item.w * sx}px`;
+    selectionBox.style.height = `${item.h * sy}px`;
+    selectionBox.style.transform = `rotate(${item.rotation}rad)`;
+  }
+  function pointOnCanvas(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: (clientX - rect.left) * canvas.width / rect.width, y: (clientY - rect.top) * canvas.height / rect.height };
+  }
+  function hitTest(point) {
+    for (let i = overlays.length - 1; i >= 0; i--) {
+      const item = overlays[i];
+      const dx = point.x - item.x, dy = point.y - item.y;
+      const cos = Math.cos(-item.rotation), sin = Math.sin(-item.rotation);
+      const lx = dx * cos - dy * sin;
+      const ly = dx * sin + dy * cos;
+      if (Math.abs(lx) <= item.w / 2 && Math.abs(ly) <= item.h / 2) return item;
+    }
+    return null;
+  }
+  function addOverlayAt(clientX, clientY) {
+    if (!baseImage) { toast('请先添加需要打码的底图'); return; }
+    if (!maskImage) { toast('请先在右侧选择打码图片'); return; }
+    const point = pointOnCanvas(clientX, clientY);
+    let w = canvas.width * 0.24;
+    let h = w * (maskImage.naturalHeight / maskImage.naturalWidth);
+    const maxH = canvas.height * 0.38;
+    if (h > maxH) { h = maxH; w = h * (maskImage.naturalWidth / maskImage.naturalHeight); }
+    const item = { id: nextId++, image: maskImage, x: point.x, y: point.y, w, h, rotation: 0, opacity: 1 };
+    overlays.push(item);
+    selectedId = item.id;
+    render();
+    setStatus('已添加顶层贴图。可拖动、旋转或缩放。');
+  }
+  function beginHandleGesture(event, type) {
+    event.preventDefault(); event.stopPropagation();
+    const item = selectedOverlay();
+    if (!item) return;
+    const point = pointOnCanvas(event.clientX, event.clientY);
+    if (type === 'rotate') {
+      gesture = { type, id: item.id, startRotation: item.rotation, startPointerAngle: Math.atan2(point.y - item.y, point.x - item.x) };
+    } else {
+      gesture = { type, id: item.id, startDistance: Math.max(1, Math.hypot(point.x - item.x, point.y - item.y)), startW: item.w, startH: item.h };
+    }
+    document.body.style.userSelect = 'none';
+  }
+  $('rotateHandle').addEventListener('pointerdown', e => beginHandleGesture(e, 'rotate'));
+  $('resizeHandle').addEventListener('pointerdown', e => beginHandleGesture(e, 'resize'));
+  canvas.addEventListener('pointerdown', event => {
+    if (!baseImage || event.button !== 0) return;
+    const point = pointOnCanvas(event.clientX, event.clientY);
+    const hit = hitTest(point);
+    if (hit) {
+      selectedId = hit.id;
+      gesture = { type: 'move', id: hit.id, startX: point.x, startY: point.y, originX: hit.x, originY: hit.y };
+      document.body.style.userSelect = 'none';
+      canvas.style.cursor = 'grabbing';
+    } else {
+      selectedId = null;
+    }
+    render();
+  });
+  document.addEventListener('pointermove', event => {
+    if (maskDrag) {
+      const dx = event.clientX - maskDrag.startX, dy = event.clientY - maskDrag.startY;
+      if (!maskDrag.moved && Math.hypot(dx, dy) > 4) maskDrag.moved = true;
+      if (maskDrag.ghost) {
+        maskDrag.ghost.style.left = `${event.clientX}px`;
+        maskDrag.ghost.style.top = `${event.clientY}px`;
+      }
+      return;
+    }
+    if (!gesture || !baseImage) return;
+    const item = overlays.find(x => x.id === gesture.id);
+    if (!item) return;
+    const point = pointOnCanvas(event.clientX, event.clientY);
+    if (gesture.type === 'move') {
+      item.x = gesture.originX + point.x - gesture.startX;
+      item.y = gesture.originY + point.y - gesture.startY;
+    } else if (gesture.type === 'rotate') {
+      const angle = Math.atan2(point.y - item.y, point.x - item.x);
+      item.rotation = gesture.startRotation + angle - gesture.startPointerAngle;
+    } else if (gesture.type === 'resize') {
+      const distance = Math.max(1, Math.hypot(point.x - item.x, point.y - item.y));
+      const ratio = Math.max(.08, Math.min(8, distance / gesture.startDistance));
+      item.w = Math.max(12, gesture.startW * ratio);
+      item.h = Math.max(12, gesture.startH * ratio);
+    }
+    render();
+  });
+  document.addEventListener('pointerup', event => {
+    if (maskDrag) {
+      const rect = stage.getBoundingClientRect();
+      const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+      if (maskDrag.ghost) maskDrag.ghost.remove();
+      if (maskDrag.moved && inside) addOverlayAt(event.clientX, event.clientY);
+      else if (maskDrag.moved && !inside) setStatus('把右侧打码素材拖到左侧画布即可添加。');
+      maskDrag = null;
+    }
+    if (gesture) {
+      gesture = null;
+      document.body.style.userSelect = '';
+      canvas.style.cursor = 'default';
+    }
+  });
+  maskPreview.addEventListener('pointerdown', event => {
+    if (!maskImage || event.button !== 0) return;
+    event.preventDefault();
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost';
+    const img = document.createElement('img');
+    img.src = maskUrl;
+    ghost.appendChild(img);
+    ghost.style.left = `${event.clientX}px`;
+    ghost.style.top = `${event.clientY}px`;
+    document.body.appendChild(ghost);
+    maskDrag = { startX: event.clientX, startY: event.clientY, moved: false, ghost };
+  });
+  function rotateSelected(delta) {
+    const item = selectedOverlay();
+    if (!item) return;
+    item.rotation += delta * Math.PI / 180;
+    render();
+  }
+  $('rotateLeftBtn').addEventListener('click', () => rotateSelected(-15));
+  $('rotateRightBtn').addEventListener('click', () => rotateSelected(15));
+  $('deleteBtn').addEventListener('click', () => {
+    overlays = overlays.filter(item => item.id !== selectedId);
+    selectedId = null; render(); setStatus('已删除选中的贴图图层');
+  });
+  window.addEventListener('keydown', event => {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    const item = selectedOverlay();
+    if (!item) return;
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault(); $('deleteBtn').click();
+    } else if (event.key.startsWith('Arrow')) {
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : 1;
+      if (event.key === 'ArrowLeft') item.x -= step;
+      if (event.key === 'ArrowRight') item.x += step;
+      if (event.key === 'ArrowUp') item.y -= step;
+      if (event.key === 'ArrowDown') item.y += step;
+      render();
+    }
+  });
+  $('chooseBaseBtn').addEventListener('click', () => $('baseInput').click());
+  $('chooseMaskBtn').addEventListener('click', () => $('maskInput').click());
+  $('baseInput').addEventListener('change', e => { if (e.target.files[0]) setBaseFile(e.target.files[0]); e.target.value = ''; });
+  $('maskInput').addEventListener('change', e => { if (e.target.files[0]) setMaskFile(e.target.files[0]); e.target.value = ''; });
+  $('clearMaskBtn').addEventListener('click', clearMask);
+
+  stage.addEventListener('dragover', event => { event.preventDefault(); stage.classList.add('drag-over'); });
+  stage.addEventListener('dragleave', event => { if (!stage.contains(event.relatedTarget)) stage.classList.remove('drag-over'); });
+  stage.addEventListener('drop', event => {
+    event.preventDefault(); stage.classList.remove('drag-over');
+    const file = [...(event.dataTransfer?.files || [])].find(f => f.type.startsWith('image/'));
+    if (file) setBaseFile(file);
+  });
+  maskPreview.addEventListener('dragover', event => { event.preventDefault(); maskPreview.style.borderColor = '#9bb4ff'; });
+  maskPreview.addEventListener('dragleave', () => { maskPreview.style.borderColor = ''; });
+  maskPreview.addEventListener('drop', event => {
+    event.preventDefault(); maskPreview.style.borderColor = '';
+    const file = [...(event.dataTransfer?.files || [])].find(f => f.type.startsWith('image/'));
+    if (file) setMaskFile(file);
+  });
+
+  let exporting = false;
+  async function exportPng(mode) {
+    if (!baseImage) return toast('请先添加底图');
+    if (exporting) return;
+    exporting = true;
+    try {
+      const bridge = window.flutter_inappwebview;
+      if (!bridge || !bridge.callHandler) return toast('工作台尚未就绪，请稍后再试');
+      const data = canvas.toDataURL('image/png');
+      if (!data.startsWith('data:image/png;base64,')) return toast('图片过大，无法导出');
+      const result = await bridge.callHandler('maskPng', mode, data.slice(22));
+      if (result === true) toast(mode === 'copy' ? '已复制打码图片' : 'PNG 已导出');
+      else if (result !== null) toast('操作失败，请重试');
+    } catch (_) { toast('操作失败，请重试'); }
+    finally { exporting = false; }
+  }
+  $('copyBtn').addEventListener('click', () => exportPng('copy'));
+  $('downloadBtn').addEventListener('click', () => exportPng('save'));
+  window.addEventListener('resize', fitCanvas);
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => fitCanvas()).observe(stage);
+  }
+  window.addEventListener('beforeunload', () => {
+    if (baseImage && baseImage.__objectUrl) URL.revokeObjectURL(baseImage.__objectUrl);
+    if (maskUrl) URL.revokeObjectURL(maskUrl);
+  });
+})();
+</script>
+</body>
+</html>
+```[cite: 1]

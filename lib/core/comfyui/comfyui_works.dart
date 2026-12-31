@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -5,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../utils/gallery_path_utils.dart';
 import 'comfyui_generation_record.dart';
+import 'comfyui_lora_fingerprint.dart';
 import 'comfyui_text_to_image.dart';
 import 'comfyui_workflow_import.dart';
 import 'comfyui_workflow_loras.dart';
@@ -169,8 +171,9 @@ class ComfyUIWorks {
 
   Iterable<ComfyUIWork> matching(
     ComfyUIWorkFilter filter,
-    Set<String> favorites,
-  ) {
+    Set<String> favorites, {
+    ComfyUILoraFingerprintIndex? loraFingerprints,
+  }) {
     final words = filter.query
         .toLowerCase()
         .trim()
@@ -188,6 +191,20 @@ class ComfyUIWorks {
           (filter.ids == null || filter.ids!.contains(work.id)) &&
           (filter.template == null || filter.template == work.template) &&
           (filter.lora == null || work.loras.contains(filter.lora)) &&
+          (filter.loraComboLoras == null ||
+              comfyUIWorkMatchesLoraCombo(
+                work,
+                filter.loraComboLoras!,
+                exactMatch: filter.loraComboExactMatch,
+                fingerprints: loraFingerprints,
+              )) &&
+          ((filter.promptBlockId == null && filter.promptBlockText == null) ||
+              comfyUIWorkMatchesPromptBlock(
+                work,
+                blockId: filter.promptBlockId,
+                blockText: filter.promptBlockText ?? '',
+                isNegative: filter.promptBlockIsNegative,
+              )) &&
           (filter.source == null || filter.source == record.source) &&
           (filter.start == null || !work.day.isBefore(filter.start!)) &&
           (filter.end == null || work.day.isBefore(filter.end!)) &&
@@ -206,6 +223,14 @@ class ComfyUIWorkFilter {
     this.ids,
     this.template,
     this.lora,
+    this.loraComboId,
+    this.loraComboName,
+    this.loraComboLoras,
+    this.loraComboExactMatch = true,
+    this.promptBlockId,
+    this.promptBlockName,
+    this.promptBlockText,
+    this.promptBlockIsNegative = false,
     this.source,
     this.start,
     this.end,
@@ -215,6 +240,11 @@ class ComfyUIWorkFilter {
   });
 
   final String? task, model, template, lora, folder;
+  final String? loraComboId, loraComboName;
+  final List<ComfyUILora>? loraComboLoras;
+  final bool loraComboExactMatch;
+  final String? promptBlockId, promptBlockName, promptBlockText;
+  final bool promptBlockIsNegative;
   final ComfyUIModelFamily? family;
   final Set<String>? ids;
   final ComfyUIGenerationSource? source;
@@ -222,6 +252,115 @@ class ComfyUIWorkFilter {
   final ComfyUIResolution? resolution;
   final bool favorites;
   final String query;
+
+  ComfyUIWorkFilter copyWith({
+    bool? loraComboExactMatch,
+  }) => ComfyUIWorkFilter(
+    task: task,
+    model: model,
+    family: family,
+    folder: folder,
+    ids: ids,
+    template: template,
+    lora: lora,
+    loraComboId: loraComboId,
+    loraComboName: loraComboName,
+    loraComboLoras: loraComboLoras,
+    loraComboExactMatch: loraComboExactMatch ?? this.loraComboExactMatch,
+    promptBlockId: promptBlockId,
+    promptBlockName: promptBlockName,
+    promptBlockText: promptBlockText,
+    promptBlockIsNegative: promptBlockIsNegative,
+    source: source,
+    start: start,
+    end: end,
+    resolution: resolution,
+    favorites: favorites,
+    query: query,
+  );
+}
+
+String _normalizePromptFragment(String raw) {
+  var value = raw.toLowerCase();
+  // Strip A1111/Comfy weight syntax `(phrase:1.2)` -> `phrase` and brackets.
+  value = value.replaceAllMapped(
+    RegExp(r'\(([^()]+?):[-+]?\d+(?:\.\d+)?\)'),
+    (m) => m.group(1) ?? '',
+  );
+  value = value.replaceAll(RegExp(r'[()\[\]{}]'), ' ');
+  value = value.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return value;
+}
+
+List<String> _splitPromptUnits(String raw) => [
+  for (final part in raw.split(RegExp(r'[,，;\r\n]+')))
+    if (_normalizePromptFragment(part) case final clean when clean.isNotEmpty)
+      clean,
+];
+
+/// Matches works generated with a specific prompt block using tracked block IDs
+/// first, then polarity-isolated normalized phrase units so weights or trailing
+/// commas do not break historical image matching.
+bool comfyUIWorkMatchesPromptBlock(
+  ComfyUIWork work, {
+  String? blockId,
+  required String blockText,
+  required bool isNegative,
+}) {
+  final params = work.record.parameters;
+  if (blockId != null &&
+      blockId.isNotEmpty &&
+      params.usedBlockIds.contains(blockId)) {
+    return true;
+  }
+  final cleanBlock = _normalizePromptFragment(blockText);
+  if (cleanBlock.isEmpty) return false;
+
+  final haystack = isNegative
+      ? _normalizePromptFragment(params.negative)
+      : _normalizePromptFragment(
+          [
+            params.effectivePositive,
+            for (final role in params.roles) role.text,
+          ].where((part) => part.trim().isNotEmpty).join(', '),
+        );
+  if (haystack.isEmpty) return false;
+  if (haystack.contains(cleanBlock)) return true;
+
+  final units = _splitPromptUnits(blockText);
+  if (units.isEmpty) return false;
+  return units.every(haystack.contains);
+}
+
+/// Matches works whose active LoRA set aligns with [comboLoras]' active LoRAs
+/// regardless of strength weights, optionally mapping renamed LoRAs via SHA256.
+bool comfyUIWorkMatchesLoraCombo(
+  ComfyUIWork work,
+  List<ComfyUILora> comboLoras, {
+  bool exactMatch = true,
+  ComfyUILoraFingerprintIndex? fingerprints,
+}) {
+  String keyFor(ComfyUILora lora) =>
+      fingerprints?.canonicalKey(lora.name, sha256: lora.sha256) ??
+      'id:${comfyUIWorkflowLoraIdentity(lora.name)}';
+
+  final comboKeys = <String>{
+    for (final lora in comboLoras)
+      if (lora.active && lora.name.trim().isNotEmpty) keyFor(lora),
+  };
+  if (comboKeys.isEmpty) return false;
+
+  final workKeys = <String>{
+    for (final lora in work.detailedLoras)
+      if (lora.active && lora.name.trim().isNotEmpty) keyFor(lora),
+  };
+  if (workKeys.isEmpty) return false;
+
+  if (exactMatch) {
+    return workKeys.length == comboKeys.length &&
+        workKeys.containsAll(comboKeys);
+  }
+  return workKeys.containsAll(comboKeys);
 }
 
 class ComfyUIWorkStatistics {
@@ -339,13 +478,30 @@ class ComfyUIWork {
     final template = record.parameters.importedWorkflow;
     if (template == null || template.outputSlots.length != 1) return const {};
     try {
-      final graph = template.workflowJson;
+      Map<String, dynamic>? built;
+      try {
+        built = ComfyUITextToImage.build(record.parameters);
+      } on FormatException {
+        built = null;
+      }
+      final graph =
+          built ??
+          (jsonDecode(jsonEncode(template.workflowJson)) as Map)
+              .cast<String, dynamic>();
       verifyComfyUIGraph(graph);
-      return comfyUIOutputBranch(
+      final branch = comfyUIOutputBranch(
         graph,
         template.outputSlots.single.nodeId,
         activeSwitchesOnly: true,
       );
+      if (built == null) {
+        applyComfyUIWorkflowLoraEdits(
+          template,
+          branch,
+          record.parameters.workflowLoraEdits,
+        );
+      }
+      return branch;
     } on FormatException {
       return const {};
     } on TypeError {

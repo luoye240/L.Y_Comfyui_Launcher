@@ -47,7 +47,7 @@ class SizePanel extends StatefulWidget {
   final List<PanelSize> sizes;
 
   /// 存下眼下的尺寸;存满了返回 false。
-  final bool Function() onSave;
+  final bool Function()? onSave;
   final ValueChanged<PanelSize> onRemove;
   final int maxSizes;
 
@@ -109,7 +109,7 @@ class _SizePanelState extends State<SizePanel> {
   }
 
   void _save() {
-    if (!widget.onSave()) {
+    if (widget.onSave?.call() == false) {
       showToast(context, tr('最多存 {0} 个尺寸', [widget.maxSizes]), warn: true);
     }
   }
@@ -224,7 +224,7 @@ class _SizePanelState extends State<SizePanel> {
                   icon: Icon(
                     saved ? Icons.bookmark_added : Icons.bookmark_add_outlined,
                   ),
-                  onPressed: saved ? null : _save,
+                  onPressed: saved || widget.onSave == null ? null : _save,
                 ),
               ],
             ),

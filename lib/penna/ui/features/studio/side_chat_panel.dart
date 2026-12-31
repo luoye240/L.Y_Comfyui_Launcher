@@ -397,6 +397,7 @@ class _SidePanelState extends State<_SidePanel> with _Attachments<_SidePanel> {
     final cfg = widget.config.config;
     return ChatMessageView(
       message: row.message,
+      showSearchSources:cfg.fields['search.sources']!='off',
       lookups: row.lookups,
       agentAvatar: cfg.agentAvatar,
       userAvatar: cfg.userAvatar,

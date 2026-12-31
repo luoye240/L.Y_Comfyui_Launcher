@@ -510,6 +510,9 @@ void main() {
 
     testWidgets('仅 NAI、模型、时间范围、跳到页', (t) async {
       await pumpOnline(t, data: OnlineFixture.view(), actions: rec.actions);
+      await tap(t, 'online-comfy-only');
+      await tap(t, 'online-source-badges');
+      await tap(t, 'online-nai-exclude');
       await tap(t, 'online-nai-only');
       await t.tap(find.text('V4.5').first);
       await tap(t, 'online-time-range');
@@ -520,7 +523,7 @@ void main() {
       await tap(t, 'online-jump-go');
       expect(
         rec.calls,
-        containsAll(['naiOnly:false', 'model:v45', 'time:q2026Q3', 'jump:7']),
+        containsAll(['comfyOnly','showType','excludeNai', 'naiOnly:false', 'model:v45', 'time:q2026Q3', 'jump:7']),
       );
     });
 

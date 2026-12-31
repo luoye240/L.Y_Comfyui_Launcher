@@ -435,6 +435,7 @@ class _ChatPaneState extends State<ChatPane> with _Attachments<ChatPane> {
       animate: _shown.add(i),
       child: ChatMessageView(
         message: message,
+        showSearchSources:widget.config.config.fields['search.sources']!='off',
         lookups: lookups,
         agentAvatar: widget.config.config.agentAvatar,
         userAvatar: widget.config.config.userAvatar,

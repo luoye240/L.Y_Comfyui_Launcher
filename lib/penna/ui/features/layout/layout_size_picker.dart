@@ -11,9 +11,32 @@ export '../../core/size_panel.dart' show aspectLabel, sizePadKey;
 /// 顶栏的「分辨率」按钮:点开是一块拖动板(左下角是原点,拖右上角定宽高,
 /// 拖上边只改高、拖右边只改宽)和存下的常用尺寸。
 class LayoutSizePicker extends StatelessWidget {
-  const LayoutSizePicker({super.key, required this.board, required this.snap});
+  const LayoutSizePicker({
+    super.key,
+    required LayoutBoard this.board,
+    required this.snap,
+  }) : readSize = null,
+       onSize = null,
+       sizeChanges = null,
+       canSave = null;
 
-  final LayoutBoard board;
+  /// Use the same controls with a separate width/height source. Favorites
+  /// belong to the layout board, but edits must not resize its regions.
+  const LayoutSizePicker.generation({
+    super.key,
+    required this.board,
+    required this.snap,
+    required this.readSize,
+    required this.onSize,
+    required this.sizeChanges,
+    required this.canSave,
+  });
+
+  final LayoutBoard? board;
+  final PanelSize Function()? readSize;
+  final ValueChanged<PanelSize>? onSize;
+  final Listenable? sizeChanges;
+  final bool Function(PanelSize)? canSave;
 
   /// 宽高取它的倍数(设置里的分辨率对齐)。
   final int Function() snap;
@@ -36,18 +59,25 @@ class LayoutSizePicker extends StatelessWidget {
       PopIn.popover(
         from: Alignment.topCenter,
         child: ListenableBuilder(
-          listenable: board,
-          builder: (context, _) => SizePanel(
-            size: (width: board.layout.width, height: board.layout.height),
-            onSize: (s) => board.setSize(s.width, s.height),
-            sizes: board.sizes,
-            onSave: board.saveSize,
-            onRemove: board.removeSize,
-            maxSizes: LayoutBoard.maxSizes,
-            snap: snap,
-            defaultSize: board.defaultSize,
-            onSetDefault: board.setDefaultSize,
-          ),
+          listenable: Listenable.merge([board, sizeChanges]),
+          builder: (context, _) {
+            final shared = board;
+            final current =
+                readSize?.call() ??
+                (width: shared!.layout.width, height: shared.layout.height);
+            final valid = shared != null && (canSave?.call(current) ?? true);
+            return SizePanel(
+              size: current,
+              onSize: onSize ?? (s) => shared!.setSize(s.width, s.height),
+              sizes: shared?.sizes ?? const [],
+              onSave: valid ? () => shared.rememberSize(current) : null,
+              onRemove: (s) => shared?.removeSize(s),
+              maxSizes: LayoutBoard.maxSizes,
+              snap: snap,
+              defaultSize: shared?.defaultSize,
+              onSetDefault: valid ? () => shared.setDefaultSize(current) : null,
+            );
+          },
         ),
       ),
     ],

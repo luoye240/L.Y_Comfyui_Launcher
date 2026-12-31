@@ -36,7 +36,7 @@ const builtinSkillBodies = <String, String>{
 - 只写这个 Skill 特有的做法,谁都知道的常识不写。正文控制在 60 行以内,越短越容易被照着做。
 - 涉及输出格式的,给一个短例子。
 - description 要写清什么时候该用它:你以后就是靠这一句判断要不要照它做的。
-- 不要写和 Penna 冲突的事:Penna 只帮用户写正面提示词,不出图、不做负面词;成稿的改动要由用户确认。
+- 不要写和 Penna 冲突的事:正负面提示词分开交付;成稿的改动要由用户确认。
 
 写好后把整篇放进 <new-skill> 标签,它会自动加入用户的 Skills:
 
@@ -335,7 +335,7 @@ MOSS-Image 是拿很详细的英文图像描述训练的,一张图的描述通�
   - 旁白、人物介绍牌:直角方框,写 "a sharp-cornered rectangular caption box with no tail"。
   - 喊叫:几个字的短句用锯齿爆炸框;长句不用锯齿框(锯齿会吃掉排字的地方),改用加宽的圆角气泡。
 - 竖排的中文台词里,数字写成汉字(二十八岁,不写 28岁);人名中间不留空格。
-- Penna 只写正面提示词。想避免的东西写成正面的话:"clean panel borders, no figure crosses into another panel"。
+- 正面成稿只写正面提示词。想避免的东西写成正面的话:"clean panel borders, no figure crosses into another panel"。
 
 在区域控制里排(写 <layout>;在主工作区就照【区域控制】那一条交给区域控制工作台,任务说明里把分格表、角色卡、每格内容、每句台词和说话人原样写全):
 - summary.canvas 写 "multi_panel",meta 写 "comic"。summary.caption 先说这是一页几格的漫画、画风、阅读顺序、格线的样子(细黑框、白色间隔),再按阅读顺序每格一句,最后把所有台词按顺序原样写出来。

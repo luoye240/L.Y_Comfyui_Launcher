@@ -30,6 +30,18 @@ typedef _Actions = ({
             ? ''
             : actions.export(layout)
       : stripSectionLabels(entry.text);
+  if (entry.draft case final draft?
+      when draft.dualPass || draft.second.isNotEmpty) {
+    final first = draft.first.map((b) => b.text).join();
+    final second = draft.second.map((b) => b.text).join();
+    return (
+      clean: clean,
+      preview: [
+        '${tr('一采成稿')} · $first',
+        '${tr('二采成稿')} · ${draft.samePrompts ? tr('沿用一采') : second}',
+      ].join('\n'),
+    );
+  }
   final preview = layout == null
       ? clean
       : [
@@ -47,7 +59,7 @@ typedef _Actions = ({
 String _restoreLabel(ArchiveEntry entry) => switch (entry.kind) {
   archiveLayout => tr('放到区域控制工作台'),
   archiveManga => tr('放到漫画分镜工作台'),
-  _ => tr('放回成稿'),
+  _ => entry.draft == null ? tr('放回成稿') : tr('恢复到新页'),
 };
 
 /// 漫画存档里的作品;读不了是 null。

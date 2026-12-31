@@ -129,9 +129,19 @@ class _WorkbenchBlockGroup {
 }
 
 class _WorkbenchBlocksPage extends StatefulWidget {
-  const _WorkbenchBlocksPage({required this.store, required this.insert});
+  const _WorkbenchBlocksPage({
+    required this.store,
+    required this.insert,
+    required this.revision,
+    required this.onOpenGallery,
+    this.onSummarizeTitle,
+  });
   final ComfyUIWorkbenchStore store;
   final Future<bool> Function(List<ComfyUIPromptBlock>) insert;
+  final int revision;
+  final void Function(ComfyUIPromptBlock block) onOpenGallery;
+  final Future<String?> Function(String promptText, {required bool isNegative})?
+  onSummarizeTitle;
 
   @override
   State<_WorkbenchBlocksPage> createState() => _WorkbenchBlocksPageState();
@@ -159,6 +169,14 @@ class _WorkbenchBlocksPageState extends State<_WorkbenchBlocksPage> {
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  @override
+  void didUpdateWidget(covariant _WorkbenchBlocksPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.revision != oldWidget.revision) {
+      unawaited(_load());
+    }
   }
 
   Future<void> _load() async {
@@ -356,11 +374,23 @@ class _WorkbenchBlocksPageState extends State<_WorkbenchBlocksPage> {
           name: '',
           text: '',
         );
+    final rawContent =
+        (draft.text ?? draft.atoms?.join(', ') ?? draft.negativeAtoms.join(', '))
+            .trim();
+    final previewPath = draft.clearThumb
+        ? null
+        : (draft.thumb?.pickToken ?? draft.thumb?.path ?? previous?.previewPath);
     final updated = source.patch({
       'name': draft.title.trim(),
-      'text': draft.atoms?.join(', ') ?? draft.text ?? '',
-      'atoms': draft.atoms,
-      'negative': draft.negativeAtoms,
+      'text': rawContent,
+      'polarity': draft.isNegative
+          ? ComfyUIBlockPolarity.negative.name
+          : ComfyUIBlockPolarity.positive.name,
+      'atoms': null,
+      'negative': draft.isNegative && rawContent.isNotEmpty
+          ? <String>[rawContent]
+          : const <String>[],
+      'preview_path': previewPath,
       'color': draft.color.toARGB32(),
       'icon': draft.icon,
       'look': draft.look.name,
@@ -369,8 +399,7 @@ class _WorkbenchBlocksPageState extends State<_WorkbenchBlocksPage> {
       'created': source.createdAt?.toIso8601String() ?? now,
       'updated': now,
     });
-    if (updated.name.isEmpty ||
-        (updated.text.trim().isEmpty && updated.negative.isEmpty)) {
+    if (updated.name.isEmpty || updated.effectiveText.trim().isEmpty) {
       return;
     }
     await _saveBlocks([
@@ -393,14 +422,17 @@ class _WorkbenchBlocksPageState extends State<_WorkbenchBlocksPage> {
         BlocksScopeKind.folder => _within(block.folder, _scope.id!),
         BlocksScopeKind.tag => block.tags.containsKey(_scope.id),
       };
+      final matchesPolarity = _quick.contains(BlocksQuick.positive)
+          ? !block.isNegative
+          : _quick.contains(BlocksQuick.negative)
+          ? block.isNegative
+          : true;
       return inScope &&
-          (!_quick.contains(BlocksQuick.negative) ||
-              block.negative.isNotEmpty) &&
+          matchesPolarity &&
           (needle.isEmpty ||
               [
                 block.name,
-                block.text,
-                ...block.negative,
+                block.effectiveText,
                 ...block.tags.keys,
               ].any((item) => item.toLowerCase().contains(needle)));
     }).toList();
@@ -428,11 +460,21 @@ class _WorkbenchBlocksPageState extends State<_WorkbenchBlocksPage> {
 
   BlockData _viewBlock(ComfyUIPromptBlock block) {
     final fallback = DateTime.fromMillisecondsSinceEpoch(0);
+    final rawContent = block.effectiveText;
+    final previewPath = block.previewPath?.trim();
+    final thumb =
+        previewPath != null &&
+            previewPath.isNotEmpty &&
+            File(previewPath).existsSync()
+        ? BlockThumb(FileImage(File(previewPath)), path: previewPath)
+        : null;
     return BlockData(
       id: block.id,
       title: block.name,
       color: Color(
-        block.color ?? blockPalette[block.category.index].toARGB32(),
+        block.isNegative
+            ? 0xFFEF4444
+            : (block.color ?? blockPalette[block.category.index].toARGB32()),
       ),
       icon: block.icon,
       look:
@@ -440,9 +482,11 @@ class _WorkbenchBlocksPageState extends State<_WorkbenchBlocksPage> {
               .where((style) => style.name == block.look)
               .firstOrNull ??
           BlockAppearance.classic,
-      atoms: block.atoms ?? (block.text.isEmpty ? const [] : [block.text]),
-      rawText: block.atoms == null ? block.text : null,
-      negativeAtoms: block.negative,
+      atoms: const [],
+      rawText: rawContent,
+      negativeAtoms: const [],
+      thumb: thumb,
+      isNegative: block.isNegative,
       tags: [
         for (final entry in block.tags.entries)
           BlockTag(entry.key, Color(entry.value)),
@@ -454,6 +498,16 @@ class _WorkbenchBlocksPageState extends State<_WorkbenchBlocksPage> {
       createdAt: block.createdAt?.toLocal() ?? fallback,
       updatedAt: block.updatedAt?.toLocal() ?? fallback,
     );
+  }
+
+  Future<BlockThumbPick?> _pickPreviewFile() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      dialogTitle: '选择提示词积木预览图',
+    );
+    final path = picked?.files.singleOrNull?.path?.trim();
+    if (path == null || path.isEmpty) return null;
+    return BlockThumbPick(FileImage(File(path)), path);
   }
 
   Future<void> _insert(List<String> ids) async {
@@ -607,9 +661,7 @@ class _WorkbenchBlocksPageState extends State<_WorkbenchBlocksPage> {
       if (block != null) {
         unawaited(
           Clipboard.setData(
-            ClipboardData(
-              text: block.text.isEmpty ? block.negative.join(', ') : block.text,
-            ),
+            ClipboardData(text: block.effectiveText),
           ),
         );
       }
@@ -748,7 +800,30 @@ class _WorkbenchBlocksPageState extends State<_WorkbenchBlocksPage> {
     onAddToPalette: (_) {},
     onExport: (_) {},
     onApplyParams: (_) {},
-    onPickThumbnail: () async => null,
+    onPickThumbnail: _pickPreviewFile,
+    onPickBlockThumbnail: (id) async {
+      final picked = await _pickPreviewFile();
+      if (!mounted || picked == null) return;
+      _update(
+        [id],
+        (block) => block.patch({
+          'preview_path': picked.token,
+          'updated': DateTime.now().toIso8601String(),
+        }),
+      );
+    },
+    onClearBlockThumbnail: (id) => _update(
+      [id],
+      (block) => block.patch({
+        'preview_path': null,
+        'updated': DateTime.now().toIso8601String(),
+      }),
+    ),
+    onOpenGallery: (id) {
+      final block = _blocks.where((item) => item.id == id).firstOrNull;
+      if (block != null) widget.onOpenGallery(block);
+    },
+    onSummarizeTitle: widget.onSummarizeTitle,
     onCaptureParams: () async => null,
     onImportTxt: () {},
     onImportFolder: () {},

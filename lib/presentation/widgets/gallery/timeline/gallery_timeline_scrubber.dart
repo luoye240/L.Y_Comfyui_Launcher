@@ -18,6 +18,7 @@ class GalleryTimelineScrubber extends StatefulWidget {
     required this.entries,
     required this.groupMode,
     required this.scrollController,
+    this.onDraggingChanged,
   });
 
   final GalleryTimelineLayout layout;
@@ -26,6 +27,7 @@ class GalleryTimelineScrubber extends StatefulWidget {
   /// 用户选择的分组方式（非时间排序时布局里没有日期分组）
   final GalleryGroupMode groupMode;
   final ScrollController scrollController;
+  final ValueChanged<bool>? onDraggingChanged;
 
   @override
   State<GalleryTimelineScrubber> createState() =>
@@ -228,14 +230,21 @@ class _GalleryTimelineScrubberState extends State<GalleryTimelineScrubber> {
                     _jumpTo(details.localPosition.dy, trackHeight),
                 onVerticalDragStart: (details) {
                   setState(() => _dragging = true);
+                  widget.onDraggingChanged?.call(true);
                   _jumpTo(details.localPosition.dy, trackHeight);
                 },
                 onVerticalDragUpdate: (details) {
                   setState(() => _hoverY = details.localPosition.dy);
                   _jumpTo(details.localPosition.dy, trackHeight);
                 },
-                onVerticalDragEnd: (_) => setState(() => _dragging = false),
-                onVerticalDragCancel: () => setState(() => _dragging = false),
+                onVerticalDragEnd: (_) {
+                  setState(() => _dragging = false);
+                  widget.onDraggingChanged?.call(false);
+                },
+                onVerticalDragCancel: () {
+                  setState(() => _dragging = false);
+                  widget.onDraggingChanged?.call(false);
+                },
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [

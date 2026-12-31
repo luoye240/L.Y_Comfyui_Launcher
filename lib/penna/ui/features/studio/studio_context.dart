@@ -90,6 +90,9 @@ extension StudioContext on StudioViewModel {
       final hits = [for (final r in results.values) ...r.hits];
       _foundTags.addAll(hits.map((h) => normalizeTag(h.tag)));
       final people = {for (final name in names) name: findCharacters(name)};
+      final details = people.isEmpty
+          ? ''
+          : formatCharacterResults(people, formOf: characterDict?.parentOf);
       final time = DateTime.now();
       final problem = _startReply([
         ..._messages,
@@ -98,8 +101,7 @@ extension StudioContext on StudioViewModel {
           tool: true,
           text: [
             if (results.isNotEmpty) formatTagResults(results),
-            if (people.isNotEmpty)
-              formatCharacterResults(people, formOf: characterDict?.parentOf),
+            if (people.isNotEmpty) details,
             if (peek) chatLog('副聊天的记录', side!.messages, speaker: '副聊天'),
             if (skill.text.isNotEmpty) skill.text,
             if (web.isNotEmpty) formatWebResults(web),
@@ -114,7 +116,14 @@ extension StudioContext on StudioViewModel {
           toolSummary: [
             if (results.isNotEmpty) tr('查了 Danbooru 标签 · {0} 个', [hits.length]),
             if (people.isNotEmpty)
-              tr('查了角色库 · {0} 个', [people.values.expand((h) => h).length]),
+              people.values.every((hits) => hits.isEmpty)
+                  ? tr('查了角色库 · {0} 个', [0])
+                  : _characterNotice(
+                      tr('查了角色库 · {0} 个', [
+                        people.values.expand((h) => h).length,
+                      ]),
+                      details,
+                    ),
             if (peek) tr('读了副聊天'),
             // 用了哪些技能不写在这:界面从 text 里读出来,单独显示一块(同联网搜索)。
             for (final r in ran) r.note,
@@ -226,8 +235,9 @@ extension StudioContext on StudioViewModel {
   void _deliverCharacters() {
     final store = characters;
     if (store == null || _messages.isEmpty) return;
-    final saves = splitCharacterTags(splitNewSkill(_messages.last.text).prose)
-        .saves;
+    final saves = splitCharacterTags(
+      splitNewSkill(_messages.last.text).prose,
+    ).saves;
     if (saves.isEmpty) return;
     final picture = _messages
         .lastWhere((m) => m.fromUser && !m.tool, orElse: () => _messages.first)
@@ -462,6 +472,9 @@ extension StudioContext on StudioViewModel {
         '【固定区（二采）】二采成稿里下面这些片段由用户固定,一个字都不能改,也不能挪走:\n'
             '${pass2Blocks.where((b) => b.pinned).map((b) => b.text).join('\n')}\n'
             '它们会自动留在二采原位,<draft pass="2"> 里不要重复写。',
+      '【格式锚定】输出成稿提示词时，务必用 <draft>...</draft>'
+          '${isDual && !isSame ? ' 与 <draft pass="2">...</draft>' : ''}'
+          ' 完整包裹全部【标注】与〔译〕段落，不要脱离 <draft> 标签裸写提示词。',
       // 放在最后:有的模型读到后面就忘了技能里写的"先查"。
       _lookupFirstPrompt(cfg),
     ].where((s) => s.isNotEmpty).join('\n\n');
@@ -542,6 +555,7 @@ extension StudioContext on StudioViewModel {
     String? piercing,
     bool webSearch = false,
     bool document = false,
+    bool lightweight = false,
     String? piercingMode,
     bool tools = false,
     void Function(LlmUsage)? onUsage,
@@ -655,7 +669,7 @@ extension StudioContext on StudioViewModel {
                 onCut(cut);
               },
         // 搜索只是查资料,用不着多想。
-        effort: webSearch ? null : cfg.thinking,
+        effort: webSearch || lightweight ? null : cfg.thinking,
         serviceTier: llm.protocol == protocolGoogle ? llm.serviceTier : '',
         tools: mcpTools,
         toolsPrompt: mcpPrompt,
@@ -806,7 +820,7 @@ const _maxCharacterNames = 60;
 /// 一条用户消息最多几轮工具:加载技能算一轮,「转标签」还要再查三轮。
 const _maxToolRounds = 4;
 const _maxQueries = 6;
-const _maxWebQueries = 3;
+
 
 /// 一轮里最多跑几次本地反推或下载。
 const _maxLocalCalls = 2;
@@ -891,13 +905,16 @@ String _draftFormatPrompt(String? gloss, String language) {
             '【$b】Hard low sunlight from a high clerestory window...\n'
             '〔译〕${lang.example[1]}\n'
             '</draft>\n';
-  return '【输出格式】只要这次回复给出了新的或改过的提示词,就把它放在回复最后的 <draft> 和 </draft> 之间,'
+  return '【输出格式】只要这次回复给出了新的或改过的正面提示词,就把它放在回复最后的 <draft> 和 </draft> 之间,'
       '程序会把它放进成稿区。要放进成稿的提示词只写在 <draft> 里,正文里不要把它再抄一遍。'
       '正文用两三句话说明你做了什么:动了哪几段、怎么改的、有什么要用户留意的,不列清单。'
       '你看不到界面,程序会显示放在哪一页:正文不要说成稿在左边右边、已更新到哪里;'
       '称呼用"你",不写"已为您""提示词已更新至"这类客套话。'
       '<draft> 里的提示词按内容切成几段。'
-      '$sections$_draftFormatRest';
+      '$sections$_draftFormatRest'
+      '【负面提示词】默认不写。用户需要时在 </draft> 外单独输出 <negative>英文负面词</negative>。'
+      '仅修改负面词时无需写正面成稿。独立二采使用 <negative pass="2">英文负面词</negative>。'
+      '每个采样阶段共用一份负面词，不要在正面成稿中混入负面段落或标题。';
 }
 
 const _draftFormatRest =

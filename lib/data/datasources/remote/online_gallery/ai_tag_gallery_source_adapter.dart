@@ -11,6 +11,9 @@ import '../../../models/online_gallery/gallery_source.dart';
 import '../../../services/metadata/unified_metadata_parser.dart';
 import 'gallery_source_adapter.dart';
 
+bool isAiTagComfyWork(String? value) =>
+    value?.trim().toLowerCase().replaceAll(RegExp(r'[ _-]'), '') == 'comfyui';
+
 /// AI TAG 的 AI_type 是否属于 NAI 系（实测另有 nai_x / naix / nai x 变体）。
 bool isAiTagNaiWork(String? aiType) {
   final normalized = aiType?.trim().toLowerCase();

@@ -127,6 +127,7 @@ extension _WorkbenchWorkflowImport on ComfyUIWorkbenchState {
     } else if (key == 'anima' || key == 'checkpoint') {
       final wasImported = _imported != null;
       _edit(() {
+        _rememberCurrentWorkflow();
         _imported = null;
         if (wasImported) {
           _replaceLoras(const []);
@@ -406,7 +407,16 @@ extension ComfyUIWorkbenchWorkflowImport on ComfyUIWorkbenchState {
           filename: p.basenameWithoutExtension(path),
           previous: previous,
           workflows: _workflows,
-          models: _agentModelStore,
+          match: (graph, notify) async {
+            final service = _penna.config;
+            if (service == null) throw const WorkflowMatchFailure('');
+            return matchWorkflow(
+              service.config,
+              graph,
+              onTrying: notify,
+              grokToken: (id) => grokAccessToken(service, id),
+            );
+          },
         ),
       );
       if (!mounted || result == null) return;
@@ -419,6 +429,7 @@ extension ComfyUIWorkbenchWorkflowImport on ComfyUIWorkbenchState {
       await widget.store.saveWorkflow(stored);
       if (!mounted) return;
       _edit(() {
+        _rememberCurrentWorkflow();
         _workflows.add(stored);
         _presetId = null;
         _activateWorkflow(result);
@@ -452,14 +463,18 @@ class _WorkflowMappingDialog extends StatefulWidget {
     required this.filename,
     required this.previous,
     required this.workflows,
-    required this.models,
+    required this.match,
   });
 
   final ComfyUIWorkflowImport importer;
   final String filename;
   final WorkflowTemplate? previous;
   final List<ComfyUIWorkbenchWorkflow> workflows;
-  final ComfyUIAgentModelStore models;
+  final Future<Map<String, dynamic>> Function(
+    Map<String, Object>,
+    ValueChanged<String>,
+  )
+  match;
 
   @override
   State<_WorkflowMappingDialog> createState() => _WorkflowMappingDialogState();
@@ -479,6 +494,7 @@ class _WorkflowMappingDialogState extends State<_WorkflowMappingDialog> {
   bool _newVersion = false;
   bool _suggesting = false;
   bool _requiresImageReview = false;
+  final _newId = 'workflow-${const Uuid().v4()}';
 
   @override
   void initState() {
@@ -536,7 +552,7 @@ class _WorkflowMappingDialogState extends State<_WorkflowMappingDialog> {
     }
   }
 
-  void _save() {
+  WorkflowTemplate _buildTemplate() {
     final previous = _newVersion ? widget.previous : null;
     final version = previous == null
         ? 1
@@ -546,16 +562,19 @@ class _WorkflowMappingDialogState extends State<_WorkflowMappingDialog> {
                   .map((template) => int.tryParse(template.version) ?? 0)
                   .fold<int>(int.tryParse(previous.version) ?? 0, max) +
               1;
+    return widget.importer.bind(
+      id: previous?.id ?? _newId,
+      version: version.toString(),
+      name: _name.text.trim(),
+      output: _output!,
+      mapping: _mapping,
+      roleInputs: _roleInputs.whereType<ComfyUIWorkflowInput>().toList(),
+    );
+  }
+
+  void _save() {
     try {
-      final template = widget.importer.bind(
-        id: previous?.id ?? 'workflow-${const Uuid().v4()}',
-        version: version.toString(),
-        name: _name.text.trim(),
-        output: _output!,
-        mapping: _mapping,
-        roleInputs: _roleInputs.whereType<ComfyUIWorkflowInput>().toList(),
-      );
-      Navigator.pop(context, template);
+      Navigator.pop(context, _buildTemplate());
     } catch (error) {
       setState(() => _agentMessage = error.toString());
     }
@@ -570,17 +589,16 @@ class _WorkflowMappingDialogState extends State<_WorkflowMappingDialog> {
     final language = Localizations.localeOf(context).toLanguageTag();
     final candidates = _candidates;
     final output = _output!;
+    var route = '';
     try {
-      final settings = await widget.models.load();
-      final apiKey = await widget.models.readKey(settings);
-      if (apiKey == null || apiKey.isEmpty) {
-        if (mounted) setState(() => _agentMessage = l10n.wbAgentKeyRequired);
-        return;
-      }
-      final proposed = await ComfyUIAgentSession.suggestWorkflow(
-        settings,
-        apiKey,
+      final proposed = await widget.match(
         widget.importer.mappingContext(output, language),
+        (name) {
+          route = name;
+          if (mounted && identical(_candidates, candidates)) {
+            setState(() => _agentMessage = '${l10n.wbAgentWorking} · $route');
+          }
+        },
       );
       if (!mounted || !identical(_candidates, candidates)) return;
       setState(() {
@@ -619,21 +637,24 @@ class _WorkflowMappingDialogState extends State<_WorkflowMappingDialog> {
           }
         }
         if (matches.isEmpty) {
-          _agentMessage = l10n.wbWorkflowNoMatch;
+          _agentMessage = '${l10n.wbWorkflowNoMatch} · $route';
         } else {
           _mapping.removeWhere((field, _) => !_reviewed.contains(field));
           _mapping.addAll(matches);
-          _agentMessage = l10n.wbWorkflowSuggestionsReady;
+          _agentMessage = '${l10n.wbWorkflowSuggestionsReady} · $route';
         }
       });
     } catch (error) {
       if (!mounted || !identical(_candidates, candidates)) return;
       setState(
         () => _agentMessage = switch (error) {
-          ComfyUIAgentModelFailure.requestRejected =>
-            l10n.wbWorkflowRequestRejected,
-          ComfyUIAgentModelFailure.invalidResponse =>
-            l10n.wbWorkflowInvalidResponse,
+          WorkflowMatchFailure(:final detail) when detail.isEmpty =>
+            language.startsWith('zh')
+                ? '请在 API 管理中启用接口并填写模型。'
+                : 'Enable a provider and model in API settings.',
+          WorkflowMatchFailure(:final detail) =>
+            '$detail\n${error.paymentRequired ? l10n.wbAgentPaymentRequired : l10n.wbAgentModelFailed}',
+          FormatException() => '${l10n.wbWorkflowInvalidResponse} · $route',
           _ => comfyUIAgentModelError(context, error),
         },
       );

@@ -308,8 +308,17 @@ class LayoutBoard extends ChangeNotifier {
   }
 
   /// 存下眼下的画布尺寸;已经存满 [maxSizes] 个时不存,返回 false。
-  bool saveSize() {
-    final size = (width: _layout.width, height: _layout.height);
+  bool saveSize() =>
+      rememberSize((width: _layout.width, height: _layout.height));
+
+  /// Add a shared favorite without resizing the active regional canvas.
+  bool rememberSize(LayoutSize size) {
+    if (size.width < minLayoutSide ||
+        size.height < minLayoutSide ||
+        size.width > maxLayoutSide ||
+        size.height > maxLayoutSide) {
+      return false;
+    }
     if (_sizes.contains(size)) return true;
     if (_sizes.length >= maxSizes) return false;
     _sizes = List.unmodifiable([..._sizes, size]);
@@ -319,8 +328,8 @@ class LayoutBoard extends ChangeNotifier {
   }
 
   /// 眼下的画布尺寸设为新页默认。
-  void setDefaultSize() {
-    _defaultSize = (width: _layout.width, height: _layout.height);
+  void setDefaultSize([LayoutSize? size]) {
+    _defaultSize = size ?? (width: _layout.width, height: _layout.height);
     notifyListeners();
     _scheduleSave();
   }
@@ -759,8 +768,10 @@ class LayoutBoard extends ChangeNotifier {
               _validSide(s[1]))
             (width: s[0] as int, height: s[1] as int),
       ]);
-      if (j['default'] case [final int w, final int h]
-          when _validSide(w) && _validSide(h)) {
+      if (j['default'] case [
+        final int w,
+        final int h,
+      ] when _validSide(w) && _validSide(h)) {
         _defaultSize = (width: w, height: h);
       }
       _revision++;

@@ -154,6 +154,54 @@ void main() {
   }
 
   test(
+    'approved in-memory reference follows native upload and stays out of history',
+    () async {
+      final template = u2Bind(u2FixtureGraph(1), 1, server);
+      final slot = template.inputSlots.single;
+      final bytes = image.encodePng(image.Image(width: 16, height: 16));
+      final task = service.start(
+        serverUrl: server.url,
+        parameters: parameters(template),
+        referenceUploads: {slot.id: (bytes: bytes, extension: '.png')},
+      );
+      final result = await task.done;
+      expect(
+        result.status,
+        ComfyUIGenerationStatus.completed,
+        reason: result.detail,
+      );
+      expect(server.uploadBodies.single, contains(latin1.decode(bytes)));
+      expect(
+        server.posts.single['prompt'][slot.nodeId]['inputs']['image'],
+        server.uploadedNames.single,
+      );
+      expect(result.parameters.referenceImages, isEmpty);
+      final record = (await service.store.read(task.id))!;
+      expect(record.parameters.referenceImages, isEmpty);
+      expect(jsonEncode(record.toJson()), isNot(contains(base64Encode(bytes))));
+    },
+  );
+
+  test('reference grant cannot be applied to another slot', () async {
+    final template = u2Bind(u2FixtureGraph(1), 1, server);
+    final task = service.start(
+      serverUrl: server.url,
+      parameters: parameters(template),
+      referenceUploads: {
+        'reference:some-other-input': (
+          bytes: image.encodePng(image.Image(width: 16, height: 16)),
+          extension: '.png',
+        ),
+      },
+    );
+    final result = await task.done;
+    expect(result.status, ComfyUIGenerationStatus.failed);
+    expect(result.detail, contains('not an active workflow input'));
+    expect(server.uploadBodies, isEmpty);
+    expect(server.posts, isEmpty);
+  });
+
+  test(
     'missing or failed second upload leaves zero submissions and a retry submits once',
     () async {
       final template = u2Bind(u2FixtureGraph(2), 2, server);

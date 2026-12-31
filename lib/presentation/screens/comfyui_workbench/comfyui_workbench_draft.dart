@@ -11,9 +11,22 @@ extension _WorkbenchGenerationDraft on ComfyUIWorkbenchState {
     _workflowMemory[key] = _captureCurrentPassSnapshot().toJson();
   }
 
+  void _restoreWorkflowMemoryMap(Map<String, dynamic>? data) {
+    if (data?['workflow_memory'] case final Map rawMemory) {
+      _workflowMemory.clear();
+      for (final entry in rawMemory.entries) {
+        if (entry.key is String && entry.value is Map) {
+          _workflowMemory[entry.key as String] =
+              (entry.value as Map).cast<String, Object?>();
+        }
+      }
+    }
+  }
+
   Map<String, Object?> _draftData() {
     _rememberCurrentWorkflow();
-    final parameters = _parameters(resolveSeed: false).toJson()
+    final triggers = _currentTriggerTokens;
+    final parameters = _parameters(resolveSeed: false, strict: false).toJson()
       ..remove('workflow_snapshot')
       ..['positive'] = _positive.expandedText;
     return {
@@ -21,6 +34,7 @@ extension _WorkbenchGenerationDraft on ComfyUIWorkbenchState {
       'parameters': parameters,
       'random_seed': _randomSeed,
       'prompt_tab_negative': _negativeTab,
+      'queue_collapsed': _queuePanelCollapsed,
       'dual_pass_enabled': _dualPassEnabled,
       'active_pass': _activePass,
       'active_sampler_index': _activeSamplerIndex,
@@ -34,8 +48,8 @@ extension _WorkbenchGenerationDraft on ComfyUIWorkbenchState {
             '${entry.key}': entry.value.toJson(),
         },
       if (_workflowMemory.isNotEmpty) 'workflow_memory': _workflowMemory,
-      if (_triggerTokens.isNotEmpty)
-        'trigger_tokens': [for (final token in _triggerTokens) token.toJson()],
+      if (triggers.isNotEmpty)
+        'trigger_tokens': [for (final token in triggers) token.toJson()],
       if (_positive.saveDraftDocument() case final document?)
         'positive_document': document,
       if (_negative.saveDraftDocument() case final document?)
@@ -50,7 +64,28 @@ extension _WorkbenchGenerationDraft on ComfyUIWorkbenchState {
   }
 
   bool _restoreSavedDraft(Map<String, dynamic>? data) {
-    if (data == null || data['selection'] != _draftIdentity) return false;
+    if (data == null) return false;
+    _restoreWorkflowMemoryMap(data);
+    if (data['queue_collapsed'] case final bool collapsed) {
+      _queuePanelCollapsed = collapsed;
+    }
+
+    final savedSelection = data['selection'];
+    if (savedSelection != _draftIdentity && _presetId == null) {
+      if (savedSelection == 'builtin') {
+        _imported = null;
+      } else if (savedSelection is String) {
+        final matched = _workflows
+            .map((w) => w.template)
+            .where((t) => comfyUIWorkflowKey(t) == savedSelection)
+            .firstOrNull;
+        if (matched != null) {
+          _imported = matched;
+        }
+      }
+    }
+    if (savedSelection != _draftIdentity) return false;
+
     final parameters = data['parameters'];
     if (parameters is! Map<String, dynamic>) return false;
     try {
@@ -84,15 +119,6 @@ extension _WorkbenchGenerationDraft on ComfyUIWorkbenchState {
       }
       _negativeTab =
           data['prompt_tab_negative'] == true && _hasSlot('negative');
-      if (data['workflow_memory'] case final Map rawMemory) {
-        _workflowMemory.clear();
-        for (final entry in rawMemory.entries) {
-          if (entry.key is String && entry.value is Map) {
-            _workflowMemory[entry.key as String] =
-                (entry.value as Map).cast<String, Object?>();
-          }
-        }
-      }
       _dualPassEnabled = data['dual_pass_enabled'] == true;
       _activePass = (data['active_pass'] as num?)?.toInt() ?? 0;
       _activeSamplerIndex = (data['active_sampler_index'] as num?)?.toInt() ?? 0;
@@ -129,6 +155,7 @@ extension _WorkbenchGenerationDraft on ComfyUIWorkbenchState {
           }
         }
       }
+      _pruneTriggerTokens();
       _savedDraft = jsonEncode(_draftData());
       return true;
     } on FormatException {

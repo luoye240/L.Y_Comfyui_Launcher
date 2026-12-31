@@ -590,6 +590,19 @@ class _OnlineCardState extends State<OnlineCard> {
           top: 7,
           child: OnlineBadge(text: '${w.mediaCount}', glyph: UiGlyphs.layers),
         ),
+      if (data.filters.showAiType &&
+          w.aiType?.isNotEmpty == true &&
+          !picking &&
+          !hover)
+        Positioned(
+          left: 7,
+          bottom: 7,
+          child: OnlineBadge(
+            text: w.aiType!.length > 14
+                ? '${w.aiType!.substring(0, 13)}…'
+                : w.aiType!,
+          ),
+        ),
       if (favMark) const Positioned(right: 7, top: 7, child: _FavMark()),
     ];
 
@@ -637,6 +650,8 @@ class _OnlineCardState extends State<OnlineCard> {
                 bottom: 47,
                 child: OnlineBadge(
                   text: [
+                    if (data.filters.showAiType && w.aiType?.isNotEmpty == true)
+                      w.aiType!,
                     if (w.model != null) w.model!,
                     if (w.width > 0) '${w.width}×${w.height}',
                   ].join(' · '),
@@ -1240,6 +1255,8 @@ class OnlineEmptyState extends StatelessWidget {
     final suggestions = fav || author != null
         ? const <Widget>[]
         : [
+            if (s.promptQuery && f.excludeNai)
+              _sug(l10n.online_all, () => a.onNaiOnlyChanged(false)),
             if (s.promptQuery && f.naiOnly)
               _sug(l10n.online_sugNaiOff, () => a.onNaiOnlyChanged(false)),
             if (s.promptQuery && q.prompt.isNotEmpty)

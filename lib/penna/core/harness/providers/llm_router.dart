@@ -137,6 +137,7 @@ Stream<String> streamWithFailover(
   void Function(String name)? onAnswering,
   bool sameVendor = false,
   int retries = 0,
+  bool recordContent = true,
 }) {
   StreamSubscription<String>? inner;
   Completer<Object?>? waiting;
@@ -152,10 +153,10 @@ Stream<String> streamWithFailover(
     // 只有思考还不算开始回复:想到一半失败了照样换下一个模型。
     final seen = StringBuffer();
     final done = waiting = Completer<Object?>();
-    final call = llmLog.startCall(name, request);
+    final call = recordContent ? llmLog.startCall(name, request) : null;
     inner = stream(request).listen(
       (delta) {
-        call.output.write(delta);
+        call?.output.write(delta);
         if (!started) {
           seen.write(delta);
           if (splitThinking('$seen', done: false).rest.trim().isNotEmpty) {
@@ -175,7 +176,9 @@ Stream<String> streamWithFailover(
     );
     // 先等它跑完再读 started;写成一行会在等待之前就把 started 读走。
     final error = await done.future;
-    llmLog.finishCall(call, error: error == null ? null : _brief(error));
+    if (call != null) {
+      llmLog.finishCall(call, error: error == null ? null : _brief(error));
+    }
     // 思考写到一半就断了:替它把标签关上,后面模型的话才不会被算进思考里。
     if (!started && hasOpenThink('$seen')) out.add('</think>\n\n');
     return (started, error);
@@ -219,7 +222,7 @@ Stream<String> streamWithFailover(
       failed.add(vendor(request));
       failures.add('$name:${error ?? '没有返回内容'}');
       // 还没出字就被打回来:留一份请求,好查是哪里被拦的。
-      if (error != null) _dumpBlocked(name, request, error);
+      if (recordContent && error != null) _dumpBlocked(name, request, error);
       // 后面的模型接上了,这条原因就不会显示在回复上:记进模型日志(左侧栏能看)。
       llmLog.add(
         LlmEventKind.failover,

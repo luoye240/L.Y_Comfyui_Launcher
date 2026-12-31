@@ -3,9 +3,34 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:image/image.dart' as raster;
+import 'package:path/path.dart' as p;
+
 import 'package:flutter/foundation.dart';
 
 import '../../../data/services/comfyui_lora_combo.dart';
+
+// Keep only decoded samples. Never pass source chunks or image properties to
+// the encoder, even when the source is already a PNG.
+Uint8List botPixelPng(Uint8List bytes) {
+  final decoded = raster.decodeImage(bytes);
+  if (decoded == null || decoded.numFrames != 1) {
+    throw const FormatException('仅支持可解码的静态图片');
+  }
+  final oriented = raster.bakeOrientation(decoded);
+  final format = oriented.format == raster.Format.uint16
+      ? raster.Format.uint16
+      : raster.Format.uint8;
+  final rgba = oriented.convert(format: format, numChannels: 4);
+  final pixels = raster.Image.fromBytes(
+    width: rgba.width,
+    height: rgba.height,
+    format: format,
+    numChannels: 4,
+    bytes: rgba.toUint8List().buffer,
+  );
+  return raster.encodePng(pixels, level: 3);
+}
 
 /// Generated output entry returned to QQ Bot callers.
 typedef BotJobImage = ({int pass, String filename, String path});
@@ -17,9 +42,25 @@ typedef BotJobResult = ({
   String? error,
 });
 
+/// Read-only workflow metadata exposed to QQ Bot callers.
+typedef BotWorkflowInfo = ({
+  String key,
+  String id,
+  String name,
+  String version,
+  bool usesDiffusionModels,
+  List<String> slots,
+  List<String> loraNodes,
+  bool isCurrentPass1,
+  bool isCurrentPass2,
+  Map<String, Object?>? remembered,
+});
+
 /// Isolated Bot generation request parameters. Never mutates desktop UI state.
 typedef BotGenerateRequest = ({
   String sessionId,
+  String? workflowKey,
+  String? pass2WorkflowKey,
   String? positive,
   String? negative,
   int width,
@@ -48,6 +89,8 @@ class BotAuditEntry {
 }
 
 class _BotSessionState {
+  String? workflowKey;
+  String? pass2WorkflowKey;
   String? positive;
   String? negative;
   int? width;
@@ -58,6 +101,8 @@ class _BotSessionState {
 
   Map<String, Object?> toJson(String sessionId) => {
     'session_id': sessionId,
+    'workflow_key': workflowKey,
+    'pass2_workflow_key': pass2WorkflowKey,
     'dual_pass': dualPass,
     if (width != null) 'width': width,
     if (height != null) 'height': height,
@@ -84,6 +129,7 @@ class _BotJobRecord {
   int? durationMs;
   String? error;
   List<BotJobImage> images = const [];
+  final copies = <BotJobImage,Future<File>>{};
 }
 
 /// Host callbacks connecting [WorkbenchBotServer] to `ComfyUIWorkbenchState` or a test stub.
@@ -102,6 +148,7 @@ class WorkbenchBotHost {
     required this.savePrompt,
     required this.reversePrompt,
     required this.submitGeneration,
+    this.listWorkflows,
   });
 
   final bool Function() comfyConnected;
@@ -113,6 +160,7 @@ class WorkbenchBotHost {
   final int Function() queuePending;
   final bool Function() queueRunning;
   final List<({String label, int width, int height})> Function() sizePresets;
+  final List<BotWorkflowInfo> Function()? listWorkflows;
   final Future<List<ComfyUILoraCombo>> Function() loadLoraCombos;
   final String? Function({
     required String title,
@@ -137,9 +185,129 @@ class WorkbenchBotHost {
   submitGeneration;
 }
 
+/// Group option returned by AstrBot's `/api/v1/bot/groups` endpoint.
+class BotGroupOption {
+  const BotGroupOption({required this.groupId, this.name});
+
+  final String groupId;
+  final String? name;
+
+  String get displayName {
+    final cleanName = name?.trim() ?? '';
+    return cleanName.isNotEmpty ? '$cleanName ($groupId)' : groupId;
+  }
+}
+
+/// Result returned when fetching the configured QQ group list from AstrBot.
+class BotGroupsFetchResult {
+  const BotGroupsFetchResult({
+    required this.ok,
+    this.groups = const [],
+    this.error,
+    this.statusCode = 0,
+  });
+
+  final bool ok;
+  final List<BotGroupOption> groups;
+  final String? error;
+  final int statusCode;
+}
+
+/// Result returned when pushing an image from the Workbench UI to AstrBot.
+class BotBroadcastResult {
+  const BotBroadcastResult({
+    required this.ok,
+    this.total = 0,
+    this.sent = 0,
+    this.failed = const [],
+    this.error,
+    this.statusCode = 0,
+  });
+
+  final bool ok;
+  final int total;
+  final int sent;
+  final List<String> failed;
+  final String? error;
+  final int statusCode;
+}
+
 /// Restricted loopback HTTP API gateway for SnowLuma / QQ Bot frameworks.
 class WorkbenchBotServer extends ChangeNotifier {
-  WorkbenchBotServer(this.host);
+  WorkbenchBotServer(
+    this.host, {
+    this.sendOriginal,
+    this.copyLifetime = const Duration(hours: 1),
+  });
+
+  final Duration copyLifetime;
+
+  final bool Function()? sendOriginal;
+  bool get _original => sendOriginal?.call() ?? false;
+  final _temporary = <File, Timer>{};
+
+  Future<void> _discard(File file) async {
+    _temporary.remove(file)?.cancel();
+    try {
+      await file.delete();
+    } on FileSystemException {
+      // A local consumer may have already removed the temporary copy.
+    }
+    try {
+      await file.parent.delete();
+    } on FileSystemException {
+      // Never recursively delete a directory.
+    }
+  }
+
+  // Polls for the same output share one conversion, including simultaneous GETs.
+  Future<File> _makeCopy(_BotJobRecord job, BotJobImage image) async {
+    final bytes = await compute(
+      botPixelPng,
+      await File(image.path).readAsBytes(),
+    );
+    if (_disposed) throw StateError('gateway disposed');
+    final dir = await Directory.systemTemp.createTemp('workbench-qq-');
+    final file = File(p.join(dir.path, 'result-${image.pass}.png'));
+    try {
+      await file.writeAsBytes(bytes, flush: true);
+      if (_disposed) throw StateError('gateway disposed');
+    } catch (_) {
+      await _discard(file);
+      rethrow;
+    }
+    final pending = job.copies[image];
+    _temporary[file] = Timer(copyLifetime, () {
+      if (identical(job.copies[image], pending)) job.copies.remove(image);
+      unawaited(_discard(file));
+    });
+    return file;
+  }
+
+  Future<Map<String, Object?>> _jobImage(
+    _BotJobRecord job,
+    BotJobImage image,
+    bool original,
+    bool includeBase64,
+  ) async {
+    try {
+      final file = original
+          ? File(image.path)
+          : await job.copies.putIfAbsent(image, () => _makeCopy(job, image));
+      if (!original && !await file.exists()) {
+        throw StateError('copy unavailable');
+      }
+      return {
+        'pass': image.pass,
+        'filename': original ? image.filename : p.basename(file.path),
+        'path': file.path,
+        if (includeBase64) 'base64': base64Encode(await file.readAsBytes()),
+      };
+    } catch (_) {
+      if (!original) job.copies.remove(image);
+      throw StateError('无法准备 QQ 图片，已取消发送');
+    }
+  }
 
   static const int maxAuditEntries = 50;
   static const int minSide = 256;
@@ -181,6 +349,9 @@ class WorkbenchBotServer extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    for (final file in _temporary.keys.toList()) {
+      unawaited(_discard(file));
+    }
     unawaited(stop());
     super.dispose();
   }
@@ -372,6 +543,7 @@ class WorkbenchBotServer extends ChangeNotifier {
       if (method == 'GET' && path == '/api/v1/state') {
         final sid = (req.uri.queryParameters['session_id'] ?? 'default').trim();
         final session = _sessionOf(sid);
+        final allWorkflows = host.listWorkflows?.call() ?? const <BotWorkflowInfo>[];
         await _sendJson(req, HttpStatus.ok, {
           'ok': true,
           'data': {
@@ -379,6 +551,7 @@ class WorkbenchBotServer extends ChangeNotifier {
             'pass1_workflow': host.pass1WorkflowName(),
             'pass2_workflow': host.pass2WorkflowName(),
             'pass2_ready': host.pass2Ready(),
+            'workflows_count': allWorkflows.length,
             'limits': {
               'min_side': minSide,
               'max_width': _maxWidth,
@@ -400,6 +573,44 @@ class WorkbenchBotServer extends ChangeNotifier {
             'queue_running': host.queueRunning(),
           },
         });
+        return;
+      }
+
+      if (method == 'GET' && path == '/api/v1/workflows') {
+        final workflows = host.listWorkflows?.call() ?? const <BotWorkflowInfo>[];
+        await _sendJson(
+          req,
+          HttpStatus.ok,
+          {
+            'ok': true,
+            'data': {
+              'active_pass1_key': workflows
+                  .where((w) => w.isCurrentPass1)
+                  .map((w) => w.key)
+                  .firstOrNull,
+              'active_pass2_key': workflows
+                  .where((w) => w.isCurrentPass2)
+                  .map((w) => w.key)
+                  .firstOrNull,
+              'workflows': [
+                for (final w in workflows)
+                  {
+                    'key': w.key,
+                    'id': w.id,
+                    'name': w.name,
+                    'version': w.version,
+                    'uses_diffusion_models': w.usesDiffusionModels,
+                    'is_current_pass1': w.isCurrentPass1,
+                    'is_current_pass2': w.isCurrentPass2,
+                    'slots': w.slots,
+                    'lora_nodes': w.loraNodes,
+                    if (w.remembered != null) 'remembered': w.remembered,
+                  },
+              ],
+            },
+          },
+          auditDetail: '读取全部工作流列表 (${workflows.length} 个)',
+        );
         return;
       }
 
@@ -546,6 +757,20 @@ class WorkbenchBotServer extends ChangeNotifier {
     return (n ~/ 8) * 8;
   }
 
+  BotWorkflowInfo? _resolveWorkflow(Object? rawKey, Object? rawName) {
+    final key = rawKey is String ? rawKey.trim() : '';
+    final name = rawName is String ? rawName.trim() : '';
+    if (key.isEmpty && name.isEmpty) return null;
+    final all = host.listWorkflows?.call() ?? const <BotWorkflowInfo>[];
+    if (key.isNotEmpty) {
+      return all.where((w) => w.key == key || w.id == key).firstOrNull;
+    }
+    final exact = all
+        .where((w) => w.name.toLowerCase() == name.toLowerCase())
+        .firstOrNull;
+    return exact;
+  }
+
   Future<ComfyUILoraCombo?> _resolveCombo(
     Object? rawId,
     Object? rawName,
@@ -597,6 +822,56 @@ class WorkbenchBotServer extends ChangeNotifier {
         return;
       }
     }
+    if (body.containsKey('workflow_key') || body.containsKey('workflow_name')) {
+      final clear =
+          (body['workflow_key'] == null || '${body['workflow_key']}'.trim().isEmpty) &&
+          (body['workflow_name'] == null || '${body['workflow_name']}'.trim().isEmpty);
+      if (clear) {
+        session.workflowKey = null;
+      } else {
+        final wf = _resolveWorkflow(body['workflow_key'], body['workflow_name']);
+        if (wf == null) {
+          await _sendError(
+            req,
+            HttpStatus.notFound,
+            'WORKFLOW_NOT_FOUND',
+            '未找到指定的一采工作流',
+            auditSession: sid,
+          );
+          return;
+        }
+        session.workflowKey = wf.key;
+      }
+    }
+
+    if (body.containsKey('pass2_workflow_key') ||
+        body.containsKey('pass2_workflow_name')) {
+      final clear =
+          (body['pass2_workflow_key'] == null ||
+              '${body['pass2_workflow_key']}'.trim().isEmpty) &&
+          (body['pass2_workflow_name'] == null ||
+              '${body['pass2_workflow_name']}'.trim().isEmpty);
+      if (clear) {
+        session.pass2WorkflowKey = null;
+      } else {
+        final wf2 = _resolveWorkflow(
+          body['pass2_workflow_key'],
+          body['pass2_workflow_name'],
+        );
+        if (wf2 == null) {
+          await _sendError(
+            req,
+            HttpStatus.notFound,
+            'WORKFLOW_NOT_FOUND',
+            '未找到指定的二采工作流',
+            auditSession: sid,
+          );
+          return;
+        }
+        session.pass2WorkflowKey = wf2.key;
+      }
+    }
+
     if (body.containsKey('dual_pass')) {
       final dp = body['dual_pass'];
       if (dp is! bool) {
@@ -609,7 +884,7 @@ class WorkbenchBotServer extends ChangeNotifier {
         );
         return;
       }
-      if (dp && !host.pass2Ready()) {
+      if (dp && !host.pass2Ready() && session.pass2WorkflowKey == null) {
         await _sendError(
           req,
           HttpStatus.badRequest,
@@ -920,10 +1195,62 @@ class WorkbenchBotServer extends ChangeNotifier {
       return;
     }
 
+    String? workflowKey = session.workflowKey;
+    if (body.containsKey('workflow_key') || body.containsKey('workflow_name')) {
+      final clear =
+          (body['workflow_key'] == null || '${body['workflow_key']}'.trim().isEmpty) &&
+          (body['workflow_name'] == null || '${body['workflow_name']}'.trim().isEmpty);
+      if (clear) {
+        workflowKey = null;
+      } else {
+        final wf = _resolveWorkflow(body['workflow_key'], body['workflow_name']);
+        if (wf == null) {
+          await _sendError(
+            req,
+            HttpStatus.notFound,
+            'WORKFLOW_NOT_FOUND',
+            '未找到指定的一采工作流',
+            auditSession: sid,
+          );
+          return;
+        }
+        workflowKey = wf.key;
+      }
+    }
+
+    String? pass2WorkflowKey = session.pass2WorkflowKey;
+    if (body.containsKey('pass2_workflow_key') ||
+        body.containsKey('pass2_workflow_name')) {
+      final clear =
+          (body['pass2_workflow_key'] == null ||
+              '${body['pass2_workflow_key']}'.trim().isEmpty) &&
+          (body['pass2_workflow_name'] == null ||
+              '${body['pass2_workflow_name']}'.trim().isEmpty);
+      if (clear) {
+        pass2WorkflowKey = null;
+      } else {
+        final wf2 = _resolveWorkflow(
+          body['pass2_workflow_key'],
+          body['pass2_workflow_name'],
+        );
+        if (wf2 == null) {
+          await _sendError(
+            req,
+            HttpStatus.notFound,
+            'WORKFLOW_NOT_FOUND',
+            '未找到指定的二采工作流',
+            auditSession: sid,
+          );
+          return;
+        }
+        pass2WorkflowKey = wf2.key;
+      }
+    }
+
     final dualPass = body.containsKey('dual_pass')
         ? body['dual_pass'] == true
         : session.dualPass;
-    if (dualPass && !host.pass2Ready()) {
+    if (dualPass && !host.pass2Ready() && pass2WorkflowKey == null) {
       await _sendError(
         req,
         HttpStatus.badRequest,
@@ -966,6 +1293,8 @@ class WorkbenchBotServer extends ChangeNotifier {
 
     final submission = host.submitGeneration((
       sessionId: sid,
+      workflowKey: workflowKey,
+      pass2WorkflowKey: pass2WorkflowKey,
       positive: positive,
       negative: negative,
       width: width,
@@ -1040,31 +1369,292 @@ class WorkbenchBotServer extends ChangeNotifier {
   Future<Map<String, Object?>> _jobPayload(
     _BotJobRecord job, {
     required bool includeBase64,
-  }) async => {
-    'job_id': job.jobId,
-    'session_id': job.sessionId,
-    'status': job.status,
-    'dual_pass': job.dualPass,
-    if (job.durationMs != null) 'duration_ms': job.durationMs,
-    if (job.error != null) 'error': job.error,
-    'images': [
-      for (final img in job.images)
-        {
-          'pass': img.pass,
-          'filename': img.filename,
-          'path': img.path,
-          if (includeBase64) 'base64': await _encodeFileBase64(img.path),
-        },
-    ],
-  };
+  }) async {
+    final original = _original;
+    return {
+      'job_id': job.jobId,
+      'session_id': job.sessionId,
+      'status': job.status,
+      'dual_pass': job.dualPass,
+      if (job.durationMs != null) 'duration_ms': job.durationMs,
+      if (job.error != null) 'error': job.error,
+      'images': [
+        for (final img in job.images)
+          await _jobImage(job, img, original, includeBase64),
+      ],
+    };
+  }
 
-  Future<String?> _encodeFileBase64(String path) async {
-    try {
-      final f = File(path);
-      if (!f.existsSync()) return null;
-      return base64Encode(await f.readAsBytes());
-    } catch (_) {
+  /// Derives the `GET .../groups` endpoint URI from the configured broadcast URL.
+  static Uri? deriveGroupsUri(String broadcastUrl) {
+    final uri = Uri.tryParse(broadcastUrl.trim());
+    if (uri == null ||
+        !(uri.scheme == 'http' || uri.scheme == 'https') ||
+        uri.host.trim().isEmpty) {
       return null;
+    }
+    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    if (segments.isEmpty) {
+      return uri.replace(pathSegments: const ['api', 'v1', 'bot', 'groups']);
+    }
+    final nextSegments = List<String>.of(segments);
+    nextSegments[nextSegments.length - 1] = 'groups';
+    return uri.replace(pathSegments: nextSegments);
+  }
+
+  /// Fetches the configured QQ group list from AstrBot's `/api/v1/bot/groups`
+  /// endpoint so users can choose all groups or specific target groups.
+  Future<BotGroupsFetchResult> fetchAstrBotGroups({
+    required String broadcastUrl,
+    required String token,
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    final uri = deriveGroupsUri(broadcastUrl);
+    if (uri == null) {
+      const err = '推送 URL 格式无效，无法推导群聊列表接口地址';
+      _recordAudit('GET', '/bot/groups', 'workbench-ui', 400, err);
+      return const BotGroupsFetchResult(ok: false, error: err, statusCode: 400);
+    }
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+    try {
+      final request = await client.getUrl(uri).timeout(timeout);
+      final cleanToken = token.trim();
+      if (cleanToken.isNotEmpty) {
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer $cleanToken',
+        );
+      }
+      final response = await request.close().timeout(timeout);
+      final bodyText = await utf8.decoder.bind(response).join().timeout(timeout);
+      final status = response.statusCode;
+
+      Map<String, Object?>? decoded;
+      if (bodyText.trim().isNotEmpty) {
+        try {
+          final parsed = jsonDecode(bodyText);
+          if (parsed is Map) {
+            decoded = Map<String, Object?>.from(parsed);
+          }
+        } catch (_) {}
+      }
+
+      if (status >= 200 && status < 300 && decoded?['ok'] != false) {
+        final rawData = decoded?['data'];
+        final rawList = switch (rawData) {
+          final Map m => m['groups'],
+          final List list => list,
+          _ => decoded?['groups'],
+        };
+        final groups = <BotGroupOption>[];
+        final seen = <String>{};
+        if (rawList is List) {
+          for (final item in rawList) {
+            String? gid;
+            String? name;
+            if (item is Map) {
+              final rawId =
+                  item['group_id'] ?? item['id'] ?? item['groupId'];
+              gid = rawId?.toString().trim();
+              final rawName =
+                  item['name'] ??
+                  item['group_name'] ??
+                  item['label'] ??
+                  item['remark'];
+              name = rawName?.toString().trim();
+            } else if (item != null) {
+              gid = item.toString().trim();
+            }
+            if (gid != null && gid.isNotEmpty && seen.add(gid)) {
+              groups.add(BotGroupOption(groupId: gid, name: name));
+            }
+          }
+        }
+        _recordAudit(
+          'GET',
+          uri.path,
+          'workbench-ui',
+          status,
+          '读取群聊名单 ${groups.length} 个',
+        );
+        return BotGroupsFetchResult(
+          ok: true,
+          groups: groups,
+          statusCode: status,
+        );
+      }
+
+      final errorText =
+          (decoded?['error'] ?? decoded?['message'] ?? 'HTTP $status')
+              .toString();
+      _recordAudit('GET', uri.path, 'workbench-ui', status, errorText);
+      return BotGroupsFetchResult(
+        ok: false,
+        error: errorText,
+        statusCode: status,
+      );
+    } on TimeoutException {
+      const err = '获取 AstrBot 群聊列表超时';
+      _recordAudit('GET', uri.path, 'workbench-ui', 504, err);
+      return const BotGroupsFetchResult(ok: false, error: err, statusCode: 504);
+    } catch (error) {
+      final err = '获取群聊列表失败：$error';
+      _recordAudit('GET', uri.path, 'workbench-ui', 502, err);
+      return BotGroupsFetchResult(ok: false, error: err, statusCode: 502);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Pushes an image to AstrBot's broadcast endpoint so it forwards to the
+  /// configured QQ group allowlist (or the selected [groups] when non-empty),
+  /// and records the attempt in the audit log.
+  Future<BotBroadcastResult> broadcastToAstrBot({
+    required String url,
+    required String token,
+    String? filePath,
+    List<int>? bytes,
+    String? caption,
+    List<String> groups = const [],
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
+    final trimmedUrl = url.trim();
+    final uri = Uri.tryParse(trimmedUrl);
+    if (uri == null ||
+        !(uri.scheme == 'http' || uri.scheme == 'https') ||
+        uri.host.trim().isEmpty) {
+      const err = '推送 URL 格式无效，请填写 http(s):// 地址';
+      _recordAudit('POST', '/bot/broadcast', 'workbench-ui', 400, err);
+      return const BotBroadcastResult(ok: false, error: err, statusCode: 400);
+    }
+
+    final original = _original;
+    final cleanPath = filePath?.trim();
+    List<int>? rawBytes = (bytes != null && bytes.isNotEmpty) ? bytes : null;
+    if (rawBytes == null && cleanPath != null && cleanPath.isNotEmpty) {
+      try {
+        final file = File(cleanPath);
+        if (file.existsSync()) {
+          rawBytes = await file.readAsBytes();
+        }
+      } catch (error) {
+        final err = '读取图片失败：$error';
+        _recordAudit('POST', '/bot/broadcast', 'workbench-ui', 400, err);
+        return BotBroadcastResult(ok: false, error: err, statusCode: 400);
+      }
+    }
+
+    if (rawBytes == null || rawBytes.isEmpty) {
+      const err = '未找到可发送的图片数据';
+      _recordAudit('POST', '/bot/broadcast', 'workbench-ui', 400, err);
+      return const BotBroadcastResult(ok: false, error: err, statusCode: 400);
+    }
+
+    if (!original) {
+      try {
+        rawBytes = await compute(botPixelPng, Uint8List.fromList(rawBytes));
+      } catch (_) {
+        const err = '无法生成纯像素 PNG，已取消发送。请使用有效的静态图片。';
+        _recordAudit('POST', '/bot/broadcast', 'workbench-ui', 400, err);
+        return const BotBroadcastResult(ok: false, error: err, statusCode: 400);
+      }
+    }
+    final normalizedGroups = <String>[];
+    final seenGroups = <String>{};
+    for (final g in groups) {
+      final clean = g.trim();
+      if (clean.isNotEmpty && seenGroups.add(clean)) {
+        normalizedGroups.add(clean);
+      }
+    }
+    final cleanCaption = caption?.trim();
+    final payload = <String, Object?>{
+      if (original && cleanPath != null && cleanPath.isNotEmpty) 'image_path': cleanPath,
+      'image_base64': base64Encode(rawBytes),
+      if (cleanCaption != null && cleanCaption.isNotEmpty)
+        'caption': cleanCaption,
+      'groups': normalizedGroups,
+    };
+
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    try {
+      final request = await client.postUrl(uri).timeout(timeout);
+      request.headers.contentType = ContentType.json;
+      final cleanToken = token.trim();
+      if (cleanToken.isNotEmpty) {
+        request.headers.set(
+          HttpHeaders.authorizationHeader,
+          'Bearer $cleanToken',
+        );
+      }
+      request.add(utf8.encode(jsonEncode(payload)));
+      final response = await request.close().timeout(timeout);
+      final bodyText = await utf8.decoder.bind(response).join().timeout(timeout);
+      final status = response.statusCode;
+
+      Map<String, Object?>? decoded;
+      if (bodyText.trim().isNotEmpty) {
+        try {
+          final parsed = jsonDecode(bodyText);
+          if (parsed is Map) {
+            decoded = Map<String, Object?>.from(parsed);
+          }
+        } catch (_) {}
+      }
+
+      if (status >= 200 && status < 300 && decoded?['ok'] != false) {
+        final data = decoded?['data'];
+        final dataMap = data is Map ? data : const <Object?, Object?>{};
+        final total = switch (dataMap['total']) {
+          final int v => v,
+          final num v => v.toInt(),
+          _ => 0,
+        };
+        final sent = switch (dataMap['sent']) {
+          final int v => v,
+          final num v => v.toInt(),
+          _ => total,
+        };
+        final failedRaw = dataMap['failed'];
+        final failed = <String>[
+          if (failedRaw is List)
+            for (final item in failedRaw)
+              if (item is Map)
+                '${item['group_id'] ?? item['id'] ?? item['name'] ?? item}'
+              else
+                '$item',
+        ];
+        final detail =
+            '群聊推送 $sent/$total${failed.isNotEmpty ? ' · 失败:${failed.join(",")}' : ''}';
+        _recordAudit('POST', uri.path, 'workbench-ui', status, detail);
+        return BotBroadcastResult(
+          ok: true,
+          total: total,
+          sent: sent,
+          failed: failed,
+          statusCode: status,
+        );
+      }
+
+      final errorText =
+          (decoded?['error'] ?? decoded?['message'] ?? 'HTTP $status')
+              .toString();
+      _recordAudit('POST', uri.path, 'workbench-ui', status, errorText);
+      return BotBroadcastResult(
+        ok: false,
+        error: errorText,
+        statusCode: status,
+      );
+    } on TimeoutException {
+      const err = '连接 AstrBot 推送接口超时';
+      _recordAudit('POST', uri.path, 'workbench-ui', 504, err);
+      return const BotBroadcastResult(ok: false, error: err, statusCode: 504);
+    } catch (error) {
+      final err = '连接 AstrBot 失败：$error';
+      _recordAudit('POST', uri.path, 'workbench-ui', 502, err);
+      return BotBroadcastResult(ok: false, error: err, statusCode: 502);
+    } finally {
+      client.close(force: true);
     }
   }
 }

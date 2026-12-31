@@ -167,17 +167,55 @@ class _BlockEditDialogState extends State<BlockEditDialog> {
   int _thumbIndex = 0;
   bool _showRange = true;
   bool _detailRange = false;
-  late var _tab = widget.data.draft.atoms == null ? _Tab.text : _Tab.positive;
+  late var _tab =
+      widget.data.workbench || widget.data.draft.atoms == null
+      ? _Tab.text
+      : _Tab.positive;
   late final _text = TextEditingController(
     text:
         widget.data.draft.text ??
-        (widget.data.draft.atoms ?? const []).join(', '),
+        (widget.data.draft.atoms?.isNotEmpty == true
+            ? widget.data.draft.atoms!.join(', ')
+            : widget.data.draft.negativeAtoms.join(', ')),
   );
   final _positiveEditor = GlobalKey<_AtomEditorState>();
   final _negativeEditor = GlobalKey<_AtomEditorState>();
   var _confirmDelete = false;
+  var _summarizing = false;
   UiPopoverAnchor? _pop;
   WidgetBuilder? _popBuilder;
+
+  Future<void> _summarizeTitle() async {
+    final summarize = widget.actions.onSummarizeTitle;
+    final content = widget.data.workbench
+        ? _text.text.trim()
+        : (_tab == _Tab.text
+              ? _text.text.trim()
+              : _atoms.join(', ').trim());
+    if (_summarizing || summarize == null || content.isEmpty) return;
+    setState(() => _summarizing = true);
+    try {
+      final title = await summarize(content, isNegative: _d.isNegative);
+      if (!mounted) return;
+      if (title != null && title.trim().isNotEmpty) {
+        _set(_d.copyWith(title: title.trim()));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('轻量化总结未返回（请检查 Agent 模型或网络），可直接手动输入'),
+          ),
+        );
+      }
+    } on FormatException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _summarizing = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -195,15 +233,23 @@ class _BlockEditDialogState extends State<BlockEditDialog> {
     _Tab.text => null,
   };
 
-  bool get _valid =>
-      _atoms.isNotEmpty ||
-      _d.negativeAtoms.isNotEmpty ||
-      _activeEditor?.hasPendingInput == true;
+  bool get _valid => widget.data.workbench
+      ? _text.text.trim().isNotEmpty
+      : _atoms.isNotEmpty ||
+            _d.negativeAtoms.isNotEmpty ||
+            _activeEditor?.hasPendingInput == true;
 
   void _save() {
     _activeEditor?.commitPending();
     if (!_valid) return;
-    final d = _tab == _Tab.text
+    final d = widget.data.workbench
+        ? _d.copyWith(
+            plain: true,
+            text: _text.text.trim(),
+            negativeAtoms: const [],
+            title: _d.title.trim(),
+          )
+        : _tab == _Tab.text
         ? _d.copyWith(plain: true, text: _text.text)
         : _d.copyWith(title: _d.title.trim());
     widget.actions.onSave(d.copyWith(title: d.title.trim()));
@@ -297,7 +343,7 @@ class _BlockEditDialogState extends State<BlockEditDialog> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (!narrow && !widget.data.workbench) _preview(context),
+                      if (!narrow) _preview(context),
                       Expanded(child: _form(context)),
                     ],
                   ),
@@ -780,6 +826,27 @@ class _BlockEditDialogState extends State<BlockEditDialog> {
                         : _atoms.first,
                     onChanged: (v) => _set(_d.copyWith(title: v)),
                   ),
+                  trailing: data.workbench && widget.actions.onSummarizeTitle != null
+                      ? UiBtn(
+                          key: const Key('block-edit-ai-summary'),
+                          size: UiBtnSize.small,
+                          onTap: _summarizing || _text.text.trim().isEmpty
+                              ? null
+                              : _summarizeTitle,
+                          children: [
+                            if (_summarizing)
+                              const SizedBox.square(
+                                dimension: 12,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            else
+                              const Icon(Icons.auto_awesome, size: 13),
+                            Text(_summarizing ? '总结中…' : 'AI 轻量化总结'),
+                          ],
+                        )
+                      : null,
                 ),
               ),
               SizedBox(
@@ -846,35 +913,73 @@ class _BlockEditDialogState extends State<BlockEditDialog> {
               ),
             ],
           ),
-          _field(
-            l10n.blocks_content,
-            hint: l10n.blocks_items(
-              _tab == _Tab.negative ? _d.negativeAtoms.length : _atoms.length,
+          if (data.workbench)
+            _field(
+              l10n.blocks_content,
+              trailing: BlockSeg<bool>(
+                mini: true,
+                values: const [false, true],
+                selected: _d.isNegative,
+                keyOf: (neg) => Key('block-edit-polarity-${neg ? 'neg' : 'pos'}'),
+                labelOf: (neg) => neg ? l10n.wbNegative : l10n.wbPositive,
+                onTap: (neg) => _set(_d.copyWith(isNegative: neg)),
+              ),
+              Container(
+                height: 150,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: c.bg,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: _d.isNegative ? c.error : c.strong,
+                    width: _d.isNegative ? 1.5 : 1,
+                  ),
+                ),
+                child: TextField(
+                  key: const Key('block-edit-text'),
+                  controller: _text,
+                  maxLines: null,
+                  expands: true,
+                  style: UiText.mono(12, color: c.ink, height: 1.6),
+                  cursorColor: c.accent,
+                  decoration: uiBareDecoration(
+                    hintText: l10n.blocks_plainTextHint,
+                    hintStyle: UiText.sans(12, color: c.faint),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            )
+          else
+            _field(
+              l10n.blocks_content,
+              hint: l10n.blocks_items(
+                _tab == _Tab.negative ? _d.negativeAtoms.length : _atoms.length,
+              ),
+              trailing: BlockSeg<_Tab>(
+                mini: true,
+                values: _Tab.values,
+                selected: _tab,
+                keyOf: (t) => Key('block-edit-tab-${t.name}'),
+                labelOf: (t) => switch (t) {
+                  _Tab.positive => l10n.blocks_positiveN(_atoms.length),
+                  _Tab.negative => l10n.blocks_negativeN(_d.negativeAtoms.length),
+                  _Tab.text => l10n.blocks_plainText,
+                },
+                onTap: (t) {
+                  if (t == _tab) return;
+                  _activeEditor?.commitPending();
+                  if (t == _Tab.text) {
+                    _text.text = (_d.atoms ?? const []).join(', ');
+                    _set(_d.copyWith(plain: true));
+                  } else if (_tab == _Tab.text) {
+                    _set(_d.copyWith(atoms: BlocksFormat.split(_text.text)));
+                  }
+                  setState(() => _tab = t);
+                },
+              ),
+              content,
             ),
-            trailing: BlockSeg<_Tab>(
-              mini: true,
-              values: _Tab.values,
-              selected: _tab,
-              keyOf: (t) => Key('block-edit-tab-${t.name}'),
-              labelOf: (t) => switch (t) {
-                _Tab.positive => l10n.blocks_positiveN(_atoms.length),
-                _Tab.negative => l10n.blocks_negativeN(_d.negativeAtoms.length),
-                _Tab.text => l10n.blocks_plainText,
-              },
-              onTap: (t) {
-                if (t == _tab) return;
-                _activeEditor?.commitPending();
-                if (t == _Tab.text) {
-                  _text.text = (_d.atoms ?? const []).join(', ');
-                  _set(_d.copyWith(plain: true));
-                } else if (_tab == _Tab.text) {
-                  _set(_d.copyWith(atoms: BlocksFormat.split(_text.text)));
-                }
-                setState(() => _tab = t);
-              },
-            ),
-            content,
-          ),
           _field(
             l10n.blocks_appearance,
             Row(

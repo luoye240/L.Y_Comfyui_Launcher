@@ -18,6 +18,7 @@ import 'comfy_progress_view.dart';
 import 'comfy_video_tile.dart';
 import 'image_viewer.dart';
 import 'polish_dialog.dart';
+import 'send_to_draft.dart';
 import 'studio_view_model.dart';
 import '../../../l10n/l10n.dart';
 import '../../core/motion.dart';
@@ -150,7 +151,9 @@ class _DraftSectionState extends State<_DraftSection> {
 
   /// 把当前成稿存进档案库(带着分段标注,放回来时分段还在)。
   Future<void> _save(BuildContext context) async {
-    final text = vm.labeledPrompt;
+    final page = vm.pages[vm.pageIndex];
+    final text = vm.archiveTextOf(page);
+    final draft = vm.archiveDraftOf(page);
     final picked = await showSaveDialog(
       context,
       archive.categoriesOf(archivePrompt),
@@ -161,18 +164,26 @@ class _DraftSectionState extends State<_DraftSection> {
       text: text,
       title: picked.title,
       category: picked.category,
+      draft: draft,
     );
+    if (id == null) {
+      if (context.mounted) showToast(context, tr('归档失败，已保留工作区'), warn: true);
+      return;
+    }
     if (context.mounted) showToast(context, tr('已存进档案库'));
     await archivePreview(
       archive,
       id,
-      vm.comfy.latestFor(vm.finalPrompt, any: false),
+      vm.comfy.latestFor(stripSectionLabels(text), any: false),
     );
   }
 
   /// 把眼前这个系列的每一页都存进档案库:一页一条,分类就是系列的名字。
   void _saveSeries(BuildContext context) {
     final done = _storeSeries(vm.series);
+    if (done == null) {
+      return showToast(context, tr('归档失败，已保留工作区'), warn: true);
+    }
     if (done.total == 0) {
       return showToast(context, tr('这个系列还是空的'), warn: true);
     }
@@ -185,42 +196,36 @@ class _DraftSectionState extends State<_DraftSection> {
   /// 把第 [s] 个系列有字的每一页存进档案库,分类是系列名;用这一页的提示词出过图的配上预览图。
   /// 档案库里已经有同名的系列时:各页一字不差就不再存,否则存成「名字 2」这样的新系列
   /// (2026-11-25 用户要求同名自动加数字)。返回有字的页数、存了几页、存在哪个分类。
-  ({int total, int saved, String category}) _storeSeries(int s) {
-    final all = vm.promptsOf(s);
+  ({int total, int saved, String category})? _storeSeries(int s) {
     final name = vm.seriesName(s);
-    final taken = archive.categoriesOf(archivePrompt).toSet();
-    if (taken.contains(name)) {
-      final old = {
-        for (final e in archive.entries)
-          if (e.kind == archivePrompt && e.category == name) e.text,
-      };
-      if (all.every((p) => old.contains(p.text))) {
-        return (total: all.length, saved: 0, category: name);
-      }
-    }
-    var category = name;
-    for (var n = 2; taken.contains(category); n++) {
-      category = '$name $n';
-    }
-    final now = DateTime.now();
-    // 档案库里新的在前:倒着存,第 1 页才排在最上面。时间各错开一点,编号不会撞。
-    for (final (i, p) in all.reversed.indexed) {
-      final id = archive.add(
-        text: p.text,
-        title: p.title,
-        category: category,
-        now: now.add(Duration(microseconds: i)),
-      );
-      // 只配用这一页的提示词出的图,不拿别的页的凑数。
+    final pages = [
+      for (final (i, p) in vm.pages.indexed)
+        if (p.series == s && vm.archiveTextOf(p).trim().isNotEmpty)
+          (
+            title: tr('第 {0} 页{1}', [
+              vm.pageNumber(i),
+              p.name.isEmpty ? '' : ' · ${p.name}',
+            ]),
+            text: vm.archiveTextOf(p),
+            draft: vm.archiveDraftOf(p),
+          ),
+    ];
+    final saved = archive.saveSeriesDrafts(name, pages);
+    if (saved == null) return null;
+    for (final entry in saved) {
       unawaited(
         archivePreview(
           archive,
-          id,
-          vm.comfy.latestFor(stripSectionLabels(p.text), any: false),
+          entry.id,
+          vm.comfy.latestFor(stripSectionLabels(entry.text), any: false),
         ),
       );
     }
-    return (total: all.length, saved: all.length, category: category);
+    return (
+      total: pages.length,
+      saved: saved.length,
+      category: saved.firstOrNull?.category ?? name,
+    );
   }
 
   /// 归档:几个系列都存进档案库,再从工作区删掉(对话收进历史)。
@@ -230,7 +235,21 @@ class _DraftSectionState extends State<_DraftSection> {
     }
     var saved = 0;
     for (final s in ids) {
-      saved += _storeSeries(s).saved;
+      if (vm.pages.any(
+        (p) =>
+            p.series == s &&
+            (p.pending != null ||
+                p.pass2Pending != null ||
+                p.queued.isNotEmpty ||
+                p.pass2Queued.isNotEmpty),
+      )) {
+        return showToast(context, tr('先处理待确认的改动'), warn: true);
+      }
+      final result = _storeSeries(s);
+      if (result == null || result.total == 0) {
+        return showToast(context, tr('归档失败，已保留工作区'), warn: true);
+      }
+      saved += result.saved;
     }
     final problem = vm.removeSeriesMany(ids);
     if (problem != null) return showToast(context, problem, warn: true);
@@ -306,7 +325,10 @@ class _DraftSectionState extends State<_DraftSection> {
                   icon: Icons.bookmark_add_outlined,
                   borderColor: PennaColors.border,
                   tooltip: tip(tr('保存'), tr('存进档案库')),
-                  onPressed: prompt.isEmpty ? null : () => _save(context),
+                  onPressed:
+                      vm.archiveTextOf(vm.pages[vm.pageIndex]).trim().isEmpty
+                      ? null
+                      : () => _save(context),
                 ),
                 // 这个系列不止一页时滑出来:把整个系列一起存。
                 AnimatedSize(
@@ -402,7 +424,7 @@ class _DraftSectionState extends State<_DraftSection> {
                   foreground: Colors.white,
                   onPressed: vm.pass1FinalPrompt.isEmpty
                       ? null
-                      : () => unawaited(vm.comfy.generate(vm.pass1FinalPrompt)),
+                      : () => unawaited(vm.generateCurrentPage()),
                 ),
               ],
             ),

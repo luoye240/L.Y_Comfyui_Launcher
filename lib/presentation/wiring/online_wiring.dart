@@ -676,6 +676,11 @@ class _OnlineWiringState extends ConsumerState<OnlineWiring>
               ),
             ),
           ),
+          onComfyOnly: () =>
+              _run(() => _gallery.setAiTagNaiOnly(false, comfy: true)),
+          onToggleAiType: _gallery.toggleAiType,
+          onExcludeNai: () =>
+              _run(() => _gallery.setAiTagNaiOnly(false, exclude: true)),
           onNaiOnlyChanged: (value) =>
               _run(() => _gallery.setAiTagNaiOnly(value)),
           onModelChanged: (value) =>

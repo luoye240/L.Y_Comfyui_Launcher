@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提示词积木 · 只读高亮预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#17253d;background:#f2f5fa;font:14px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif;--blue:#215cea;--violet:#8140cc;--line:#e1e6ef;--muted:#68758b}
+main{width:min(960px,94vw);margin:clamp(26px,8vh,94px) auto}
+header,.row,.actions,.strip,.pill,.bar,footer,button,.entry{display:flex;align-items:center;gap:10px}
+header{margin-bottom:25px}.logo{display:grid;place-items:center;background:#215cea;color:white;width:44px;height:44px;border-radius:13px;box-shadow:0 5px 12px #1d58de26}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;flex:none}.logo svg{width:26px;height:26px}
+h1,h2,p{margin:0}h1{font-size:22px;letter-spacing:.5px}h2{font-size:16px;font-weight:650}small,footer,.hint{color:var(--muted);font-size:13px}
+.push{margin-left:auto}button{cursor:pointer;background:none;color:inherit;border:0;font:inherit;padding:6px 10px;gap:5px;border-radius:7px;justify-content:center;white-space:nowrap}
+button:hover{background:#eaf0fc;color:#1d51d1}button:disabled{opacity:.38;cursor:default;background:none;color:inherit}button:focus-visible,.pill:focus-visible{outline:2px solid #5e8fff;outline-offset:1px}
+section{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 9px 35px #2a45660a;padding:clamp(14px,3vw,30px);position:relative}
+.bar{margin-bottom:14px;position:relative}.actions{gap:5px}.primary,.primary:hover{color:white;background:var(--blue);padding:7px 14px}.primary:hover{background:#124cd2}.border{border:1px solid #dce3ef}
+.field{border:1px solid #d3ddec;border-radius:11px;overflow:hidden}.field:focus-within{border-color:#739bfd;box-shadow:0 0 0 3px #276bff0c}
+.strip{background:#f8faff;border-bottom:1px solid var(--line);gap:6px;padding:0 10px;height:54px}.rail{display:flex;align-items:center;gap:7px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#c1cee3 transparent;flex:1;padding:6px 2px;height:100%;white-space:nowrap;overscroll-behavior:contain}
+.up{--ink:var(--blue);--bg:#eaf2ff;--edge:#c3d8ff}.down{--ink:var(--violet);--bg:#f4edff;--edge:#dfcafc}
+.pill{flex:none;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:7px;font-size:13px;font-weight:600;gap:2px;height:30px;user-select:none;cursor:grab;touch-action:none}
+.pill button{height:100%;padding:0 5px;color:inherit}.pill button:hover{background:var(--edge)}.pill .remove svg{width:13px;opacity:.72}.pill .flip{border-right:1px solid var(--edge);border-radius:6px 0 0 6px;margin-right:5px}.flip svg{stroke-width:2.4}
+.sep{height:20px;width:1px;flex:none;background:#cad3e2;margin:0 3px}.drag{opacity:.34}.over{outline:2px dashed var(--ink);outline-offset:2px}.ghost{position:fixed;pointer-events:none;z-index:9;box-shadow:0 5px 18px #1f386333;transform:rotate(-3deg)}
+textarea,#result{font:16px/1.9 "Segoe UI",sans-serif;word-break:break-word;color:#243450}textarea{display:block;resize:vertical;min-height:112px;padding:16px;width:100%;border:none;outline:none}
+.hint{margin:12px 0 26px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}.hint b{font-weight:600}.blue{color:var(--blue)}.purple{color:var(--violet)}
+.output{border-top:1px solid var(--line);padding-top:21px}.output .row{margin-bottom:12px}#result{min-height:95px;padding:14px 17px;background:#f7f9fc;border-radius:10px;white-space:pre-wrap}
+#result span{color:var(--ink);background:var(--bg);border-radius:4px;padding:1px 0;box-decoration-break:clone}
+footer{justify-content:space-between;padding:14px 3px;flex-wrap:wrap}#picker{position:absolute;right:0;top:44px;z-index:5;width:min(410px,100%);max-height:370px;overflow:auto;border:1px solid var(--line);padding:16px;background:white;border-radius:12px;box-shadow:0 12px 42px #203a6530}
+.entry{padding:10px 0;border-top:1px solid var(--line);font-size:13px;gap:5px}.entry small{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entry div{min-width:0;flex:1}.entry button{color:var(--ink);background:var(--bg);padding:5px 7px}.entry button:hover{background:var(--edge)}
+#status{color:#345ba4}.mini{font-size:12px;background:#e6edfc;color:#466294;border-radius:5px;padding:2px 7px}
+@media(max-width:600px){.actions button:not(.primary){font-size:0;gap:0}.actions{gap:2px}.strip{padding:0 5px}.hint{font-size:12px}.bar{gap:4px}.mini{display:none}textarea,#result{font-size:15px}.entry button{padding:5px}.logo{width:37px;height:37px}h1{font-size:19px}}
+
+.frozen{display:flex;gap:10px;align-items:flex-start;background:var(--bg);color:var(--ink);margin:9px;border-radius:7px;padding:10px 12px;font-size:15px;line-height:1.65}
+.frozen[hidden]{display:none}.frozen svg{margin-top:4px}.words{flex:1;min-width:0;max-height:75px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;scrollbar-width:thin}
+.frozen small{color:var(--ink);display:flex;gap:4px;align-items:center;font-size:12px;line-height:25px}.frozen small svg{margin:0;width:14px;height:14px}
+textarea{min-height:115px;height:132px;padding:9px 20px;resize:vertical}textarea:focus{background:#fcfdff}
+main{margin:clamp(18px,4vh,46px) auto}.hint{margin-bottom:18px}
+</style>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="locked" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+<symbol id="blocks" viewBox="0 0 24 24"><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><rect x="3" y="3" width="8" height="8" rx="1.5"/><path d="M14 7h7m-3.5-3.5v7"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12h-3M9 4 4 9l5 5"/></symbol>
+</defs></svg>
+<main>
+<header><div class="logo"><svg><use href="#blocks"/></svg></div><h1>提示词积木</h1><span class="mini">交互预览 · 02</span><button id="reset" class="push">恢复示例</button></header>
+<section>
+<div class="bar"><h2>正面提示词</h2><div class="actions push"><button title="撤销积木操作" id="undo"><svg><use href="#back"/></svg>撤销</button><button id="add" class="primary" aria-expanded="false"><svg><use href="#blocks"/></svg>添加积木</button></div>
+<div id="picker" hidden><div class="row"><b>选择积木和插入位置</b><button class="push" id="close" aria-label="关闭"><svg><use href="#cross"/></svg></button></div><div id="library"></div></div></div>
+<div class="field">
+<div class="strip"><div class="rail" id="rail" aria-label="积木行"></div></div>
+<div class="frozen up"><svg><use href="#up"/></svg><div id="upWords" class="words" tabindex="0" aria-label="前置积木内容"></div><small><svg><use href="#locked"/></svg>只读</small></div>
+<textarea id="bodyText" aria-label="提示词正文" spellcheck="false" placeholder="在这里输入提示词正文…"></textarea>
+<div class="frozen down"><svg><use href="#down"/></svg><div id="downWords" class="words" tabindex="0" aria-label="后置积木内容"></div><small><svg><use href="#locked"/></svg>只读</small></div>
+</div>
+<div class="hint"><b class="blue">↑ 正文前</b><b class="purple">↓ 正文后</b>　点击箭头切换首尾，拖动积木名称交换位置。</div>
+<div class="output"><div class="row"><h2>最终提示词</h2><small class="mini" id="count"></small><button id="copy" class="push border"><svg><use href="#copyIcon"/></svg>复制</button></div><div id="result"></div></div>
+</section>
+<footer><span id="status" role="status">中间白色区域可编辑，彩色区域可选中复制</span><span>仅供预览，不会提交生图</span></footer></main>
+<script>
+const $=id=>document.getElementById(id),rail=$('rail'),input=$('bodyText'),picker=$('picker'),result=$('result');
+const library=[['画质增强','masterpiece, best quality'],['水彩画风','watercolor, soft brush strokes'],['逆光','warm backlight, rim light'],['胶片颗粒','fine film grain'],['清晨薄雾','morning mist, atmospheric perspective'],['电影构图','cinematic composition, wide shot'],['低饱和','muted colors, soft contrast'],['细节刻画','intricate details, delicate textures']];
+const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
+let list=[],historyStack=[],drag=null;
+const tell=t=>$('status').textContent=t;
+function initial(){
+list=[0,1,2,3].map((id,i)=>({id,side:i<2?'up':'down'}));historyStack=[];
+input.value='a quiet mountain village beside a lake, a wooden boat floating near the shore, distant pine forests, early autumn';
+render();rail.scrollLeft=0;tell('中间白色区域可编辑，彩色区域可选中复制')
+}
+function update(){
+result.replaceChildren();
+for(const side of ['up','down']){
+const area=$(side+'Words'),contents=list.filter(x=>x.side===side).map(x=>library[x.id][1]).join(', ');
+if(area.textContent!==contents)area.textContent=contents;
+area.parentElement.hidden=!contents;
+}
+const parts=[...list.filter(x=>x.side==='up'),null,...list.filter(x=>x.side==='down')];
+for(const item of parts){
+const text=item?library[item.id][1]:input.value.trim().replace(/^[,，\s]+|[,，\s]+$/g,'');
+if(!text)continue;
+if(result.childNodes.length)result.append(', ');
+if(item){const s=document.createElement('span');s.className=item.side;s.textContent=text;s.title=library[item.id][0];result.append(s)}else result.append(text)
+}
+const n=list.filter(x=>x.side==='up').length;
+$('count').textContent='前置 '+n+'  ·  后置 '+(list.length-n);$('copy').disabled=!result.textContent
+}
+function render(focus){
+rail.replaceChildren();$('undo').disabled=!historyStack.length;
+if(!list.length)rail.innerHTML='<small>点击「添加积木」选择前置或后置</small>';
+list.forEach(({id,side},i)=>{
+if(i&&list[i-1].side!==side){const line=document.createElement('div');line.className='sep';rail.append(line)}
+const pill=document.createElement('div');pill.className='pill '+side;pill.dataset.index=i;pill.tabIndex=0;
+const name=library[id][0],action=side==='up'?'移到正文后':'移到正文前';
+pill.title=library[id][1]+' · 拖动交换，或用 Alt + 左右键';
+pill.innerHTML='<button class="flip" aria-label="'+name+action+'" title="'+action+'">'+icon(side)+'</button>'+name+'<button class="remove" title="移除'+name+'" aria-label="移除'+name+'">'+icon('cross')+'</button>';
+pill.querySelector('.flip').onclick=()=>place(id,side==='up'?'down':'up');
+pill.querySelector('.remove').onclick=()=>{save();list.splice(i,1);render();tell('已移除「'+name+'」')};
+pill.onkeydown=e=>{if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();swap(i,i+(e.key==='ArrowLeft'?-1:1))}};
+pill.onpointerdown=e=>start(e,pill,i);rail.append(pill);
+if(id===focus){pill.focus({preventScroll:true});pill.scrollIntoView({block:'nearest',inline:'nearest'})}
+});update()
+}
+function save(){historyStack.push(list.map(x=>({...x})))}
+function place(id,side){
+hide();if(list.some(x=>x.id===id&&x.side===side)){tell('该积木已在此位置');return}
+save();list=list.filter(x=>x.id!==id);let i=list.findIndex(x=>x.side==='down');
+list.splice(side==='up'&&i>=0?i:list.length,0,{id,side});render(id);
+tell('「'+library[id][0]+'」已放在正文'+(side==='up'?'前':'后'))
+}
+function swap(i,j){
+if(!list[j]||i===j)return;
+save();const a=list[i],b=list[j];[a.id,b.id]=[b.id,a.id];render(b.id);tell('已交换「'+library[a.id][0]+'」和「'+library[b.id][0]+'」')
+}
+function start(e,pill,i){
+if(e.button!==0||e.target.closest('button')||drag)return;
+e.preventDefault();pill.setPointerCapture(e.pointerId);
+drag={i,pill,x:e.clientX,y:e.clientY,pointer:e.pointerId};
+}
+function track(){
+if(!drag?.ghost)return;
+const d=drag,r=rail.getBoundingClientRect();
+if(d.cy>r.top-12&&d.cy<r.bottom+12)rail.scrollLeft+=d.cx<r.left+22?-7:d.cx>r.right-22?7:0;
+const over=document.elementFromPoint(d.cx,d.cy)?.closest('.pill');
+d.target?.classList.remove('over');d.target=over!==d.pill?over:null;d.target?.classList.add('over');
+d.frame=requestAnimationFrame(track)
+}
+document.addEventListener('pointermove',e=>{
+const d=drag;if(!d||e.pointerId!==d.pointer)return;
+d.cx=e.clientX;d.cy=e.clientY;
+if(!d.ghost){
+if(Math.hypot(d.x-d.cx,d.y-d.cy)<4)return;
+d.ghost=d.pill.cloneNode(true);d.ghost.classList.add('ghost');document.body.append(d.ghost);d.pill.classList.add('drag');track()
+}
+d.ghost.style.left=d.cx+10+'px';d.ghost.style.top=d.cy-38+'px'
+});
+function end(e){
+const d=drag;if(!d)return;drag=null;cancelAnimationFrame(d.frame);d.ghost?.remove();d.pill.classList.remove('drag');d.target?.classList.remove('over');
+if(d.ghost&&e.type==='pointerup'){const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pill');if(target)swap(d.i,Number(target.dataset.index))}
+}
+document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);window.addEventListener('blur',end);
+rail.onwheel=e=>{if(rail.scrollWidth>rail.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();rail.scrollLeft+=e.deltaY}};
+function hide(){picker.hidden=true;$('add').setAttribute('aria-expanded','false')}
+$('add').onclick=()=>{
+if(!picker.hidden)return hide();
+picker.hidden=false;$('add').setAttribute('aria-expanded','true');$('library').replaceChildren();
+library.forEach(([name,text],id)=>{
+const row=document.createElement('div');row.className='entry';row.innerHTML='<div><b>'+name+'</b><small>'+text+'</small></div>';
+for(const side of ['up','down']){
+const btn=document.createElement('button');btn.className=side;btn.innerHTML=icon(side)+(side==='up'?'前置':'后置');btn.disabled=list.some(x=>x.id===id&&x.side===side);btn.onclick=()=>place(id,side);row.append(btn)
+}$('library').append(row)
+})};
+$('close').onclick=hide;document.addEventListener('pointerdown',e=>{if(!picker.contains(e.target)&&!$('add').contains(e.target))hide()});
+document.onkeydown=e=>{if(e.key==='Escape'){hide();end(e)}};
+$('undo').onclick=()=>{if(historyStack.length){list=historyStack.pop();render();tell('已撤销上一步积木操作')}};
+$('reset').onclick=initial;input.oninput=update;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(result.textContent);tell('已复制最终提示词')}catch{const range=document.createRange();range.selectNodeContents(result);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);tell(document.execCommand('copy')?'已复制最终提示词':'已选中，请按 Ctrl + C 复制')}};
+initial()
+</script></html>

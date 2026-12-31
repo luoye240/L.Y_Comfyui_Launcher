@@ -25,110 +25,155 @@ extension _WorkbenchPanels on ComfyUIWorkbenchState {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-          _dualPassControlsBar(context),
-          _generationToolbar(),
-          const Divider(height: 1),
-          Expanded(
-            child: _samplingEditor(
-              ListView(
-                key: const PageStorageKey('workbench-editor'),
-                controller: _editorScroll,
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-                children: [
-                  if (_hasSlot('positive') || _hasSlot('negative')) ...[
-                    _promptEditor(),
-                    if (_hasSlot('positive')) ...[
-                      const SizedBox(height: 6),
-                      _triggerWordsEditor(),
-                    ],
-                    const SizedBox(height: 8),
-                  ],
-                  _referenceEditor(),
-                  const SizedBox(height: 10),
-                  _dimensionsEditor(),
-                  if (_imported case final template?)
-                    _importedLoras(template)
-                  else ...[
-                    const Divider(height: 20),
-                    Row(
-                      children: [
-                        Expanded(child: Text(l10n.wbLora)),
-                        IconButton(
-                          key: const ValueKey('workbench-add-lora'),
-                          tooltip: l10n.wbAddLora,
-                          onPressed: (catalog?.loras.isNotEmpty ?? false)
-                              ? _addLora
-                              : null,
-                          icon: const Icon(Icons.add, size: 17),
-                          visualDensity: VisualDensity.compact,
-                        ),
+            _dualPassControlsBar(context),
+            _generationToolbar(),
+            const Divider(height: 1),
+            Expanded(
+              child: _samplingEditor(
+                ListView(
+                  key: const PageStorageKey('workbench-editor'),
+                  controller: _editorScroll,
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+                  children: [
+                    if (_hasSlot('positive') || _hasSlot('negative')) ...[
+                      _promptEditor(),
+                      if (_hasSlot('positive')) ...[
+                        const SizedBox(height: 6),
+                        _triggerWordsEditor(),
                       ],
-                    ),
-                    for (final (index, lora) in _loras.indexed)
-                      _LoraRow(
-                        key: ObjectKey(lora),
-                        lora: lora,
-                        previews: _loraPreviews,
-                        target: _loraTargets
-                            .where((target) => target.node == lora.workflowNode)
-                            .firstOrNull,
-                        available:
-                            catalog == null ||
-                            catalog.loras.contains(lora.name),
-                        up: index == 0 ? null : () => _moveLora(index, index - 1),
-                        down: index == _loras.length - 1
-                            ? null
-                            : () => _moveLora(index, index + 1),
-                        toggleActive: () {
-                          final next = !lora.active;
-                          _edit(() => lora.active = next);
-                          unawaited(_syncLoraTriggerWords(lora.name, active: next));
-                        },
-                        onChanged: (_) => _edit(() {}),
-                        remove: () {
-                          _edit(() => _loras.removeAt(index));
-                          _disposeLora(lora);
-                          unawaited(_syncLoraTriggerWords(lora.name, active: false));
-                        },
+                      const SizedBox(height: 8),
+                    ],
+                    _referenceEditor(),
+                    const SizedBox(height: 10),
+                    _dimensionsEditor(),
+                    if (_imported case final template?)
+                      _importedLoras(template)
+                    else ...[
+                      const Divider(height: 20),
+                      Row(
+                        children: [
+                          Expanded(child: Text(l10n.wbLora)),
+                          IconButton(
+                            key: const ValueKey('workbench-add-lora'),
+                            tooltip: l10n.wbAddLora,
+                            onPressed: (catalog?.loras.isNotEmpty ?? false)
+                                ? _addLora
+                                : null,
+                            icon: const Icon(Icons.add, size: 17),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
                       ),
+                      ..._groupRows(
+                        context,
+                        _loras.indexed,
+                        (index, lora) => _LoraRow(
+                          key: ObjectKey(lora),
+                          lora: lora,
+                          previews: _loraPreviews,
+                          target: _loraTargets
+                              .where(
+                                (target) => target.node == lora.workflowNode,
+                              )
+                              .firstOrNull,
+                          available:
+                              catalog == null ||
+                              catalog.loras.contains(lora.name),
+                          up: index == 0
+                              ? null
+                              : () => _moveLora(index, index - 1),
+                          down: index == _loras.length - 1
+                              ? null
+                              : () => _moveLora(index, index + 1),
+                          toggleActive: () {
+                            final next = !lora.active;
+                            _edit(() => lora.active = next);
+                            unawaited(
+                              _syncLoraTriggerWords(lora.name, active: next),
+                            );
+                          },
+                          onChanged: (_) => _edit(() {}),
+                          remove: () {
+                            _edit(() => _loras.removeAt(index));
+                            _disposeLora(lora);
+                            unawaited(
+                              _syncLoraTriggerWords(lora.name, active: false),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ],
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+              child: Row(
+                children: [
+                  if (_imported == null)
+                    IconButton(
+                      key: const ValueKey('workbench-lora-shortcut'),
+                      tooltip: l10n.wbAddLora,
+                      onPressed: catalog == null ? null : _addLora,
+                      icon: const Icon(Icons.extension_outlined, size: 17),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  Expanded(child: _generationButton(workspace: false)),
+                  const SizedBox(width: 6),
+                  Expanded(child: _generationButton(workspace: true)),
                 ],
               ),
             ),
-          ),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-            child: Row(
-              children: [
-                if (_imported == null)
-                  IconButton(
-                    key: const ValueKey('workbench-lora-shortcut'),
-                    tooltip: l10n.wbAddLora,
-                    onPressed: catalog == null ? null : _addLora,
-                    icon: const Icon(Icons.extension_outlined, size: 17),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                Expanded(
-                  child: FilledButton.icon(
-                    key: const ValueKey('workbench-generate'),
-                    onPressed: _hasConnection ? _generate : null,
-                    icon: Icon(
-                      _active ? Icons.playlist_add : Icons.play_arrow_rounded,
-                      size: 17,
-                    ),
-                    label: Text(
-                      _active
-                          ? '加入队列 (${_generationQueue.length + 1})'
-                          : l10n.wbGenerate,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _generationButton({required bool workspace}) {
+    final source = workspace ? '工作区' : '设置';
+    final action = _active ? '入队 (${_generationQueue.length + 1})' : '生成';
+    final queue = _active ? ' · 队列 ${_generationQueue.length + 1}' : '';
+    return Tooltip(
+      message: (workspace ? '使用右侧提示词工作区当前页的成稿生成' : '使用左侧生成设置中的提示词生成') + queue,
+      child: FilledButton(
+        key: ValueKey(
+          workspace ? 'workbench-generate-workspace' : 'workbench-generate',
+        ),
+        onPressed: !_hasConnection
+            ? null
+            : workspace
+            ? _generateFromWorkspace
+            : _generate,
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          backgroundColor: workspace
+              ? Theme.of(context).colorScheme.secondary
+              : null,
+          foregroundColor: workspace
+              ? Theme.of(context).colorScheme.onSecondary
+              : null,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _active
+                    ? Icons.playlist_add
+                    : workspace
+                    ? Icons.edit_note_rounded
+                    : Icons.tune_rounded,
+                size: 17,
+              ),
+              const SizedBox(width: 4),
+              Text('$source$action', maxLines: 1),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -157,7 +202,7 @@ extension _WorkbenchPanels on ComfyUIWorkbenchState {
       padding: const EdgeInsets.fromLTRB(10, 9, 10, 7),
       child: Row(
         key: const ValueKey('workbench-generation-toolbar'),
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         spacing: 8,
         children: [
           Expanded(
@@ -173,7 +218,8 @@ extension _WorkbenchPanels on ComfyUIWorkbenchState {
                   ? _compactIconButton(
                       key: const ValueKey('workbench-model-components'),
                       tooltip: l10n.wbModelComponents,
-                      onPressed: () => unawaited(_editModelComponents(secondary)),
+                      onPressed: () =>
+                          unawaited(_editModelComponents(secondary)),
                       icon: const Icon(Icons.settings_outlined, size: 16),
                     )
                   : null,
@@ -220,6 +266,14 @@ extension _WorkbenchPanels on ComfyUIWorkbenchState {
                     : const Icon(Icons.add_circle_outline, size: 17),
               ),
               onChanged: _chooseWorkflow,
+            ),
+          ),
+          Builder(
+            builder: (anchor) => _compactIconButton(
+              key: const ValueKey('workbench-workflow-recipes'),
+              tooltip: l10n.lyWorkflowRecipes,
+              onPressed: () => _workflowRecipes(anchor),
+              icon: const Icon(Icons.bookmarks_outlined, size: 17),
             ),
           ),
         ],
@@ -404,11 +458,24 @@ extension _WorkbenchPanels on ComfyUIWorkbenchState {
     onFavorite: _toggleFavorite,
     onRestore: _restoreImage,
     onPreview: _openResult,
-    onSendToObfuscation: (record) => unawaited(
-      _sendToObfuscation(filePath: record.outputPath),
-    ),
+    comparisonForRecord: _compareActions,
+    onSendToObfuscation: (record) =>
+        unawaited(_sendToObfuscation(filePath: record.outputPath)),
+    botSubmenuForRecord: _preferences.botBroadcastEnabled
+        ? (record) => _botSubmenuAction(
+            filePath: record.outputPath,
+            promptText: record.parameters.effectivePositive,
+          )
+        : null,
     routeFilter: _galleryFilter,
-    clearRouteFilter: () => _edit(() => _galleryFilter = null),
+    onUpdateRouteFilter: (next) => _edit(() => _galleryFilter = next),
+    clearRouteFilter: () => _edit(() {
+      _galleryFilter = null;
+      _galleryPreviewTarget = null;
+    }),
+    previewPickTarget: _galleryPreviewTarget,
+    loraFingerprints: _loraFingerprints,
+    thumbCache: _thumbCache,
     requestedFolder: _requestedGalleryFolder,
     canRestore: _canRestoreWork,
     missingModels: _missingWorkModels,
@@ -419,6 +486,7 @@ extension _WorkbenchPanels on ComfyUIWorkbenchState {
     refreshFolders: () => unawaited(_scanGalleryFolders()),
     removeFolder: _removeGalleryFolder,
     setCollection: _setGalleryCollection,
+    fingerprints: _loraFingerprints,
     onSaveLoraCombo: _saveLoraComboFromGallery,
     memory: _galleryMemory,
   );
@@ -580,37 +648,49 @@ class _CompactWorkbenchChoice extends StatelessWidget {
       ...entries,
       if (value.isNotEmpty && !entries.containsKey(value)) value: value,
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 5,
+    final vertical = const {
+      'zh',
+      'ja',
+      'ko',
+    }.contains(Localizations.localeOf(context).languageCode);
+    final caption = Text(
+      vertical ? label.split('').join('\n') : label,
+      style: UiText.sans(
+        10.5,
+        weight: FontWeight.w500,
+        color: WorkbenchTokens.muted,
+      ),
+      textAlign: TextAlign.center,
+    );
+    return Row(
+      spacing: 4,
       children: [
-        Text(
-          label,
-          style: UiText.sans(
-            11.5,
-            weight: FontWeight.w500,
-            color: WorkbenchTokens.muted,
+        Tooltip(
+          message: label,
+          child: vertical
+              ? caption
+              : RotatedBox(
+                  quarterTurns: 3,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 40),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: caption),
+                  ),
+                ),
+        ),
+        Expanded(
+          child: _WorkbenchPopoverSelect(
+            value: options.containsKey(value) ? value : null,
+            entries: options,
+            enabledKeys: entries.keys.toSet(),
+            hint: l10n.wbPickModel,
+            direction: _DropdownDirection.down,
+            canEditEntry: canEditEntry,
+            onRenameEntry: onRenameEntry,
+            onDeleteEntry: onDeleteEntry,
+            onChanged: entries.isEmpty ? null : onChanged,
           ),
         ),
-        Row(
-          spacing: 4,
-          children: [
-            Expanded(
-              child: _WorkbenchPopoverSelect(
-                value: options.containsKey(value) ? value : null,
-                entries: options,
-                enabledKeys: entries.keys.toSet(),
-                hint: l10n.wbPickModel,
-                direction: _DropdownDirection.down,
-                canEditEntry: canEditEntry,
-                onRenameEntry: onRenameEntry,
-                onDeleteEntry: onDeleteEntry,
-                onChanged: entries.isEmpty ? null : onChanged,
-              ),
-            ),
-            ?trailing,
-          ],
-        ),
+        ?trailing,
       ],
     );
   }
@@ -752,14 +832,16 @@ class _WorkbenchPopoverSelectState extends State<_WorkbenchPopoverSelect> {
     final triggerSize = box.size;
     final screen = MediaQuery.sizeOf(context);
     final offset = box.localToGlobal(Offset.zero);
-    final openUp = widget.direction == _DropdownDirection.up ||
+    final openUp =
+        widget.direction == _DropdownDirection.up ||
         (widget.direction == _DropdownDirection.down &&
             screen.height - (offset.dy + triggerSize.height) < 160 &&
             offset.dy > 200);
-    final maxH = (openUp
-            ? offset.dy - 12
-            : screen.height - (offset.dy + triggerSize.height) - 12)
-        .clamp(120.0, 320.0);
+    final maxH =
+        (openUp
+                ? offset.dy - 12
+                : screen.height - (offset.dy + triggerSize.height) - 12)
+            .clamp(120.0, 320.0);
     final menuWidth = triggerSize.width.clamp(160.0, 420.0);
     final theme = Theme.of(context);
     final l10n = context.l10n;
@@ -783,34 +865,34 @@ class _WorkbenchPopoverSelectState extends State<_WorkbenchPopoverSelect> {
               groupId: 'workbench-sampling-drawer',
               child: Material(
                 color: Colors.transparent,
-              child: Container(
-                width: menuWidth,
-                constraints: BoxConstraints(maxHeight: maxH),
-                decoration: BoxDecoration(
-                  color: WorkbenchTokens.card,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: WorkbenchTokens.border),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x14111827),
-                      blurRadius: 18,
-                      offset: Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(7),
-                  child: ListView(
-                    padding: const EdgeInsets.all(4),
-                    shrinkWrap: true,
-                    children: [
-                      for (final item in widget.entries.entries)
-                        _buildItem(overlayContext, theme, l10n, item),
+                child: Container(
+                  width: menuWidth,
+                  constraints: BoxConstraints(maxHeight: maxH),
+                  decoration: BoxDecoration(
+                    color: WorkbenchTokens.card,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: WorkbenchTokens.border),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x14111827),
+                        blurRadius: 18,
+                        offset: Offset(0, 6),
+                      ),
                     ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(7),
+                    child: ListView(
+                      padding: const EdgeInsets.all(4),
+                      shrinkWrap: true,
+                      children: [
+                        for (final item in widget.entries.entries)
+                          _buildItem(overlayContext, theme, l10n, item),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
             ),
           ),
         ],
@@ -916,8 +998,9 @@ class _WorkbenchPopoverSelectState extends State<_WorkbenchPopoverSelect> {
 
   @override
   Widget build(BuildContext context) {
-    final currentLabel =
-        widget.value != null ? widget.entries[widget.value!] : null;
+    final currentLabel = widget.value != null
+        ? widget.entries[widget.value!]
+        : null;
     final open = _entry != null;
     return CompositedTransformTarget(
       link: _link,
@@ -931,7 +1014,9 @@ class _WorkbenchPopoverSelectState extends State<_WorkbenchPopoverSelect> {
             padding: const EdgeInsets.only(left: 10, right: 8),
             decoration: BoxDecoration(
               color: WorkbenchTokens.card,
-              borderRadius: BorderRadius.circular(WorkbenchTokens.controlRadius),
+              borderRadius: BorderRadius.circular(
+                WorkbenchTokens.controlRadius,
+              ),
               border: Border.all(
                 color: open ? WorkbenchTokens.accent : widget.borderColor,
               ),
@@ -1019,6 +1104,7 @@ class _NumberField extends StatelessWidget {
 class _WorkbenchLoraDraft {
   _WorkbenchLoraDraft(ComfyUILora lora)
     : name = lora.name,
+      group = lora.group,
       workflowNode = lora.workflowNode,
       active = lora.active,
       linkWeights = lora.linkWeights,
@@ -1027,6 +1113,7 @@ class _WorkbenchLoraDraft {
 
   final String name;
   String? workflowNode;
+  LoraGroupStamp? group;
   bool active;
   bool linkWeights;
   final TextEditingController modelWeight;

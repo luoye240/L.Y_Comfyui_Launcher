@@ -16,6 +16,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../layout/layout_board.dart';
 import '../settings/settings_sections.dart';
+import '../studio/send_to_draft.dart';
 import '../studio/studio_view_model.dart';
 import 'comfy_gallery.dart';
 import '../../../l10n/l10n.dart';
@@ -145,7 +146,7 @@ class _ArchivePageState extends State<ArchivePage> {
   /// 看的是「全部」(点了左边最上面那一行),不是某一个系列。
   var _all = false;
 
-  void _restore(ArchiveEntry entry) {
+  Future<void> _restore(ArchiveEntry entry) async {
     if (entry.kind == archiveManga) {
       final project = _mangaOf(entry);
       if (project == null) return showToast(context, tr('分镜读不了'), warn: true);
@@ -159,10 +160,17 @@ class _ArchivePageState extends State<ArchivePage> {
       widget.board.replace(layout);
       return widget.onOpenLayout();
     }
-    final problem = widget.vm.restorePrompt((
-      time: entry.time,
-      text: entry.text,
-    ), title: tr('档案库'));
+    if (entry.draft == null) {
+      final sent = await sendPromptToStudio(
+        context,
+        widget.vm,
+        entry.text,
+        title: tr('档案库'),
+      );
+      if (mounted && sent) widget.onOpenStudio();
+      return;
+    }
+    final problem = widget.vm.restoreArchivedPage(entry);
     if (problem != null) return showToast(context, problem, warn: true);
     widget.onOpenStudio();
   }
@@ -291,9 +299,7 @@ class _ArchivePageState extends State<ArchivePage> {
 
   /// 整个系列放回工作台:另起一个同名的系列,一条存档一页。存档留在档案库里不动。
   void _restoreSeries(String category, List<ArchiveEntry> entries) {
-    final problem = widget.vm.restoreSeries(tr(category), [
-      for (final e in entries) (title: e.title, text: e.text, time: e.time),
-    ]);
+    final problem = widget.vm.restoreArchivedSeries(tr(category), entries);
     if (problem != null) return showToast(context, problem, warn: true);
     showToast(
       context,

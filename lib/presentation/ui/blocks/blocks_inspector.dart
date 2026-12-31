@@ -136,6 +136,42 @@ class _Single extends StatefulWidget {
 class _SingleState extends State<_Single> {
   var _negative = false;
   var _renaming = false;
+  var _summarizing = false;
+
+  Future<void> _summarize(
+    BuildContext context,
+    BlockData b,
+    BlocksLibraryActions a,
+  ) async {
+    final summarize = a.onSummarizeTitle;
+    if (_summarizing || summarize == null) return;
+    final text = b.content.trim().isNotEmpty
+        ? b.content
+        : b.negativeAtoms.join(', ');
+    if (text.trim().isEmpty) return;
+    setState(() => _summarizing = true);
+    try {
+      final title = await summarize(text, isNegative: b.isNegative);
+      if (!mounted) return;
+      if (title != null && title.trim().isNotEmpty) {
+        a.onUpdate(b.id, BlockPatch(title: title.trim()));
+      } else {
+        ScaffoldMessenger.of(this.context).showSnackBar(
+          const SnackBar(
+            content: Text('轻量化总结未返回（请检查 Agent 模型或网络），可直接手动命名'),
+          ),
+        );
+      }
+    } on FormatException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(this.context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _summarizing = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -146,8 +182,14 @@ class _SingleState extends State<_Single> {
     final a = scope.actions;
     final ctrl = scope.controller;
     final b = widget.block;
-    final showNeg = _negative || b.atoms.isEmpty;
-    final atoms = showNeg ? b.negativeAtoms : b.atoms;
+    final showNeg = d.workbench ? b.isNegative : (_negative || b.atoms.isEmpty);
+    final atoms = d.workbench
+        ? (b.atoms.isNotEmpty
+              ? b.atoms
+              : b.rawText != null && b.rawText!.trim().isNotEmpty
+              ? [b.rawText!.trim()]
+              : b.negativeAtoms)
+        : (showNeg ? b.negativeAtoms : b.atoms);
     final p = b.params;
 
     Widget section(
@@ -231,48 +273,101 @@ class _SingleState extends State<_Single> {
               key: ValueKey(b.id),
               images: b.thumbs,
               height: 176,
-              overlay: Stack(
-                children: [
-                  Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: UiPressable(
-                      key: const Key('blocks-insp-thumb'),
-                      onTap: () => ctrl.openEdit(b.id),
-                      builder: (context, hover) => Container(
-                        height: 26,
-                        padding: const EdgeInsets.symmetric(horizontal: 9),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(
-                            alpha: hover ? .7 : .55,
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 6,
-                          children: [
-                            const UiGlyph(
-                              UiGlyphs.picture,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                            Text(
-                              l10n.blocks_changeThumb,
-                              style: UiText.sans(
-                                12,
-                                weight: FontWeight.w500,
-                                color: Colors.white,
-                                height: 1.2,
+              overlay: d.workbench
+                  ? null
+                  : Stack(
+                      children: [
+                        Positioned(
+                          right: 8,
+                          bottom: 8,
+                          child: UiPressable(
+                            key: const Key('blocks-insp-thumb'),
+                            onTap: () => ctrl.openEdit(b.id),
+                            builder: (context, hover) => Container(
+                              height: 26,
+                              padding: const EdgeInsets.symmetric(horizontal: 9),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(
+                                  alpha: hover ? .7 : .55,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 6,
+                                children: [
+                                  const UiGlyph(
+                                    UiGlyphs.picture,
+                                    size: 13,
+                                    color: Colors.white,
+                                  ),
+                                  Text(
+                                    l10n.blocks_changeThumb,
+                                    style: UiText.sans(
+                                      12,
+                                      weight: FontWeight.w500,
+                                      color: Colors.white,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ),
-                ],
+            )
+          else if (d.workbench)
+            Container(
+              height: 112,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.bg,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: c.line),
               ),
+              child: Text(
+                '暂无预览图',
+                style: UiText.sans(12, color: c.faint),
+              ),
+            ),
+          if (d.workbench)
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                UiBtn(
+                  key: const Key('blocks-insp-match-gallery'),
+                  size: UiBtnSize.small,
+                  onTap: a.onOpenGallery == null
+                      ? null
+                      : () => a.onOpenGallery!(b.id),
+                  children: const [
+                    Icon(Icons.photo_library_outlined, size: 13),
+                    Text('匹配图库'),
+                  ],
+                ),
+                UiBtn(
+                  key: const Key('blocks-insp-pick-thumb'),
+                  size: UiBtnSize.small,
+                  onTap: a.onPickBlockThumbnail == null
+                      ? null
+                      : () => a.onPickBlockThumbnail!(b.id),
+                  children: [
+                    const UiGlyph(UiGlyphs.picture, size: 13),
+                    Text(b.thumb == null ? '选择预览图' : '更换预览图'),
+                  ],
+                ),
+                if (b.thumb != null && a.onClearBlockThumbnail != null)
+                  UiBtn(
+                    key: const Key('blocks-insp-clear-thumb'),
+                    size: UiBtnSize.small,
+                    tone: UiBtnTone.ghost,
+                    onTap: () => a.onClearBlockThumbnail!(b.id),
+                    children: const [Text('清除')],
+                  ),
+              ],
             ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -314,6 +409,24 @@ class _SingleState extends State<_Single> {
                       tooltip: l10n.blocks_rename,
                       onTap: () => setState(() => _renaming = true),
                     ),
+                    if (d.workbench && a.onSummarizeTitle != null)
+                      UiBtn(
+                        key: const Key('blocks-insp-ai-summary'),
+                        size: UiBtnSize.small,
+                        onTap: _summarizing
+                            ? null
+                            : () => _summarize(context, b, a),
+                        children: [
+                          if (_summarizing)
+                            const SizedBox.square(
+                              dimension: 12,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          else
+                            const Icon(Icons.auto_awesome, size: 13),
+                          Text(_summarizing ? '总结中…' : 'AI 总结'),
+                        ],
+                      ),
                   ],
                 ],
               ),
@@ -368,8 +481,10 @@ class _SingleState extends State<_Single> {
           ),
           section(
             l10n.blocks_content,
-            count: l10n.blocks_items(atoms.length),
-            trailing: b.hasNegative && b.atoms.isNotEmpty
+            count: d.workbench
+                ? (b.isNegative ? l10n.wbNegative : l10n.wbPositive)
+                : l10n.blocks_items(atoms.length),
+            trailing: !d.workbench && b.hasNegative && b.atoms.isNotEmpty
                 ? BlockSeg<bool>(
                     mini: true,
                     values: const [false, true],
@@ -384,7 +499,14 @@ class _SingleState extends State<_Single> {
             [
               BlockBox(
                 key: const Key('blocks-insp-atoms'),
-                child: BlockAtoms(atoms, mono: true, fontSize: 11, max: 60),
+                child: d.workbench
+                    ? SelectableText(
+                        b.content.trim().isNotEmpty
+                            ? b.content
+                            : b.negativeAtoms.join(', '),
+                        style: UiText.mono(11.5, color: c.ink, height: 1.6),
+                      )
+                    : BlockAtoms(atoms, mono: true, fontSize: 11, max: 60),
               ),
             ],
           ),

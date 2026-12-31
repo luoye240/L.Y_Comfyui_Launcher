@@ -212,6 +212,8 @@ class OnlineGalleryAuthorReturnContext {
     required this.aiTagTimeRange,
     required this.aiTagPopularPeriod,
     required this.aiTagNaiOnly,
+    this.aiTagExcludeNai = false,
+    this.aiTagComfyOnly = false,
     required this.aiTagModelVersion,
     required this.dateRangeStart,
     required this.dateRangeEnd,
@@ -234,6 +236,8 @@ class OnlineGalleryAuthorReturnContext {
   final String aiTagTimeRange;
   final String aiTagPopularPeriod;
   final bool aiTagNaiOnly;
+  final bool aiTagExcludeNai;
+  final bool aiTagComfyOnly;
   final String? aiTagModelVersion;
   final DateTime? dateRangeStart;
   final DateTime? dateRangeEnd;
@@ -257,6 +261,8 @@ class OnlineGalleryAuthorReturnContext {
         aiTagTimeRange: aiTagTimeRange,
         aiTagPopularPeriod: aiTagPopularPeriod,
         aiTagNaiOnly: aiTagNaiOnly,
+        aiTagExcludeNai: aiTagExcludeNai,
+        aiTagComfyOnly: aiTagComfyOnly,
         aiTagModelVersion: aiTagModelVersion,
         dateRangeStart: dateRangeStart,
         dateRangeEnd: dateRangeEnd,
@@ -294,6 +300,9 @@ class OnlineGalleryState {
     this.aiTagPopularPeriod = 'current',
     this.aiTagConfig,
     this.aiTagNaiOnly = true,
+    this.aiTagExcludeNai = false,
+    this.showAiType = false,
+    this.aiTagComfyOnly = false,
     this.aiTagModelVersion,
     this.favoritedPostKeys = const {},
     this.favoriteLoadingPostKeys = const {},
@@ -336,6 +345,9 @@ class OnlineGalleryState {
 
   /// AiTag 源「仅 NAI」客户端过滤（默认开）：AI_type ∈ NAI 系变体。
   final bool aiTagNaiOnly;
+  final bool aiTagExcludeNai;
+  final bool showAiType;
+  final bool aiTagComfyOnly;
 
   /// AiTag 源模型版本过滤（'3'/'4'/'4.5'/'5'，null=不过滤），注入 q 查询词。
   final String? aiTagModelVersion;
@@ -357,9 +369,9 @@ class OnlineGalleryState {
   String get currentCacheKey {
     switch (viewMode) {
       case GalleryViewMode.search:
-        return 'search:${sourceId.key}:${searchQuery.trim()}|${promptQuery.trim()}|$fuzzySearchEnabled|${_ratingsKey(selectedRatings)}|${dateRangeStart?.toIso8601String() ?? ''}|${dateRangeEnd?.toIso8601String() ?? ''}|$aiTagTimeRange|$aiTagNaiOnly|${aiTagModelVersion ?? ''}';
+        return 'search:${sourceId.key}:${searchQuery.trim()}|${promptQuery.trim()}|$fuzzySearchEnabled|${_ratingsKey(selectedRatings)}|${dateRangeStart?.toIso8601String() ?? ''}|${dateRangeEnd?.toIso8601String() ?? ''}|$aiTagTimeRange|$aiTagNaiOnly|$aiTagExcludeNai|$aiTagComfyOnly|${aiTagModelVersion ?? ''}';
       case GalleryViewMode.popular:
-        return 'popular:${popularSourceId.key}:${popularScale.name}|${popularDate?.toIso8601String() ?? ''}|$aiTagPopularPeriod|${popularQuery.trim()}|${popularPromptQuery.trim()}|${_ratingsKey(selectedRatings)}|$aiTagNaiOnly';
+        return 'popular:${popularSourceId.key}:${popularScale.name}|${popularDate?.toIso8601String() ?? ''}|$aiTagPopularPeriod|${popularQuery.trim()}|${popularPromptQuery.trim()}|${_ratingsKey(selectedRatings)}|$aiTagNaiOnly|$aiTagExcludeNai|$aiTagComfyOnly';
       case GalleryViewMode.favorites:
         return 'favorites:${favoritesSourceId.key}|${_ratingsKey(selectedRatings)}';
     }
@@ -425,6 +437,9 @@ class OnlineGalleryState {
     String? aiTagPopularPeriod,
     AiTagSourceConfig? aiTagConfig,
     bool? aiTagNaiOnly,
+    bool? aiTagExcludeNai,
+    bool? aiTagComfyOnly,
+    bool? showAiType,
     String? aiTagModelVersion,
     Set<String>? favoritedPostKeys,
     Set<String>? favoriteLoadingPostKeys,
@@ -470,7 +485,16 @@ class OnlineGalleryState {
       aiTagTimeRange: aiTagTimeRange ?? this.aiTagTimeRange,
       aiTagPopularPeriod: aiTagPopularPeriod ?? this.aiTagPopularPeriod,
       aiTagConfig: aiTagConfig ?? this.aiTagConfig,
-      aiTagNaiOnly: aiTagNaiOnly ?? this.aiTagNaiOnly,
+      showAiType: showAiType ?? this.showAiType,
+      aiTagComfyOnly: aiTagNaiOnly == true || aiTagExcludeNai == true
+          ? false
+          : aiTagComfyOnly ?? this.aiTagComfyOnly,
+      aiTagNaiOnly: aiTagExcludeNai == true || aiTagComfyOnly == true
+          ? false
+          : aiTagNaiOnly ?? this.aiTagNaiOnly,
+      aiTagExcludeNai: aiTagNaiOnly == true || aiTagComfyOnly == true
+          ? false
+          : aiTagExcludeNai ?? this.aiTagExcludeNai,
       aiTagModelVersion: clearAiTagModelVersion
           ? null
           : (aiTagModelVersion ?? this.aiTagModelVersion),
@@ -651,6 +675,8 @@ class OnlineGalleryNotifier extends _$OnlineGalleryNotifier {
           aiTagTimeRange: saved.aiTagTimeRange,
           aiTagPopularPeriod: saved.aiTagPopularPeriod,
           aiTagNaiOnly: saved.aiTagNaiOnly,
+          aiTagExcludeNai: saved.aiTagExcludeNai,
+          aiTagComfyOnly: saved.aiTagComfyOnly,
           aiTagModelVersion: saved.aiTagModelVersion,
           clearAiTagModelVersion: saved.aiTagModelVersion == null,
           clearDateRange: true,
@@ -851,14 +877,28 @@ class OnlineGalleryNotifier extends _$OnlineGalleryNotifier {
 
   /// 切换 AiTag「仅 NAI」客户端过滤。过滤结果烘焙进缓存，
   /// 开关是缓存键的一部分——来回切换命中各自缓存，不重复请求。
-  Future<void> setAiTagNaiOnly(bool enabled) async {
+  void toggleAiType() => state = state.copyWith(showAiType: !state.showAiType);
+
+  Future<void> setAiTagNaiOnly(
+    bool enabled, {
+    bool exclude = false,
+    bool comfy = false,
+  }) async {
+    assert([enabled, exclude, comfy].where((v) => v).length <= 1);
     if (state.aiTagNaiOnly == enabled &&
+        state.aiTagExcludeNai == exclude &&
+        state.aiTagComfyOnly == comfy &&
         (enabled || state.aiTagModelVersion == null)) {
       return;
     }
     _cancelCurrentRequest();
     state = state.copyWith(
+      caches: state.caches.isEmpty
+          ? {state.currentCacheKey: state.currentCache}
+          : null,
       aiTagNaiOnly: enabled,
+      aiTagExcludeNai: exclude,
+      aiTagComfyOnly: comfy,
       clearAiTagModelVersion: !enabled,
       clearError: true,
     );
@@ -946,6 +986,8 @@ class OnlineGalleryNotifier extends _$OnlineGalleryNotifier {
         aiTagTimeRange: nextState.aiTagTimeRange,
         aiTagPopularPeriod: nextState.aiTagPopularPeriod,
         aiTagNaiOnly: nextState.aiTagNaiOnly,
+        aiTagExcludeNai: nextState.aiTagExcludeNai,
+        aiTagComfyOnly: nextState.aiTagComfyOnly,
         aiTagModelVersion: nextState.aiTagModelVersion,
         dateRangeStart: nextState.dateRangeStart,
         dateRangeEnd: nextState.dateRangeEnd,
@@ -963,6 +1005,8 @@ class OnlineGalleryNotifier extends _$OnlineGalleryNotifier {
       promptQuery: '',
       aiTagTimeRange: 'all',
       aiTagNaiOnly: false,
+      aiTagExcludeNai: false,
+      aiTagComfyOnly: false,
       clearAiTagModelVersion: true,
       clearDateRange: true,
       clearError: true,
@@ -1006,6 +1050,8 @@ class OnlineGalleryNotifier extends _$OnlineGalleryNotifier {
       aiTagTimeRange: returnContext.aiTagTimeRange,
       aiTagPopularPeriod: returnContext.aiTagPopularPeriod,
       aiTagNaiOnly: returnContext.aiTagNaiOnly,
+      aiTagExcludeNai: returnContext.aiTagExcludeNai,
+      aiTagComfyOnly: returnContext.aiTagComfyOnly,
       aiTagModelVersion: returnContext.aiTagModelVersion,
       dateRangeStart: returnContext.dateRangeStart,
       dateRangeEnd: returnContext.dateRangeEnd,
@@ -1183,8 +1229,14 @@ class OnlineGalleryNotifier extends _$OnlineGalleryNotifier {
         // filteredEmptyPage 逻辑继续拉下一页（与黑名单过滤同通道）。
         if (state.viewMode == GalleryViewMode.popular &&
             sourceId == GallerySourceId.aiTag &&
-            state.aiTagNaiOnly) {
-          page = _naiOnly(page);
+            (state.aiTagNaiOnly ||
+                state.aiTagExcludeNai ||
+                state.aiTagComfyOnly)) {
+          page = _filterNai(
+            page,
+            exclude: state.aiTagExcludeNai,
+            comfy: state.aiTagComfyOnly,
+          );
         }
         final nextCursor = page.nextCursor;
         final filteredEmptyPage = page.rawItemCount > 0 && page.items.isEmpty;
@@ -1441,12 +1493,29 @@ class OnlineGalleryNotifier extends _$OnlineGalleryNotifier {
       ),
       cancelToken: cancelToken,
     );
-    return aiTag && filters.aiTagNaiOnly ? _naiOnly(page) : page;
+    return aiTag &&
+            (filters.aiTagNaiOnly ||
+                filters.aiTagExcludeNai ||
+                filters.aiTagComfyOnly)
+        ? _filterNai(
+            page,
+            exclude: filters.aiTagExcludeNai,
+            comfy: filters.aiTagComfyOnly,
+          )
+        : page;
   }
 
-  GalleryPage _naiOnly(GalleryPage page) {
+  GalleryPage _filterNai(
+    GalleryPage page, {
+    required bool exclude,
+    required bool comfy,
+  }) {
     final items = page.items
-        .where((item) => isAiTagNaiWork(item.aiType))
+        .where(
+          (item) => comfy
+              ? isAiTagComfyWork(item.aiType)
+              : isAiTagNaiWork(item.aiType) != exclude,
+        )
         .toList();
     if (items.length == page.items.length) return page;
     return GalleryPage(

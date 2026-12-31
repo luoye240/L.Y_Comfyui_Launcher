@@ -2,6 +2,9 @@ part of 'comfyui_workbench.dart';
 
 extension _WorkbenchResult on ComfyUIWorkbenchState {
   Widget _resultView(BuildContext context) {
+    if (_historyPair case final pair?) {
+      return _historyComparison(context, pair);
+    }
     final record =
         _gallery.where((item) => item.taskId == _selectedResultId).firstOrNull ??
         (_canvasRecord?.taskId == _selectedResultId ? _canvasRecord : null) ??
@@ -9,11 +12,11 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
             .map((work) => work.record)
             .where((item) => item.taskId == _selectedResultId)
             .firstOrNull;
-    final preview = _active ? _livePreview : null;
+    final showLiveCanvas = _active && _viewingLiveTask;
+    final preview = showLiveCanvas ? _livePreview : null;
     final l10n = context.l10n;
     final showDualCompare =
-        !_active &&
-        preview == null &&
+        !showLiveCanvas &&
         _pass1Record != null &&
         _pass2Record != null &&
         (_selectedResultId == _pass1Record!.taskId ||
@@ -47,6 +50,12 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
                               name: 'preview.png',
                             ),
                           ),
+                          botSubmenu: _botSubmenuAction(
+                            memoryBytes: preview,
+                            promptText:
+                                _record?.parameters.effectivePositive ??
+                                _effectivePositivePrompt(),
+                          ),
                         ),
                       ),
                       child: SizedBox.expand(
@@ -63,7 +72,7 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
                         ),
                       ),
                     )
-                  : _active
+                  : showLiveCanvas
                   ? _EmptyImages(
                       icon: Icons.hourglass_top_outlined,
                       label: _statusLabel(
@@ -95,9 +104,14 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
                           context,
                           globalPosition: details.globalPosition,
                           filePath: rec.outputPath,
+                          comparison: _compareActions(rec),
                           promptText: rec.parameters.effectivePositive,
                           onSendToObfuscation: () => unawaited(
                             _sendToObfuscation(filePath: rec.outputPath),
+                          ),
+                          botSubmenu: _botSubmenuAction(
+                            filePath: rec.outputPath,
+                            promptText: rec.parameters.effectivePositive,
                           ),
                           onImportMetadata: _canRestoreWork(rec)
                               ? () => _restoreImage(rec)
@@ -113,9 +127,14 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
                           context,
                           globalPosition: details.globalPosition,
                           filePath: record.outputPath,
+                          comparison: _compareActions(record),
                           promptText: record.parameters.effectivePositive,
                           onSendToObfuscation: () => unawaited(
                             _sendToObfuscation(filePath: record.outputPath),
+                          ),
+                          botSubmenu: _botSubmenuAction(
+                            filePath: record.outputPath,
+                            promptText: record.parameters.effectivePositive,
                           ),
                           onImportMetadata: _canRestoreWork(record)
                               ? () => _restoreImage(record)
@@ -130,6 +149,54 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
                     )
                   : const _WorkbenchEmptyBrand(),
                 ),
+                if (_active && !_viewingLiveTask)
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: Material(
+                      color: WorkbenchTokens.card.withValues(alpha: .95),
+                      borderRadius: BorderRadius.circular(999),
+                      elevation: 2,
+                      child: InkWell(
+                        key: const ValueKey('workbench-canvas-return-live'),
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => _edit(() => _viewingLiveTask = true),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: WorkbenchTokens.accent.withValues(
+                                alpha: .35,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 6,
+                            children: [
+                              const Icon(
+                                Icons.play_circle_outline,
+                                size: 15,
+                                color: WorkbenchTokens.accent,
+                              ),
+                              Text(
+                                '正在浏览历史成图 · 点击切回当前进行中任务',
+                                style: UiText.sans(
+                                  11.5,
+                                  weight: FontWeight.w500,
+                                  color: WorkbenchTokens.accent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (_active || _generationQueue.isNotEmpty)
                   Positioned(
                     top: 12,
@@ -256,13 +323,16 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
                 shrinkWrap: true,
                 children: [
                   if (_active)
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFBFDBFE)),
-                      ),
+                    InkWell(
+                      onTap: () => _edit(() => _viewingLiveTask = true),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFF6FF),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFBFDBFE)),
+                        ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: 4,
@@ -326,6 +396,7 @@ extension _WorkbenchResult on ComfyUIWorkbenchState {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   for (var i = 0; i < _generationQueue.length; i++)
                     Builder(
@@ -624,8 +695,10 @@ class _DualPassCanvas extends StatelessWidget {
     required this.onToggleLock,
     required this.onSelectRecord,
     required this.onSecondaryTapDownForRecord,
+    this.history = false,
   });
 
+  final bool history;
   final ComfyUIGenerationRecord pass1;
   final ComfyUIGenerationRecord pass2;
   final String? selectedId;
@@ -641,6 +714,8 @@ class _DualPassCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final firstLabel = history ? 'A' : context.l10n.wbCompareFirst;
+    final secondLabel = history ? 'B' : context.l10n.wbCompareSecond;
     final activeSingle = selectedId == pass1.taskId ? pass1 : pass2;
     Widget badge(String label) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -732,7 +807,7 @@ class _DualPassCanvas extends StatelessWidget {
                               onSecondaryTapDownForRecord(pass1, details),
                           child: _workbenchResultImage(context, pass1),
                         ),
-                        Positioned(top: 6, left: 6, child: badge('一采')),
+                        Positioned(top: 6, left: 6, child: badge(firstLabel)),
                       ],
                     ),
                   ),
@@ -749,7 +824,7 @@ class _DualPassCanvas extends StatelessWidget {
                               onSecondaryTapDownForRecord(pass2, details),
                           child: _workbenchResultImage(context, pass2),
                         ),
-                        Positioned(top: 6, left: 6, child: badge('二采')),
+                        Positioned(top: 6, left: 6, child: badge(secondLabel)),
                       ],
                     ),
                   ),
@@ -771,12 +846,15 @@ class _DualPassCanvas extends StatelessWidget {
                       : (event) => updateAt(event.localPosition.dx),
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTapDown: (details) {
-                      updateAt(details.localPosition.dx);
+                    onTapUp: (details) {
+                      if (!splitLocked) updateAt(details.localPosition.dx);
                       onToggleLock();
                     },
-                    onHorizontalDragUpdate: (details) =>
-                        updateAt(details.localPosition.dx),
+                    onSecondaryTapDown: (details) => onSecondaryTapDownForRecord(
+                        details.localPosition.dx < w * splitRatio ? pass1 : pass2, details),
+                    onHorizontalDragUpdate: splitLocked
+                        ? null
+                        : (details) => updateAt(details.localPosition.dx),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -810,8 +888,8 @@ class _DualPassCanvas extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Positioned(top: 8, left: 8, child: badge('一采 (左)')),
-                        Positioned(top: 8, right: 8, child: badge('二采 (右)')),
+                        Positioned(top: 8, left: 8, child: badge(history ? firstLabel : '一采 (左)')),
+                        Positioned(top: 8, right: 8, child: badge(history ? secondLabel : '二采 (右)')),
                       ],
                     ),
                   ),
@@ -820,8 +898,8 @@ class _DualPassCanvas extends StatelessWidget {
             ),
           },
         ),
-        const SizedBox(height: 10),
-        WorkbenchCard(
+        if (!history) const SizedBox(height: 10),
+        if (!history) WorkbenchCard(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Row(
             children: [

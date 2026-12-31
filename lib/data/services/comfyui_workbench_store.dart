@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:synchronized/synchronized.dart';
 
 import '../../core/comfyui/comfyui_files.dart';
+import '../../core/comfyui/comfyui_lora_fingerprint.dart';
 import '../../core/comfyui/comfyui_text_to_image.dart';
 import '../../core/comfyui/comfyui_workflow_loras.dart';
 import '../../core/comfyui/workflow_template.dart';
@@ -13,6 +14,8 @@ import 'comfyui_canvas_layout.dart';
 import 'comfyui_gallery_folders.dart';
 import 'comfyui_lora_combo.dart';
 import 'comfyui_prompt_block.dart';
+import 'comfyui_workflow_recipe.dart';
+export 'comfyui_workflow_recipe.dart';
 import 'comfyui_workbench_preferences.dart';
 
 String comfyUIWorkflowKey(WorkflowTemplate template) =>
@@ -116,6 +119,7 @@ class ComfyUIWorkbenchStore {
   });
 
   final Directory directory;
+  late final recipes = WorkflowRecipeStore(directory);
   final String defaultServerUrl;
   final _writes = Lock();
 
@@ -125,6 +129,12 @@ class ComfyUIWorkbenchStore {
   File get _canvas => File(p.join(directory.path, 'canvas.json'));
   File get _gallery => File(p.join(directory.path, 'gallery.json'));
   File get _promptBlocks => File(p.join(directory.path, 'prompt-blocks.json'));
+  File get _externalAgentGuide =>
+      File(p.join(directory.path, 'external-agent-guide.json'));
+  Future<String?> loadExternalAgentGuide() async =>
+      (await _readOptional(_externalAgentGuide))?['text'] as String?;
+  Future<void> saveExternalAgentGuide(String text) =>
+      _writeSidecar(_externalAgentGuide, {'text': text});
   File get _agentInstructions =>
       File(p.join(directory.path, 'agent-instructions.json'));
   File get _panelWidths => File(p.join(directory.path, 'panels.json'));
@@ -240,10 +250,10 @@ class ComfyUIWorkbenchStore {
         ];
       });
 
-  Future<void> saveLoraCombos(List<ComfyUILoraCombo> combos) =>
-      _writeSidecar(_loraCombos, {
-        'combos': combos.map((combo) => combo.toJson()).toList(),
-      });
+  Future<void> saveLoraCombos(List<ComfyUILoraCombo> combos) => _writeSidecar(
+    _loraCombos,
+    {'combos': combos.map((combo) => combo.toJson()).toList()},
+  );
 
   File get _loraComboOrganization =>
       File(p.join(directory.path, 'lora-combo-organization.json'));
@@ -253,6 +263,19 @@ class ComfyUIWorkbenchStore {
 
   Future<void> saveLoraComboOrganization(Map<String, Object> data) =>
       _writeSidecar(_loraComboOrganization, data);
+
+  File get _loraFingerprints =>
+      File(p.join(directory.path, 'lora-fingerprints.json'));
+
+  Future<ComfyUILoraFingerprintIndex> loadLoraFingerprints() =>
+      _writes.synchronized(() async {
+        final raw = await _readOptional(_loraFingerprints);
+        if (raw == null) return ComfyUILoraFingerprintIndex();
+        return ComfyUILoraFingerprintIndex.fromJson(raw);
+      });
+
+  Future<void> saveLoraFingerprints(ComfyUILoraFingerprintIndex index) =>
+      _writeSidecar(_loraFingerprints, index.toJson());
 
   Future<String> loadAgentInstructions() async {
     final text = (await _readOptional(_agentInstructions))?['global'];
@@ -346,19 +369,15 @@ class ComfyUIWorkbenchStore {
     return File(p.join(_workflows.path, '$key.json'));
   }
 
-  Future<void> saveWorkflow(ComfyUIWorkbenchWorkflow workflow) =>
-      _writes.synchronized(() async {
-        final target = _workflowFileForKey(
-          comfyUIWorkflowKey(workflow.template),
-        );
-        if (await target.exists()) {
-          throw StateError('This workflow version already exists.');
-        }
-        await writeComfyUIFile(
-          target,
-          utf8.encode(jsonEncode(workflow.toJson())),
-        );
-      });
+  Future<void> saveWorkflow(
+    ComfyUIWorkbenchWorkflow workflow,
+  ) => _writes.synchronized(() async {
+    final target = _workflowFileForKey(comfyUIWorkflowKey(workflow.template));
+    if (await target.exists()) {
+      throw StateError('This workflow version already exists.');
+    }
+    await writeComfyUIFile(target, utf8.encode(jsonEncode(workflow.toJson())));
+  });
 
   Future<ComfyUIWorkbenchWorkflow> renameWorkflow(
     ComfyUIWorkbenchWorkflow workflow,

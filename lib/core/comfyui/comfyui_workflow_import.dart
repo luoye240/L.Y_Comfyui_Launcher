@@ -363,10 +363,7 @@ class ComfyUIWorkflowImport {
           {
             'id': id,
             'type': nodeType(id),
-            'title': _shortMetadata(title(id), 120),
-            if (definitions[nodeType(id)]?['description']
-                case final String notes when notes.isNotEmpty)
-              'description': _shortMetadata(notes, 140),
+
             'links': {
               for (final entry in inputs(id).entries)
                 if (comfyUIConnection(entry.value)) entry.key: entry.value,
@@ -400,9 +397,6 @@ class ComfyUIWorkflowImport {
       definition is List &&
       definition.isNotEmpty &&
       (definition.first is List || definition.first == 'COMBO');
-
-  static String _shortMetadata(String value, int limit) =>
-      value.length <= limit ? value : value.substring(0, limit);
 
   List<ComfyUIWorkflowInput> candidates(
     ComfyUIWorkflowField field,

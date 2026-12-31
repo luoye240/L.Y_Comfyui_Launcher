@@ -344,6 +344,12 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
                   Icons.hub_outlined,
                 ),
                 (
+                  _WorkbenchSettingsTab.webLookup,
+                  'web-search',
+                  '联网搜索',
+                  Icons.travel_explore,
+                ),
+                (
                   _WorkbenchSettingsTab.translate,
                   'translate',
                   '翻译引擎',
@@ -429,6 +435,12 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
                   'storage',
                   l10n.set_pageStorage,
                   Icons.folder_outlined,
+                ),
+                (
+                  _WorkbenchSettingsTab.control,
+                  'external-control',
+                  l10n.lyControlTitle,
+                  Icons.hub_outlined,
                 ),
                 (
                   _WorkbenchSettingsTab.botGateway,
@@ -517,6 +529,7 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
                 onClearDirectory: () =>
                     unawaited(_updateStoragePreference(clearDirectory: true)),
               ),
+              _WorkbenchSettingsTab.control => _controlPage(context),
               _WorkbenchSettingsTab.botGateway =>
                 _WorkbenchBotGatewaySettingsPage(
                   server: _botServer,
@@ -556,6 +569,7 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
           ),
           child: switch (tab) {
             _WorkbenchSettingsTab.llm => LlmSection(service: cfg),
+            _WorkbenchSettingsTab.webLookup => WorkbenchSearchSettings(cfg,embedded:true),
             _WorkbenchSettingsTab.translate => TranslateSection(service: cfg),
             _WorkbenchSettingsTab.preset => PresetSection(service: cfg),
             _WorkbenchSettingsTab.skills => SkillsSection(
@@ -586,6 +600,7 @@ extension _WorkbenchSettings on ComfyUIWorkbenchState {
 
 enum _WorkbenchSettingsTab {
   llm,
+  webLookup,
   translate,
   preset,
   skills,
@@ -598,6 +613,7 @@ enum _WorkbenchSettingsTab {
   network,
   storage,
   botGateway,
+  control,
 }
 
 class _SettingsNavItem extends StatelessWidget {
@@ -771,6 +787,15 @@ class _WorkbenchBotGatewaySettingsPageState
   late final _maxQueueCtrl = TextEditingController(
     text: '${widget.preferences.botMaxQueue}',
   );
+  late final _broadcastUrlCtrl = TextEditingController(
+    text: widget.preferences.botBroadcastUrl,
+  );
+  late final _broadcastTokenCtrl = TextEditingController(
+    text: widget.preferences.botBroadcastToken,
+  );
+  bool _testingGroups = false;
+  String? _groupsPreview;
+  bool _groupsPreviewError = false;
 
   @override
   void didUpdateWidget(covariant _WorkbenchBotGatewaySettingsPage oldWidget) {
@@ -785,6 +810,14 @@ class _WorkbenchBotGatewaySettingsPageState
     if (oldWidget.preferences.botMaxQueue != widget.preferences.botMaxQueue) {
       _maxQueueCtrl.text = '${widget.preferences.botMaxQueue}';
     }
+    if (oldWidget.preferences.botBroadcastUrl !=
+        widget.preferences.botBroadcastUrl) {
+      _broadcastUrlCtrl.text = widget.preferences.botBroadcastUrl;
+    }
+    if (oldWidget.preferences.botBroadcastToken !=
+        widget.preferences.botBroadcastToken) {
+      _broadcastTokenCtrl.text = widget.preferences.botBroadcastToken;
+    }
   }
 
   @override
@@ -792,7 +825,55 @@ class _WorkbenchBotGatewaySettingsPageState
     _portCtrl.dispose();
     _maxSizeCtrl.dispose();
     _maxQueueCtrl.dispose();
+    _broadcastUrlCtrl.dispose();
+    _broadcastTokenCtrl.dispose();
     super.dispose();
+  }
+
+  void _applyBroadcast() {
+    final url = _broadcastUrlCtrl.text.trim();
+    widget.onUpdate(
+      (p) => p.copyWith(
+        botBroadcastUrl: url.isEmpty
+            ? 'http://127.0.0.1:17866/api/v1/bot/broadcast'
+            : url,
+        botBroadcastToken: _broadcastTokenCtrl.text.trim(),
+      ),
+    );
+  }
+
+  Future<void> _testFetchGroups() async {
+    if (_testingGroups) return;
+    _applyBroadcast();
+    setState(() {
+      _testingGroups = true;
+      _groupsPreview = null;
+      _groupsPreviewError = false;
+    });
+    final prefs = widget.preferences;
+    final url = _broadcastUrlCtrl.text.trim().isEmpty
+        ? prefs.botBroadcastUrl
+        : _broadcastUrlCtrl.text.trim();
+    final token = prefs.botBroadcastReuseGatewayToken
+        ? prefs.botGatewayToken
+        : _broadcastTokenCtrl.text.trim();
+    final result = await widget.server.fetchAstrBotGroups(
+      broadcastUrl: url,
+      token: token,
+    );
+    if (!mounted) return;
+    setState(() {
+      _testingGroups = false;
+      if (result.ok) {
+        _groupsPreviewError = false;
+        _groupsPreview = result.groups.isEmpty
+            ? '连接正常，但 AstrBot 返回 0 个可用群聊'
+            : '已获取 ${result.groups.length} 个群聊：${result.groups.map((g) => g.displayName).join('、')}';
+      } else {
+        _groupsPreviewError = true;
+        _groupsPreview = '读取群聊失败：${result.error ?? '未知错误'}';
+      }
+    });
   }
 
   void _applyNumbers() {
@@ -952,6 +1033,120 @@ class _WorkbenchBotGatewaySettingsPageState
                 value: prefs.botAllowSavePrompt,
                 onChanged: (v) =>
                     widget.onUpdate((p) => p.copyWith(botAllowSavePrompt: v)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        const WorkbenchSectionHeader(title: '图片发送方式'),
+        WorkbenchCard(
+          child: WorkbenchSwitchRow(
+            key: const ValueKey('workbench-bot-send-original'),
+            title: '发送原图',
+            subtitle: prefs.botSendOriginal
+              ? '生图回复和右键推群均发送原文件，可能包含提示词、工作流和拍摄信息。'
+              : '生图回复和右键推群仅发送去除元数据的 PNG，保留尺寸和透明度。处理失败时不发送。本地原图不变。',
+            value: prefs.botSendOriginal,
+            onChanged: (v) => widget.onUpdate((p) => p.copyWith(botSendOriginal: v)),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const WorkbenchSectionHeader(title: '工作台右键推送至群聊（AstrBot）'),
+        WorkbenchCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WorkbenchSwitchRow(
+                key: const ValueKey('workbench-bot-broadcast-toggle'),
+                title: '在图片右键菜单显示「使用机器人发送至群聊」',
+                subtitle:
+                    '右键画布、历史记录、本地画廊或图片混淆结果时，可选择发送给全部预设群聊或指定群聊（自动从 /api/v1/bot/groups 拉取）',
+                value: prefs.botBroadcastEnabled,
+                onChanged: (v) =>
+                    widget.onUpdate((p) => p.copyWith(botBroadcastEnabled: v)),
+              ),
+              const Divider(height: 1, color: WorkbenchTokens.rowDivider),
+              WorkbenchSwitchRow(
+                key: const ValueKey('workbench-bot-broadcast-reuse-token'),
+                title: '复用上方 QQ Bot 网关 Token',
+                subtitle: '发送 POST 请求时自动附带 Bearer Token；关闭后可单独填写推送密钥',
+                value: prefs.botBroadcastReuseGatewayToken,
+                onChanged: (v) => widget.onUpdate(
+                  (p) => p.copyWith(botBroadcastReuseGatewayToken: v),
+                ),
+              ),
+              const Divider(height: 1, color: WorkbenchTokens.rowDivider),
+              WorkbenchSwitchRow(
+                key: const ValueKey('workbench-bot-broadcast-include-prompt'),
+                title: '推送时附带当前提示词',
+                subtitle: '开启后将正向提示词作为聊天文字发送，关闭「发送原图」也会附带。',
+                value: prefs.botBroadcastIncludePrompt,
+                onChanged: (v) => widget.onUpdate(
+                  (p) => p.copyWith(botBroadcastIncludePrompt: v),
+                ),
+              ),
+              const Divider(height: 1, color: WorkbenchTokens.rowDivider),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 10,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      spacing: 10,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey('workbench-bot-broadcast-url'),
+                            controller: _broadcastUrlCtrl,
+                            onSubmitted: (_) => _applyBroadcast(),
+                            decoration: const InputDecoration(
+                              labelText: 'AstrBot 推送接口 URL',
+                              hintText:
+                                  'http://127.0.0.1:17866/api/v1/bot/broadcast',
+                              floatingLabelBehavior:
+                                  FloatingLabelBehavior.always,
+                            ),
+                          ),
+                        ),
+                        FilledButton(
+                          key: const ValueKey('workbench-bot-broadcast-apply'),
+                          onPressed: _applyBroadcast,
+                          child: const Text('保存推送设置'),
+                        ),
+                        OutlinedButton(
+                          key: const ValueKey('workbench-bot-groups-test'),
+                          onPressed: _testingGroups ? null : _testFetchGroups,
+                          child: Text(_testingGroups ? '读取中…' : '测试获取群聊'),
+                        ),
+                      ],
+                    ),
+                    if (_groupsPreview != null)
+                      Text(
+                        _groupsPreview!,
+                        style: UiText.sans(
+                          12,
+                          color: _groupsPreviewError
+                              ? WorkbenchTokens.danger
+                              : WorkbenchTokens.accent,
+                        ),
+                      ),
+                    if (!prefs.botBroadcastReuseGatewayToken)
+                      TextField(
+                        key: const ValueKey('workbench-bot-broadcast-token'),
+                        controller: _broadcastTokenCtrl,
+                        onSubmitted: (_) => _applyBroadcast(),
+                        decoration: const InputDecoration(
+                          labelText: '自定义推送 Bearer Token',
+                          floatingLabelBehavior: FloatingLabelBehavior.always,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),

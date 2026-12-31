@@ -32,6 +32,34 @@ class _WorkbenchPassSnapshot {
     this.samplerDrafts = const {},
   });
 
+  _WorkbenchPassSnapshot withNegative(String value) => _WorkbenchPassSnapshot(
+    presetId: presetId,
+    imported: imported,
+    usesDiffusionModels: usesDiffusionModels,
+    checkpoint: checkpoint,
+    diffusionModel: diffusionModel,
+    textEncoder: textEncoder,
+    vae: vae,
+    sampler: sampler,
+    scheduler: scheduler,
+    positive: positive,
+    negative: value,
+    width: width,
+    height: height,
+    steps: steps,
+    cfg: cfg,
+    seed: seed,
+    randomSeed: randomSeed,
+    imageReview: imageReview,
+    loras: loras,
+    workflowLoraEdits: workflowLoraEdits,
+    referenceDrafts: referenceDrafts,
+    triggerTokens: triggerTokens,
+    positiveDocument: positiveDocument,
+    activeSamplerIndex: activeSamplerIndex,
+    samplerDrafts: samplerDrafts,
+  );
+
   final String? presetId;
   final WorkflowTemplate? imported;
   final bool usesDiffusionModels;
@@ -115,9 +143,7 @@ class _WorkbenchPassSnapshot {
     };
     final triggers = (json['trigger_tokens'] as List? ?? const [])
         .whereType<Map>()
-        .map(
-          (e) => WorkbenchTriggerToken.fromJson(e.cast<String, dynamic>()),
-        )
+        .map((e) => WorkbenchTriggerToken.fromJson(e.cast<String, dynamic>()))
         .toList();
     return _WorkbenchPassSnapshot(
       presetId: json['preset_id'] as String?,
@@ -186,6 +212,7 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
               workflowNode: lora.workflowNode,
               active: lora.active,
               linkWeights: lora.linkWeights,
+              group: lora.group,
             ),
         ],
         workflowLoraEdits: Map.of(_workflowLoraEdits),
@@ -193,7 +220,7 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
           for (final entry in _referenceDrafts.entries)
             entry.key: Map.of(entry.value),
         },
-        triggerTokens: List.of(_triggerTokens),
+        triggerTokens: _currentTriggerTokens,
         positiveDocument: _positive.saveDraftDocument(),
         negativeDocument: _negative.saveDraftDocument(),
         activeSamplerIndex: _activeSamplerIndex,
@@ -210,10 +237,12 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
     _vae = snap.vae;
     _sampler = snap.sampler;
     _scheduler = snap.scheduler;
+    _positive.clearFrozenBlocks();
     _positive.text = snap.positive;
     if (snap.positiveDocument != null) {
       _positive.restoreDraftDocument(snap.positiveDocument);
     }
+    _negative.clearFrozenBlocks();
     _negative.text = snap.negative;
     if (snap.negativeDocument != null) {
       _negative.restoreDraftDocument(snap.negativeDocument);
@@ -247,6 +276,44 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
     _triggerTokens
       ..clear()
       ..addAll(snap.triggerTokens);
+    _pruneTriggerTokens();
+  }
+
+  Future<bool> _receiveNegativeDrafts(Map<int, List<String>> drafts) async {
+    var applied = true;
+    for (final entry in drafts.entries) {
+      if (!mounted) return false;
+      final index = entry.key - 1;
+      final name = index == 0 ? '一采' : '二采';
+      // 每个采样阶段只有一个负面输入，多份候选默认采用第一份非空内容。
+      final chosen = entry.value.where((v) => v.trim().isNotEmpty).firstOrNull;
+      if (chosen == null) continue;
+      final before = index == _activePass
+          ? _captureCurrentPassSnapshot()
+          : _passSnapshots[index];
+      if ((index != 0 && (index != 1 || !_dualPassEnabled || _samePrompts)) ||
+          before == null ||
+          !(before.imported?.parameterSlots.any(
+                (slot) => slot.id == 'negative',
+              ) ??
+              true)) {
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text('$name没有独立负面输入，建议已保留在对话中')));
+        applied = false;
+        continue;
+      }
+      if (before.negative.trim() == chosen.trim()) continue;
+      _edit(() {
+        if (index == _activePass) {
+          _negative.clearFrozenBlocks();
+          _negative.text = chosen;
+        } else {
+          _passSnapshots[index] = before.withNegative(chosen);
+        }
+      });
+    }
+    return applied;
   }
 
   void _toggleDualPass(bool enabled) {
@@ -270,6 +337,8 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       }
     });
     _syncPennaDualPassState();
+    unawaited(_saveWorkflowSelection());
+    unawaited(_persistWorkflowLoraDraft());
     unawaited(_refreshWorkflowDefinitions());
     unawaited(_refreshLoraTriggerWords());
   }
@@ -284,6 +353,8 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       _restorePassSnapshot(targetSnap);
     });
     _syncPennaDualPassState();
+    unawaited(_saveWorkflowSelection());
+    unawaited(_persistWorkflowLoraDraft());
     unawaited(_refreshWorkflowDefinitions());
     unawaited(_refreshLoraTriggerWords());
   }
@@ -316,10 +387,10 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
     return '$prefix · $name';
   }
 
-    // Check if an explicit non-active pass 2 snapshot exists even when desktop dual-pass toggle is off.
-    bool get _hasPass2Snapshot => _dualPassEnabled || _passSnapshots[1] != null;
+  // Check if an explicit non-active pass 2 snapshot exists even when desktop dual-pass toggle is off.
+  bool get _hasPass2Snapshot => _dualPassEnabled || _passSnapshots[1] != null;
 
-    ComfyUITextToImageParameters _parametersForPass(
+  ComfyUITextToImageParameters _parametersForPass(
     int pass, {
     required bool resolveSeed,
     String? overridePositive,
@@ -337,6 +408,108 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       );
     }
     final snap = _passSnapshots[pass]!;
+    return _parametersForSnapshot(
+      snap,
+      resolveSeed: resolveSeed,
+      overridePositive: overridePositive,
+      overrideNegative: overrideNegative,
+      injectedImagePath: injectedImagePath,
+    );
+  }
+
+  ComfyUITextToImageParameters? _parametersForBotWorkflow(
+    String workflowKey, {
+    required bool resolveSeed,
+    String? overridePositive,
+    String? overrideNegative,
+    String? injectedImagePath,
+  }) {
+    if (_imported != null && comfyUIWorkflowKey(_imported!) == workflowKey) {
+      final base = _parameters(resolveSeed: resolveSeed);
+      return _applyPassOverrides(
+        base,
+        overridePositive: overridePositive,
+        overrideNegative: overrideNegative,
+        injectedImagePath: injectedImagePath,
+      );
+    }
+    for (final snap in _passSnapshots.values) {
+      if (snap.imported != null &&
+          comfyUIWorkflowKey(snap.imported!) == workflowKey) {
+        return _parametersForSnapshot(
+          snap,
+          resolveSeed: resolveSeed,
+          overridePositive: overridePositive,
+          overrideNegative: overrideNegative,
+          injectedImagePath: injectedImagePath,
+        );
+      }
+    }
+    final template = _workflows
+        .map((w) => w.template)
+        .where((t) => comfyUIWorkflowKey(t) == workflowKey)
+        .firstOrNull;
+    if (template == null) return null;
+
+    final remembered = _workflowMemory[workflowKey];
+    _WorkbenchPassSnapshot? snap;
+    if (remembered != null && remembered.containsKey('workflow_key')) {
+      snap = _WorkbenchPassSnapshot.fromJson(
+        remembered.cast<String, dynamic>(),
+        _workflows,
+      );
+    }
+    if (snap != null) {
+      return _parametersForSnapshot(
+        snap,
+        templateOverride: template,
+        resolveSeed: resolveSeed,
+        overridePositive: overridePositive,
+        overrideNegative: overrideNegative,
+        injectedImagePath: injectedImagePath,
+      );
+    }
+
+    final defaults = {
+      for (final slot in template.parameterSlots) slot.id: slot.defaultValue,
+    };
+    final base = ComfyUITextToImageParameters.fromJson({
+      'workflow_snapshot': {
+        'manifest': template.toManifestJson(),
+        'api': template.workflowJson,
+      },
+      'checkpoint': _checkpoint,
+      'diffusion_model': _diffusionModel,
+      'text_encoder': _textEncoder,
+      'vae': _vae,
+      'positive': '',
+      'negative': '',
+      'width': 1024,
+      'height': 1536,
+      'steps': 20,
+      'cfg': 7.0,
+      'seed': 0,
+      'sampler': _sampler,
+      'scheduler': _scheduler,
+      'loras': <Object>[],
+      ...defaults,
+    });
+    return _applyPassOverrides(
+      base,
+      overridePositive: overridePositive,
+      overrideNegative: overrideNegative,
+      injectedImagePath: injectedImagePath,
+    );
+  }
+
+  ComfyUITextToImageParameters _parametersForSnapshot(
+    _WorkbenchPassSnapshot snap, {
+    WorkflowTemplate? templateOverride,
+    required bool resolveSeed,
+    String? overridePositive,
+    String? overrideNegative,
+    String? injectedImagePath,
+  }) {
     final l10n = _formLocale;
     int integer(String text, String label) =>
         int.tryParse(text.trim()) ??
@@ -349,14 +522,15 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       return value;
     }
 
-    final template = snap.imported;
+    final template = templateOverride ?? snap.imported;
     final slots = template?.parameterSlots ?? const <WorkflowSlot>[];
     bool hasSlot(String id) =>
         template == null || slots.any((slot) => slot.id == id);
     WorkflowSlot? slotFor(String id) =>
         slots.where((slot) => slot.id == id).firstOrNull;
     final selection = template == null ? null : comfyUIWorkflowKey(template);
-    final seedSlot = slotFor('seed') ??
+    final seedSlot =
+        slotFor('seed') ??
         ComfyUITextToImage.templateFor(
           ComfyUITextToImageParameters(
             importedWorkflow: template,
@@ -386,8 +560,14 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
               vae: snap.vae,
             )
           : null,
-      positive: snap.positive,
-      negative: snap.negative,
+      positive: WorkbenchPromptController.fromSnapshot(
+        snap.positive,
+        snap.positiveDocument,
+      ),
+      negative: WorkbenchPromptController.fromSnapshot(
+        snap.negative,
+        snap.negativeDocument,
+      ),
       referenceImages: snap.referenceDrafts[selection] ?? const {},
       seed: !hasSlot('seed')
           ? 0
@@ -421,6 +601,21 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
       overrideNegative: overrideNegative,
       injectedImagePath: injectedImagePath,
     );
+  }
+
+  // Layout workflows consume a JSON document. Appending plain role text
+  // would turn it into invalid JSON.
+  bool _isLayoutPrompt(String text) {
+    if (!text.trimLeft().startsWith('{')) return false;
+    try {
+      final value = jsonDecode(text);
+      return value is Map &&
+          value['summary'] is Map &&
+          value['items'] is List &&
+          value['bbox_coord_space'] != null;
+    } on FormatException {
+      return false;
+    }
   }
 
   ComfyUITextToImageParameters _applyPassOverrides(
@@ -457,6 +652,8 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
     return ComfyUITextToImageParameters.fromJson({
       ...base.toJson(),
       if (overridePositive != null) 'positive': overridePositive,
+      if (overridePositive != null && _isLayoutPrompt(overridePositive))
+        'append_roles': false,
       if (overrideNegative != null) 'negative': overrideNegative,
       if (overrideWidth != null) 'width': overrideWidth,
       if (overrideHeight != null) 'height': overrideHeight,
@@ -493,7 +690,9 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: const BoxDecoration(
             color: WorkbenchTokens.card,
-            border: Border(bottom: BorderSide(color: WorkbenchTokens.rowDivider)),
+            border: Border(
+              bottom: BorderSide(color: WorkbenchTokens.rowDivider),
+            ),
           ),
           child: Row(
             children: [
@@ -663,156 +862,167 @@ extension _WorkbenchDualPass on ComfyUIWorkbenchState {
                           ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 6,
-                          children: [
-                      Row(
-                        children: [
-                          Icon(
-                            _activePass == 0
-                                ? Icons.looks_one
-                                : Icons.looks_two,
-                            size: 15,
-                            color: WorkbenchTokens.accent,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              _passDisplayName(_activePass),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: UiText.sans(
-                                12,
-                                weight: FontWeight.w600,
-                                color: WorkbenchTokens.ink,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          for (final swatch in const [
-                            (color: Color(0xFFF3F6FC), label: '冷灰蓝'),
-                            (color: Color(0xFFF3FAF6), label: '浅薄荷'),
-                            (color: Color(0xFFFAF7F2), label: '浅暖米'),
-                            (color: Color(0xFFF6F4FB), label: '浅紫雾'),
-                          ])
-                            Tooltip(
-                              message: '二采背景色 · ${swatch.label}',
-                              child: GestureDetector(
-                                onTap: () => _edit(
-                                  () => _pass2BgColor = swatch.color,
-                                ),
-                                child: Container(
-                                  width: 14,
-                                  height: 14,
-                                  margin: const EdgeInsets.only(right: 4),
-                                  decoration: BoxDecoration(
-                                    color: swatch.color,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color:
-                                          _pass2BgColor.toARGB32() ==
-                                              swatch.color.toARGB32()
-                                          ? WorkbenchTokens.accent
-                                          : WorkbenchTokens.border,
-                                      width:
-                                          _pass2BgColor.toARGB32() ==
-                                              swatch.color.toARGB32()
-                                          ? 1.5
-                                          : 1,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          const SizedBox(width: 4),
-                          GestureDetector(
-                            key: const ValueKey('workbench-same-prompt-toggle'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => _toggleSamePrompts(!_samePrompts),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 5,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 6,
                               children: [
-                                Text(
-                                  '同提示词',
-                                  style: UiText.sans(
-                                    11,
-                                    color: WorkbenchTokens.muted,
+                                Row(
+                                  children: [
+                                    Icon(
+                                      _activePass == 0
+                                          ? Icons.looks_one
+                                          : Icons.looks_two,
+                                      size: 15,
+                                      color: WorkbenchTokens.accent,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        _passDisplayName(_activePass),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: UiText.sans(
+                                          12,
+                                          weight: FontWeight.w600,
+                                          color: WorkbenchTokens.ink,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    for (final swatch in const [
+                                      (color: Color(0xFFF3F6FC), label: '冷灰蓝'),
+                                      (color: Color(0xFFF3FAF6), label: '浅薄荷'),
+                                      (color: Color(0xFFFAF7F2), label: '浅暖米'),
+                                      (color: Color(0xFFF6F4FB), label: '浅紫雾'),
+                                    ])
+                                      Tooltip(
+                                        message: '二采背景色 · ${swatch.label}',
+                                        child: GestureDetector(
+                                          onTap: () => _edit(
+                                            () => _pass2BgColor = swatch.color,
+                                          ),
+                                          child: Container(
+                                            width: 14,
+                                            height: 14,
+                                            margin: const EdgeInsets.only(
+                                              right: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: swatch.color,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color:
+                                                    _pass2BgColor.toARGB32() ==
+                                                        swatch.color.toARGB32()
+                                                    ? WorkbenchTokens.accent
+                                                    : WorkbenchTokens.border,
+                                                width:
+                                                    _pass2BgColor.toARGB32() ==
+                                                        swatch.color.toARGB32()
+                                                    ? 1.5
+                                                    : 1,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    const SizedBox(width: 4),
+                                    GestureDetector(
+                                      key: const ValueKey(
+                                        'workbench-same-prompt-toggle',
+                                      ),
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () =>
+                                          _toggleSamePrompts(!_samePrompts),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        spacing: 5,
+                                        children: [
+                                          Text(
+                                            '同提示词',
+                                            style: UiText.sans(
+                                              11,
+                                              color: WorkbenchTokens.muted,
+                                            ),
+                                          ),
+                                          UiSwitch(
+                                            value: _samePrompts,
+                                            width: 26,
+                                            height: 15,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (_activePass == 1 && pass2Slots.isNotEmpty)
+                                  Row(
+                                    children: [
+                                      Text(
+                                        '接收一采图：',
+                                        style: UiText.sans(
+                                          11,
+                                          color: WorkbenchTokens.muted,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Container(
+                                          height: 26,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFF9FAFB),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                            border: Border.all(
+                                              color: WorkbenchTokens.border,
+                                            ),
+                                          ),
+                                          child: DropdownButtonHideUnderline(
+                                            child: DropdownButton<String>(
+                                              isDense: true,
+                                              isExpanded: true,
+                                              style: UiText.sans(
+                                                11.5,
+                                                color: WorkbenchTokens.ink,
+                                              ),
+                                              value:
+                                                  pass2Slots.any(
+                                                    (s) =>
+                                                        s.id ==
+                                                        _pass2InputSlotId,
+                                                  )
+                                                  ? _pass2InputSlotId
+                                                  : pass2Slots.first.id,
+                                              items: [
+                                                for (final slot in pass2Slots)
+                                                  DropdownMenuItem(
+                                                    value: slot.id,
+                                                    child: Text(
+                                                      '${slot.label} (#${slot.nodeId})',
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                              ],
+                                              onChanged: (value) => _edit(
+                                                () => _pass2InputSlotId = value,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                                UiSwitch(
-                                  value: _samePrompts,
-                                  width: 26,
-                                  height: 15,
-                                ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                      if (_activePass == 1 && pass2Slots.isNotEmpty)
-                        Row(
-                          children: [
-                            Text(
-                              '接收一采图：',
-                              style: UiText.sans(
-                                11,
-                                color: WorkbenchTokens.muted,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Container(
-                                height: 26,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF9FAFB),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: WorkbenchTokens.border,
-                                  ),
-                                ),
-                                child: DropdownButtonHideUnderline(
-                                  child: DropdownButton<String>(
-                                    isDense: true,
-                                    isExpanded: true,
-                                    style: UiText.sans(
-                                      11.5,
-                                      color: WorkbenchTokens.ink,
-                                    ),
-                                    value: pass2Slots.any(
-                                            (s) => s.id == _pass2InputSlotId,
-                                          )
-                                        ? _pass2InputSlotId
-                                        : pass2Slots.first.id,
-                                    items: [
-                                      for (final slot in pass2Slots)
-                                        DropdownMenuItem(
-                                          value: slot.id,
-                                          child: Text(
-                                            '${slot.label} (#${slot.nodeId})',
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                    ],
-                                    onChanged: (value) => _edit(
-                                      () => _pass2InputSlotId = value,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
                   ),
                 ),
               ],

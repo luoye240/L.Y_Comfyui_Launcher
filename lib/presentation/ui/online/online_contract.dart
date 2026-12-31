@@ -220,6 +220,9 @@ class OnlineQuery {
 class OnlineFilters {
   const OnlineFilters({
     this.naiOnly = true,
+    this.excludeNai = false,
+    this.comfyOnly = false,
+    this.showAiType = false,
     this.model,
     this.timeRange = 'all',
     this.timeRanges = const ['all'],
@@ -234,6 +237,8 @@ class OnlineFilters {
 
   /// AI TAG 仅 NAI 图片（`aiTagNaiOnly`，搜索和月榜都生效）。
   final bool naiOnly;
+  final bool excludeNai;
+  final bool comfyOnly, showAiType;
 
   /// AI TAG 模型（只在搜索）。规则由接线方保持：选了版本自动打开仅 NAI，关掉仅 NAI 连带清版本。
   final OnlineModel? model;
@@ -439,6 +444,7 @@ class OnlineWork {
     this.model,
     this.favorited = false,
     this.mediaLabel,
+    this.aiType,
   });
 
   /// `stableKey`（`ai_tag:2158843`），回调原样传回。
@@ -478,7 +484,7 @@ class OnlineWork {
   final bool favorited;
 
   /// `GIF` / `Video`（`mediaTypeLabel`），有就在左上角写。
-  final String? mediaLabel;
+  final String? mediaLabel, aiType;
 
   double get aspect => width > 0 && height > 0 ? width / height : 1;
   bool get isAiTag => title != null || author != null;
@@ -637,6 +643,9 @@ class OnlineActions {
     required this.onRecent,
     required this.onClearRecent,
     required this.onNaiOnlyChanged,
+    this.onExcludeNai,
+    this.onComfyOnly,
+    this.onToggleAiType,
     required this.onModelChanged,
     required this.onTimeRangeChanged,
     required this.onRatingsChanged,
@@ -704,6 +713,7 @@ class OnlineActions {
   final VoidCallback onClearRecent;
 
   final ValueChanged<bool> onNaiOnlyChanged;
+  final VoidCallback? onExcludeNai, onComfyOnly, onToggleAiType;
   final ValueChanged<OnlineModel?> onModelChanged;
   final ValueChanged<String> onTimeRangeChanged;
   final ValueChanged<Set<OnlineRating>> onRatingsChanged;

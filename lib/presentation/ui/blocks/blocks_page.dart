@@ -295,6 +295,7 @@ class BlocksLibraryPageState extends State<BlocksLibraryPage> {
         onPickThumbnail: _actions.onPickThumbnail,
         onPickThumbnails: _actions.onPickThumbnails,
         onCaptureParams: _actions.onCaptureParams,
+        onSummarizeTitle: _actions.onSummarizeTitle,
         onDelete: _editId == null
             ? null
             : () {

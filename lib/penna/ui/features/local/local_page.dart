@@ -17,6 +17,7 @@ import '../../core/smooth_scroll.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../settings/settings_sections.dart';
+import '../studio/send_to_draft.dart';
 import '../studio/studio_view_model.dart';
 import 'local_model.dart';
 import '../../../l10n/l10n.dart';
@@ -149,13 +150,14 @@ class _LocalPageState extends State<LocalPage> {
   }
 
   /// 结果放进当前页的成稿:成稿空着直接填,有内容时是待确认的改动。
-  void _toDraft(BuildContext context, String text) {
-    final problem = widget.vm.restorePrompt((
-      time: DateTime.now(),
-      text: text,
-    ), title: tr('本地反推'));
-    if (problem != null) return showToast(context, problem, warn: true);
-    widget.onOpenStudio();
+  Future<void> _toDraft(BuildContext context, String text) async {
+    final sent = await sendPromptToStudio(
+      context,
+      widget.vm,
+      text,
+      title: tr('本地反推'),
+    );
+    if (mounted && sent) widget.onOpenStudio();
   }
 }
 

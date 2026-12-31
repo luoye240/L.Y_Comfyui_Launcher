@@ -20491,6 +20491,712 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get wbAgentManagedInPanelHint =>
       '已配置多条指令，请在右侧 Agent 面板「指令」页中分别添加、勾选或删除。';
+
+  @override
+  String get wbCompareNow => '与当前图片对比';
+
+  @override
+  String get wbComparePin => '设为对比基准 A';
+
+  @override
+  String get wbCompareUnpin => '取消对比基准';
+
+  @override
+  String get wbCompareWithA => '与基准 A 对比';
+
+  @override
+  String get wbCompareGroup => '加入实验组';
+
+  @override
+  String get wbCompareLeave => '移出实验组';
+
+  @override
+  String get wbCompareExperiments => '实验组';
+
+  @override
+  String get wbCompareTitle => '历史对比';
+
+  @override
+  String get wbCompareFirst => '一采';
+
+  @override
+  String get wbCompareSecond => '二采';
+
+  @override
+  String get wbCompareSwap => '交换 A 与 B';
+
+  @override
+  String get wbCompareOnly => '只看差异';
+
+  @override
+  String get wbCompareUnknown => '未知';
+
+  @override
+  String get wbCompareAbsent => '未加载';
+
+  @override
+  String get wbCompareEmpty => '已知参数相同';
+
+  @override
+  String get wbCompareCaution => '多项变化，无法单独归因';
+
+  @override
+  String get wbComparePartial => '部分参数未知，仅供对照';
+
+  @override
+  String get wbCompareVerify => '单独验证';
+
+  @override
+  String get wbCompareConfirm => '用 A 的配置生成一张，只替换下方这一项。';
+
+  @override
+  String get wbCompareReuse => '复用 A 的参考输入，并提交到当前 ComfyUI 服务。';
+
+  @override
+  String get wbCompareBlocked => '无法安全复现，请检查工作流、模型及输入文件';
+
+  @override
+  String get wbCompareQueued => '验证任务已提交，完成后将与 A 对比';
+
+  @override
+  String get wbCompareDenoise => '降噪强度';
+
+  @override
+  String get wbCompareRename => '同一指纹，名称不同';
+
+  @override
+  String get wbCompareInput => '一采输入图';
+
+  @override
+  String get wbCompareInputDiff => '一采输入不同，可单独验证二采参数';
+
+  @override
+  String get wbCompareDifferent => '不同快照';
+
+  @override
+  String get wbCompareSplit => '叠加对比';
+
+  @override
+  String get wbCompareSide => '并排';
+
+  @override
+  String get wbCompareSingle => '单图';
+
+  @override
+  String get wbCompareLock => '锁定分界线';
+
+  @override
+  String get wbCompareUnlock => '解锁分界线';
+
+  @override
+  String get wbCompareShow => '展开参数';
+
+  @override
+  String get wbCompareHide => '收起参数';
+
+  @override
+  String get wbComparePick => '请选择另一张已完成的图片';
+
+  @override
+  String get wbCompareSameSource => '仅比较已保存的参数';
+
+  @override
+  String get wbCompareTestResult => '验证结果';
+
+  @override
+  String get lyControlTitle => '外部 Agent 控制';
+
+  @override
+  String get lyControlEnable => '启用本次会话';
+
+  @override
+  String get lyControlStop => '停止控制并请求取消外部任务';
+
+  @override
+  String get lyControlScope => '授权范围';
+
+  @override
+  String get lyControlNotice => '仅本机使用。会话中可以调整并应用授权，停止会话即撤销令牌。同一会话共享额度。';
+
+  @override
+  String get lyControlModels => '查询模型、采样器和调度器';
+
+  @override
+  String get lyControlFlows => '查询工作流目录';
+
+  @override
+  String get lyControlLoras => '查询和使用全部 LoRA';
+
+  @override
+  String get lyControlCombos => '查询全部 LoRA 组合和权重';
+
+  @override
+  String get lyControlGenerate => '允许向当前 ComfyUI 提交生成任务';
+
+  @override
+  String get lyControlBudget => '任务额度';
+
+  @override
+  String get lyControlRemaining => '剩余任务';
+
+  @override
+  String get lyControlPrivate =>
+      '不开放历史图库和私人档案。参考图需单独选择，风格迭代可获取本轮新图缩略图。生成参数会发送到当前 ComfyUI。';
+
+  @override
+  String get lyControlPort => '本机端口';
+
+  @override
+  String get lyControlFailed => '无法启动。请检查端口占用及授权参数。';
+
+  @override
+  String get lyControlScript => '由启动脚本授权。请在原终端使用令牌。停止后可在此重新授权。';
+
+  @override
+  String get lyControlConnect => '客户端接入';
+
+  @override
+  String get lyControlCopyToken => '复制临时令牌';
+
+  @override
+  String get lyControlCopyCli => '复制 PowerShell 命令';
+
+  @override
+  String get lyControlGuide =>
+      '兼容方式：只有使用旧环境变量 CLI 时，才需要将令牌粘贴到 PowerShell 隐藏提示符；DSH 建议使用上方本机配对。';
+
+  @override
+  String get lyControlClients => '最近访问的客户端（自行声明）';
+
+  @override
+  String get lyControlAudit => '操作记录（最近 100 条）';
+
+  @override
+  String get lyControlEmpty => '暂无请求';
+
+  @override
+  String get lyControlCopyFailed => '复制失败';
+
+  @override
+  String get lyControlMissing => '未找到配套客户端，请检查安装包内的 tools 目录。';
+
+  @override
+  String get kbTitle => 'LoRA 知识档案';
+
+  @override
+  String get kbRead => '读取已授权的公开资料和 AI 分析';
+
+  @override
+  String get kbResearch => '发起已授权的联网查询';
+
+  @override
+  String get kbAnnotate => '追加 AI 分析（保留原资料）';
+
+  @override
+  String get kbSource => '资料来源';
+
+  @override
+  String get kbUnknown => '未知来源';
+
+  @override
+  String get kbPrivate => '私有模型';
+
+  @override
+  String get kbRemoved => '已下架';
+
+  @override
+  String get kbSelf => '自行训练';
+
+  @override
+  String get kbWeb => '其他网站';
+
+  @override
+  String get kbAuthor => '作者';
+
+  @override
+  String get kbOriginal => '原始名称';
+
+  @override
+  String get kbLink => '来源网址（Hugging Face 请填模型仓库主页）';
+
+  @override
+  String get kbNotes => '原始介绍或分享者备注（仅本地）';
+
+  @override
+  String get kbWeight => '推荐权重';
+
+  @override
+  String get kbBase => '适用底模';
+
+  @override
+  String get kbObserved => '本地实测记录';
+
+  @override
+  String get kbHeader => '选择模型，读取训练元数据并计算 SHA-256';
+
+  @override
+  String get kbNoHash => '暂无完整指纹，仍可离线建档。';
+
+  @override
+  String get kbImport => '导入文本介绍';
+
+  @override
+  String get kbOnline => '允许联网查询此模型';
+
+  @override
+  String get kbShare => '允许外部 Agent 使用公开资料和 AI 分析';
+
+  @override
+  String get kbPrivacy =>
+      'Civitai 查询会发送模型 SHA-256。Hugging Face 查询只发送仓库名。不会上传文件。私有模型禁止联网和共享。';
+
+  @override
+  String get kbLookup => '保存并查询（优先缓存）';
+
+  @override
+  String get kbRefresh => '保存并强制刷新';
+
+  @override
+  String get kbPublic => '公开资料缓存';
+
+  @override
+  String get kbAI => 'AI 分析（未经实测）';
+
+  @override
+  String get kbMatched => '指纹已匹配';
+
+  @override
+  String get kbUnverified => '未能确认指纹';
+
+  @override
+  String get kbMissing => '未找到公开记录';
+
+  @override
+  String get kbError => '查询失败，保留已有资料';
+
+  @override
+  String get kbInvalid => '无法读取或指纹不符，请核对文件、来源网址及授权。';
+
+  @override
+  String get kbTraining => '训练元数据（标签频率不等于触发词）';
+
+  @override
+  String get labTitle => 'LoRA 实验室';
+
+  @override
+  String get labSweep => '权重扫描';
+
+  @override
+  String get labOff => '关闭';
+
+  @override
+  String get labAblate => '组合逐项关闭';
+
+  @override
+  String get labHint => '沿用所选历史图的种子和参数。每次从原组合开始，最多新增 12 张。权重范围 −2 到 2。';
+
+  @override
+  String get labStart => '开始生成';
+
+  @override
+  String get labStop => '停止后续任务';
+
+  @override
+  String get labSave => '存入 LoRA 档案';
+
+  @override
+  String get labSaved => '已保存';
+
+  @override
+  String get labAi => 'AI 整理评价';
+
+  @override
+  String get labSend => '仅发送以下文字给当前模型';
+
+  @override
+  String get labTags => '更喜欢,线条更清晰,色彩更浓,更柔和,细节增加,风格更强,构图偏移,出现瑕疵';
+
+  @override
+  String get labError => '请检查权重、数量和历史参数，选择有启用且可编辑 LoRA 的完整记录。';
+
+  @override
+  String get labBusy => '请等待队列空闲并连接原服务器。';
+
+  @override
+  String get labFailed => '实验中断，已保留成功结果。';
+
+  @override
+  String get labAiError => '请检查 Agent 的 HTTP 模型配置或网络。';
+
+  @override
+  String get styleScope => '风格迭代模式（仅预览本次新结果）。缩略图可能发给外部模型服务。';
+
+  @override
+  String get styleLoop => '风格迭代';
+
+  @override
+  String get stylePause => '暂停后续生成和预览';
+
+  @override
+  String get styleResume => '继续迭代';
+
+  @override
+  String get effectTitle => '组合效果档案';
+
+  @override
+  String get effectSame => '同顺序、同权重';
+
+  @override
+  String get effectVariant => '权重或顺序不同';
+
+  @override
+  String get effectPin => '代表作';
+
+  @override
+  String get effectScenes => '人像,全身,多人,风景,建筑,静物,其他';
+
+  @override
+  String get effectEvidence => '同配方标注次数，按场景统计';
+
+  @override
+  String get effectMissing => '原记录不可用或组合已更改';
+
+  @override
+  String get effectHint => '仅匹配已启用的 LoRA。点星标保留代表作，选择两张图可对比。不同权重的评价单独保留。';
+
+  @override
+  String get effectEmpty => '尚无匹配记录。先应用该组合生成图片。';
+
+  @override
+  String get effectScene => '场景';
+
+  @override
+  String get effectRemove => '清除此条标注';
+
+  @override
+  String get lyGuideTitle => '给 Agent 的说明';
+
+  @override
+  String get lyCommandsTitle => 'CLI / MCP 指令';
+
+  @override
+  String get lyGuideHint => '可复制、修改和保存，不会改变授权范围。';
+
+  @override
+  String get lyFindCommand => '搜索命令或说明';
+
+  @override
+  String get lyHelpFailed => '读取或保存本地说明失败。';
+
+  @override
+  String get lyPairDsh => '与 DSH 配对';
+
+  @override
+  String get lyForgetDsh => '解除 DSH 配对';
+
+  @override
+  String get lyPairTrust =>
+      '信任此 Windows 用户通过本机桥访问已开启的工作台会话？请勿在多人共用的 Windows 账户上配对。';
+
+  @override
+  String get lyForgetWarn => '结束当前工作台控制会话并解除本机配对？不会重启 DSH。';
+
+  @override
+  String get lyApplyScope => '保存并应用授权';
+
+  @override
+  String get lyScopeApplyHint =>
+      '将当前勾选的范围应用到本次会话？新请求立即按此授权检查，已经提交给 ComfyUI 的任务可能仍会完成。';
+
+  @override
+  String get lyFlowGrants => '工作流与采样参数授权';
+
+  @override
+  String get lyFlowGrantHint => '受支持的工作流和可调采样参数默认全部允许。展开工作流可单独取消。';
+
+  @override
+  String get lyScopeRevision => 'Agent 侧生效版本';
+
+  @override
+  String get lyDshTitle => 'DeepSeek Harness · 本机 MCP';
+
+  @override
+  String get lyDshPaired => '本机桥已配对';
+
+  @override
+  String get lyDshUnpaired => '本机桥未配对';
+
+  @override
+  String get lyDshSetup =>
+      '在 DSH 中一次性配置 stdio MCP 服务。使用下方命令与参数，不填写环境令牌。开启或切换工作台会话后，先查询 ly_status。';
+
+  @override
+  String get lyDshCopy => '复制 stdio MCP 配置';
+
+  @override
+  String get lyLoraList => 'LoRA 列表';
+
+  @override
+  String get lyLoraPolicy => '知识库默认权限';
+
+  @override
+  String get lyLoraPolicyHelp => '新条目继承下列设置，不自动联网。已有单项设置保留，私有资料不共享。';
+
+  @override
+  String get lyLoraCounts => '现有档案：继承 / 单项设置 / 私有';
+
+  @override
+  String get lyLoraLegacy => '让旧版未能区分手动选择的权限也改为继承（将覆盖这部分旧选择）';
+
+  @override
+  String get lyWorkflowRecipes => '工作流配置';
+
+  @override
+  String get lyWorkflowRecipeHint => '只列出此工作流的配置。保存有序 LoRA、权重及各段采样，不保存正负提示词。';
+
+  @override
+  String get lyRecipeDuplicate => '名称已存在，请换一个';
+
+  @override
+  String get lyRecipeUnavailable => '配置未应用：所需的节点或 LoRA 不可用';
+
+  @override
+  String get lyConfirmRecipe => '替换当前未保存的 LoRA 和采样参数吗？正负提示词保持不变。';
+
+  @override
+  String get lyDirectOn => '一键授权';
+
+  @override
+  String get lyDirectOff => '撤销授权';
+
+  @override
+  String get lyDirectIssue => '已授权，执行前需处理';
+
+  @override
+  String get lyDirectReady => '本次会话已授权 · 全部可调参数';
+
+  @override
+  String get lyDirectStaged => '启用会话时自动生效';
+
+  @override
+  String get lyDirectNeedGenerate => '工作流已授权，请开启生成权限';
+
+  @override
+  String get lyDirectNeedRef => '工作流已授权，仍需选择参考图';
+
+  @override
+  String get lyDirectHint =>
+      '一键授权会允许本次会话执行该本地工作流的自定义节点和内置 LoRA，开放全部可调参数。仅授权你信任的工作流。参考图另选。';
+
+  @override
+  String get lyUiOverview => '概览';
+
+  @override
+  String get lyUiFlows => '工作流授权';
+
+  @override
+  String get lyUiResources => '资源权限';
+
+  @override
+  String get lyUiConnect => '客户端接入';
+
+  @override
+  String get lyUiActivity => '活动记录';
+
+  @override
+  String get lyUiLive => '当前生效';
+
+  @override
+  String get lyUiDraft => '待应用';
+
+  @override
+  String get lyUiNext => '启动时生效';
+
+  @override
+  String get lyUiSearch => '搜索工作流名称或 ID';
+
+  @override
+  String get lyUiEmpty => '没有匹配的工作流';
+
+  @override
+  String get lyUiStop => '停止会话';
+
+  @override
+  String get lyUiPause => '暂停';
+
+  @override
+  String get lyUiReady => '可生成';
+
+  @override
+  String get lyUiBlocked => '暂不可用';
+
+  @override
+  String get lyUiOffline => '未连接 ComfyUI';
+
+  @override
+  String get lyUiChanged => '工作流或服务已变更，请重新授权';
+
+  @override
+  String get lyUiNoBudget => '额度已用完';
+
+  @override
+  String get lyUiIdle => '等待开始';
+
+  @override
+  String get lyUiReview => '等待评价';
+
+  @override
+  String get lyUiDone => '已结束';
+
+  @override
+  String get lyUiBest => '最佳结果';
+
+  @override
+  String get lyUiSampling => '采样参数';
+
+  @override
+  String get lyUiInputs => '输入与配置';
+
+  @override
+  String get lyUiGrant => '已一键授权';
+
+  @override
+  String get lyUiNone => '未启用生成权限';
+
+  @override
+  String get lyUiStyle => '仅风格迭代';
+
+  @override
+  String get lyUiMode => '普通生成';
+
+  @override
+  String get lyUiLimit => '已达轮次上限';
+
+  @override
+  String get lyUiMatched => '已达到目标';
+
+  @override
+  String get lyUiPlateau => '效果趋于稳定';
+
+  @override
+  String get lyUiScope => '权限已变更';
+
+  @override
+  String get lyUiFailed => '迭代失败';
+
+  @override
+  String get lyUiPaused => '已暂停';
+
+  @override
+  String get lyHubLab => '实验室';
+
+  @override
+  String get lyHubRecords => '实验记录';
+
+  @override
+  String get lyHubProfiles => '知识档案';
+
+  @override
+  String get lyHubInbox => '待整理';
+
+  @override
+  String get lyHubWorks => '查看作品';
+
+  @override
+  String get lyHubChoose => '选择一张作品作为实验基准';
+
+  @override
+  String get lyHubNoWork => '还没有可用的作品，请先加入生图并生成一张基准图。';
+
+  @override
+  String get lyHubNoProfile => '尚未建档';
+
+  @override
+  String get lyHubInspect => '查看详情';
+
+  @override
+  String get lyHubTested => '已实测';
+
+  @override
+  String get lyHubUntested => '未实测';
+
+  @override
+  String get lyHubCompare => '已选对比';
+
+  @override
+  String get lyHubAdded => '已加入当前生图配置';
+
+  @override
+  String get lyTools => '工具栏';
+
+  @override
+  String get lyPrism => '光棱坦克';
+
+  @override
+  String get lyReserved => '预留位置，功能暂未开放';
+
+  @override
+  String get lyPreset => '画幅预设';
+
+  @override
+  String get lyExcludeNai => '排除 NAI 图片';
+
+  @override
+  String get lyArchived => 'AI 已归档';
+
+  @override
+  String get lyCached => '公开资料已缓存';
+
+  @override
+  String get lyIntro => '模型介绍';
+
+  @override
+  String get lyProtected => '已保留手写介绍，刷新不会覆盖';
+
+  @override
+  String get lyCandidate => '新的介绍候选';
+
+  @override
+  String get lyAdopt => '采用新介绍';
+
+  @override
+  String get lyKeep => '保留我的介绍';
+
+  @override
+  String get lyIntroHint => '保存修改后将优先显示你的介绍，原始资料独立保留。';
+
+  @override
+  String get lyNoIntro => '暂无介绍，可手写补充';
+
+  @override
+  String get lyPrior => '之前的手写介绍';
+
+  @override
+  String get lySingle => '单个 LoRA';
+
+  @override
+  String get lySeparate => '拆组';
+
+  @override
+  String get lyGroupRemove => '从本次配置移除整组？组合库中的预设会保留。';
+
+  @override
+  String get lySkip => '跳过重复项';
+
+  @override
+  String get lyRes => '分辨率';
+
+  @override
+  String get lyRememberSize => '收藏当前尺寸';
+
+  @override
+  String get lySizeFull => '常用尺寸已满，请在区域控制中管理';
+
+  @override
+  String get lyLensFail => '无法加载 LoRA Lens，请检查 WebView2 运行时。';
+
+  @override
+  String get lyAdjusted => '已调整';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -40980,4 +41686,710 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String get wbAgentManagedInPanelHint =>
       '已設定多條指令，請於右側 Agent 面板「指令」分頁個別新增、勾選或刪除。';
+
+  @override
+  String get wbCompareNow => '與當前圖片對比';
+
+  @override
+  String get wbComparePin => '設為對比基準 A';
+
+  @override
+  String get wbCompareUnpin => '取消對比基準';
+
+  @override
+  String get wbCompareWithA => '與基準 A 對比';
+
+  @override
+  String get wbCompareGroup => '加入實驗組';
+
+  @override
+  String get wbCompareLeave => '移出實驗組';
+
+  @override
+  String get wbCompareExperiments => '實驗組';
+
+  @override
+  String get wbCompareTitle => '歷史對比';
+
+  @override
+  String get wbCompareFirst => '一採';
+
+  @override
+  String get wbCompareSecond => '二採';
+
+  @override
+  String get wbCompareSwap => '交換 A 與 B';
+
+  @override
+  String get wbCompareOnly => '只看差異';
+
+  @override
+  String get wbCompareUnknown => '未知';
+
+  @override
+  String get wbCompareAbsent => '未載入';
+
+  @override
+  String get wbCompareEmpty => '已知參數相同';
+
+  @override
+  String get wbCompareCaution => '多項變化，無法單獨歸因';
+
+  @override
+  String get wbComparePartial => '部分參數未知，僅供對照';
+
+  @override
+  String get wbCompareVerify => '單獨驗證';
+
+  @override
+  String get wbCompareConfirm => '用 A 的配置生成一張，只替換下方這一項。';
+
+  @override
+  String get wbCompareReuse => '複用 A 的參考輸入，並提交到當前 ComfyUI 服務。';
+
+  @override
+  String get wbCompareBlocked => '無法安全復現，請檢查工作流、模型及輸入檔案';
+
+  @override
+  String get wbCompareQueued => '驗證任務已提交，完成後將與 A 對比';
+
+  @override
+  String get wbCompareDenoise => '降噪強度';
+
+  @override
+  String get wbCompareRename => '同一指紋，名稱不同';
+
+  @override
+  String get wbCompareInput => '一採輸入圖';
+
+  @override
+  String get wbCompareInputDiff => '一採輸入不同，可單獨驗證二採參數';
+
+  @override
+  String get wbCompareDifferent => '不同快照';
+
+  @override
+  String get wbCompareSplit => '疊加對比';
+
+  @override
+  String get wbCompareSide => '並排';
+
+  @override
+  String get wbCompareSingle => '單圖';
+
+  @override
+  String get wbCompareLock => '鎖定分界線';
+
+  @override
+  String get wbCompareUnlock => '解鎖分界線';
+
+  @override
+  String get wbCompareShow => '展開參數';
+
+  @override
+  String get wbCompareHide => '收起參數';
+
+  @override
+  String get wbComparePick => '請選擇另一張已完成的圖片';
+
+  @override
+  String get wbCompareSameSource => '僅比較已儲存的參數';
+
+  @override
+  String get wbCompareTestResult => '驗證結果';
+
+  @override
+  String get lyControlTitle => '外部 Agent 控制';
+
+  @override
+  String get lyControlEnable => '啟用本次會話';
+
+  @override
+  String get lyControlStop => '停止控制並請求取消外部任務';
+
+  @override
+  String get lyControlScope => '授權範圍';
+
+  @override
+  String get lyControlNotice => '僅本機使用。會話中可以調整並應用授權，停止會話即復原令牌。同一會話共享額度。';
+
+  @override
+  String get lyControlModels => '查詢模型、取樣器和排程器';
+
+  @override
+  String get lyControlFlows => '查詢工作流目錄';
+
+  @override
+  String get lyControlLoras => '查詢和使用全部 LoRA';
+
+  @override
+  String get lyControlCombos => '查詢全部 LoRA 組合和權重';
+
+  @override
+  String get lyControlGenerate => '允許向當前 ComfyUI 提交生成任務';
+
+  @override
+  String get lyControlBudget => '任務額度';
+
+  @override
+  String get lyControlRemaining => '剩餘任務';
+
+  @override
+  String get lyControlPrivate =>
+      '不開放歷史圖庫和私人檔案。參考圖需單獨選擇，風格迭代可取得本輪新圖縮圖。生成參數會發送到當前 ComfyUI。';
+
+  @override
+  String get lyControlPort => '本機連接埠';
+
+  @override
+  String get lyControlFailed => '無法啟動。請檢查連接埠佔用及授權參數。';
+
+  @override
+  String get lyControlScript => '由啟動指令碼授權。請在原終端使用令牌。停止後可在此重新授權。';
+
+  @override
+  String get lyControlConnect => '客戶端接入';
+
+  @override
+  String get lyControlCopyToken => '複製臨時令牌';
+
+  @override
+  String get lyControlCopyCli => '複製 PowerShell 命令';
+
+  @override
+  String get lyControlGuide =>
+      '相容方式：只有使用舊環境變數 CLI 時，才需要將令牌貼上到 PowerShell 隱藏提示符；DSH 建議使用上方本機配對。';
+
+  @override
+  String get lyControlClients => '最近存取的客戶端（自行宣告）';
+
+  @override
+  String get lyControlAudit => '操作記錄（最近 100 條）';
+
+  @override
+  String get lyControlEmpty => '暫無請求';
+
+  @override
+  String get lyControlCopyFailed => '複製失敗';
+
+  @override
+  String get lyControlMissing => '未找到配套客戶端，請檢查安裝包內的 tools 目錄。';
+
+  @override
+  String get kbTitle => 'LoRA 知識檔案';
+
+  @override
+  String get kbRead => '讀取已授權的公開資料和 AI 分析';
+
+  @override
+  String get kbResearch => '發起已授權的聯網查詢';
+
+  @override
+  String get kbAnnotate => '追加 AI 分析（保留原資料）';
+
+  @override
+  String get kbSource => '資料來源';
+
+  @override
+  String get kbUnknown => '未知來源';
+
+  @override
+  String get kbPrivate => '私有模型';
+
+  @override
+  String get kbRemoved => '已下架';
+
+  @override
+  String get kbSelf => '自行訓練';
+
+  @override
+  String get kbWeb => '其他網站';
+
+  @override
+  String get kbAuthor => '作者';
+
+  @override
+  String get kbOriginal => '原始名稱';
+
+  @override
+  String get kbLink => '來源網址（Hugging Face 請填模型倉庫主頁）';
+
+  @override
+  String get kbNotes => '原始介紹或分享者備註（僅本地）';
+
+  @override
+  String get kbWeight => '推薦權重';
+
+  @override
+  String get kbBase => '適用底模';
+
+  @override
+  String get kbObserved => '本地實測記錄';
+
+  @override
+  String get kbHeader => '選擇模型，讀取訓練後設資料並計算 SHA-256';
+
+  @override
+  String get kbNoHash => '暫無完整指紋，仍可離線建檔。';
+
+  @override
+  String get kbImport => '匯入文本介紹';
+
+  @override
+  String get kbOnline => '允許聯網查詢此模型';
+
+  @override
+  String get kbShare => '允許外部 Agent 使用公開資料和 AI 分析';
+
+  @override
+  String get kbPrivacy =>
+      'Civitai 查詢會發送模型 SHA-256。Hugging Face 查詢只發送倉庫名。不會上傳檔案。私有模型禁止聯網和共享。';
+
+  @override
+  String get kbLookup => '儲存並查詢（優先快取）';
+
+  @override
+  String get kbRefresh => '儲存並強制重新整理';
+
+  @override
+  String get kbPublic => '公開資料快取';
+
+  @override
+  String get kbAI => 'AI 分析（未經實測）';
+
+  @override
+  String get kbMatched => '指紋已匹配';
+
+  @override
+  String get kbUnverified => '未能確認指紋';
+
+  @override
+  String get kbMissing => '未找到公開記錄';
+
+  @override
+  String get kbError => '查詢失敗，保留已有資料';
+
+  @override
+  String get kbInvalid => '無法讀取或指紋不符，請核對檔案、來源網址及授權。';
+
+  @override
+  String get kbTraining => '訓練後設資料（標籤頻率不等於觸發詞）';
+
+  @override
+  String get labTitle => 'LoRA 實驗室';
+
+  @override
+  String get labSweep => '權重掃描';
+
+  @override
+  String get labOff => '關閉';
+
+  @override
+  String get labAblate => '組合逐項關閉';
+
+  @override
+  String get labHint => '沿用所選歷史圖的種子和參數。每次從原組合開始，最多新增 12 張。權重範圍 −2 到 2。';
+
+  @override
+  String get labStart => '開始生成';
+
+  @override
+  String get labStop => '停止後續任務';
+
+  @override
+  String get labSave => '存入 LoRA 檔案';
+
+  @override
+  String get labSaved => '已儲存';
+
+  @override
+  String get labAi => 'AI 整理評價';
+
+  @override
+  String get labSend => '僅傳送以下文字給當前模型';
+
+  @override
+  String get labTags => '更喜歡,線條更清晰,色彩更濃,更柔和,細節增加,風格更強,構圖偏移,出現瑕疵';
+
+  @override
+  String get labError => '請檢查權重、數量和歷史參數，選擇有啟用且可編輯 LoRA 的完整記錄。';
+
+  @override
+  String get labBusy => '請等待佇列空閒並連線原伺服器。';
+
+  @override
+  String get labFailed => '實驗中斷，已保留成功結果。';
+
+  @override
+  String get labAiError => '請檢查 Agent 的 HTTP 模型配置或網路。';
+
+  @override
+  String get styleScope => '風格迭代模式（僅預覽本次新結果）。縮圖可能發給外部模型服務。';
+
+  @override
+  String get styleLoop => '風格迭代';
+
+  @override
+  String get stylePause => '暫停後續生成和預覽';
+
+  @override
+  String get styleResume => '繼續迭代';
+
+  @override
+  String get effectTitle => '組合效果檔案';
+
+  @override
+  String get effectSame => '同順序、同權重';
+
+  @override
+  String get effectVariant => '權重或順序不同';
+
+  @override
+  String get effectPin => '代表作';
+
+  @override
+  String get effectScenes => '人像,全身,多人,風景,建築,靜物,其他';
+
+  @override
+  String get effectEvidence => '同配方標註次數，按場景統計';
+
+  @override
+  String get effectMissing => '原記錄不可用或組合已更改';
+
+  @override
+  String get effectHint => '僅匹配已啟用的 LoRA。點星標保留代表作，選擇兩張圖可對比。不同權重的評價單獨保留。';
+
+  @override
+  String get effectEmpty => '尚無匹配記錄。先應用該組合生成圖片。';
+
+  @override
+  String get effectScene => '場景';
+
+  @override
+  String get effectRemove => '清除此條標註';
+
+  @override
+  String get lyGuideTitle => '給 Agent 的說明';
+
+  @override
+  String get lyCommandsTitle => 'CLI / MCP 指令';
+
+  @override
+  String get lyGuideHint => '可複製、修改和儲存，不會改變授權範圍。';
+
+  @override
+  String get lyFindCommand => '搜尋命令或說明';
+
+  @override
+  String get lyHelpFailed => '讀取或儲存本地說明失敗。';
+
+  @override
+  String get lyPairDsh => '與 DSH 配對';
+
+  @override
+  String get lyForgetDsh => '解除 DSH 配對';
+
+  @override
+  String get lyPairTrust =>
+      '信任此 Windows 使用者通過本機橋存取已開啟的工作臺會話？請勿在多人共用的 Windows 帳戶上配對。';
+
+  @override
+  String get lyForgetWarn => '結束當前工作臺控制會話並解除本機配對？不會重啟 DSH。';
+
+  @override
+  String get lyApplyScope => '儲存並應用授權';
+
+  @override
+  String get lyScopeApplyHint =>
+      '將當前勾選的範圍應用到本次會話？新請求立即按此授權檢查，已經提交給 ComfyUI 的任務可能仍會完成。';
+
+  @override
+  String get lyFlowGrants => '工作流與取樣參數授權';
+
+  @override
+  String get lyFlowGrantHint => '受支援的工作流和可調取樣參數預設全部允許。展開工作流可單獨取消。';
+
+  @override
+  String get lyScopeRevision => 'Agent 側生效版本';
+
+  @override
+  String get lyDshTitle => 'DeepSeek Harness · 本機 MCP';
+
+  @override
+  String get lyDshPaired => '本機橋已配對';
+
+  @override
+  String get lyDshUnpaired => '本機橋未配對';
+
+  @override
+  String get lyDshSetup =>
+      '在 DSH 中一次性配置 stdio MCP 服務。使用下方命令與參數，不填寫環境令牌。開啟或切換工作臺會話後，先查詢 ly_status。';
+
+  @override
+  String get lyDshCopy => '複製 stdio MCP 配置';
+
+  @override
+  String get lyLoraList => 'LoRA 清單';
+
+  @override
+  String get lyLoraPolicy => '知識庫預設權限';
+
+  @override
+  String get lyLoraPolicyHelp => '新項目繼承下列設定，不自動連網。保留既有獨立設定，私人資料不共享。';
+
+  @override
+  String get lyLoraCounts => '現有檔案：繼承 / 單獨設定 / 私有';
+
+  @override
+  String get lyLoraLegacy => '讓舊版無法區分手動選擇的權限也改為繼承（將覆蓋這些舊選擇）';
+
+  @override
+  String get lyWorkflowRecipes => '工作流程設定';
+
+  @override
+  String get lyWorkflowRecipeHint => '只顯示此工作流程的設定。儲存 LoRA 順序、權重及各段採樣，不儲存提示詞。';
+
+  @override
+  String get lyRecipeDuplicate => '名稱已存在，請更換';
+
+  @override
+  String get lyRecipeUnavailable => '未套用：所需的節點或 LoRA 不可用';
+
+  @override
+  String get lyConfirmRecipe => '取代未儲存的 LoRA 與採樣參數嗎？正負提示詞不變。';
+
+  @override
+  String get lyDirectOn => '一鍵授權';
+
+  @override
+  String get lyDirectOff => '復原授權';
+
+  @override
+  String get lyDirectIssue => '已授權，執行前需處理';
+
+  @override
+  String get lyDirectReady => '本次會話已授權 · 全部可調參數';
+
+  @override
+  String get lyDirectStaged => '啟用會話時自動生效';
+
+  @override
+  String get lyDirectNeedGenerate => '工作流已授權，請開啟生成權限';
+
+  @override
+  String get lyDirectNeedRef => '工作流已授權，仍需選擇參考圖';
+
+  @override
+  String get lyDirectHint =>
+      '一鍵授權會允許本次會話執行該本地工作流的自訂節點和內建 LoRA，開放全部可調參數。僅授權你信任的工作流。參考圖另選。';
+
+  @override
+  String get lyUiOverview => '概覽';
+
+  @override
+  String get lyUiFlows => '工作流授權';
+
+  @override
+  String get lyUiResources => '資源權限';
+
+  @override
+  String get lyUiConnect => '客戶端接入';
+
+  @override
+  String get lyUiActivity => '活動記錄';
+
+  @override
+  String get lyUiLive => '當前生效';
+
+  @override
+  String get lyUiDraft => '待應用';
+
+  @override
+  String get lyUiNext => '啟動時生效';
+
+  @override
+  String get lyUiSearch => '搜尋工作流名稱或 ID';
+
+  @override
+  String get lyUiEmpty => '沒有匹配的工作流';
+
+  @override
+  String get lyUiStop => '停止會話';
+
+  @override
+  String get lyUiPause => '暫停';
+
+  @override
+  String get lyUiReady => '可生成';
+
+  @override
+  String get lyUiBlocked => '暫不可用';
+
+  @override
+  String get lyUiOffline => '未連線 ComfyUI';
+
+  @override
+  String get lyUiChanged => '工作流或服務已變更，請重新授權';
+
+  @override
+  String get lyUiNoBudget => '額度已用完';
+
+  @override
+  String get lyUiIdle => '等待開始';
+
+  @override
+  String get lyUiReview => '等待評價';
+
+  @override
+  String get lyUiDone => '已結束';
+
+  @override
+  String get lyUiBest => '最佳結果';
+
+  @override
+  String get lyUiSampling => '取樣參數';
+
+  @override
+  String get lyUiInputs => '輸入與配置';
+
+  @override
+  String get lyUiGrant => '已一鍵授權';
+
+  @override
+  String get lyUiNone => '未啟用生成權限';
+
+  @override
+  String get lyUiStyle => '僅風格迭代';
+
+  @override
+  String get lyUiMode => '普通生成';
+
+  @override
+  String get lyUiLimit => '已達輪次上限';
+
+  @override
+  String get lyUiMatched => '已達到目標';
+
+  @override
+  String get lyUiPlateau => '效果趨於穩定';
+
+  @override
+  String get lyUiScope => '權限已變更';
+
+  @override
+  String get lyUiFailed => '迭代失敗';
+
+  @override
+  String get lyUiPaused => '已暫停';
+
+  @override
+  String get lyHubLab => '實驗室';
+
+  @override
+  String get lyHubRecords => '實驗記錄';
+
+  @override
+  String get lyHubProfiles => '知識檔案';
+
+  @override
+  String get lyHubInbox => '待整理';
+
+  @override
+  String get lyHubWorks => '檢視作品';
+
+  @override
+  String get lyHubChoose => '選擇一張作品作為實驗基準';
+
+  @override
+  String get lyHubNoWork => '還沒有可用的作品，請先加入生圖並生成一張基準圖。';
+
+  @override
+  String get lyHubNoProfile => '尚未建檔';
+
+  @override
+  String get lyHubInspect => '檢視詳情';
+
+  @override
+  String get lyHubTested => '已實測';
+
+  @override
+  String get lyHubUntested => '未實測';
+
+  @override
+  String get lyHubCompare => '已選對比';
+
+  @override
+  String get lyHubAdded => '已加入當前生圖配置';
+
+  @override
+  String get lyTools => '工具欄';
+
+  @override
+  String get lyPrism => '光稜坦克';
+
+  @override
+  String get lyReserved => '預留位置，功能暫未開放';
+
+  @override
+  String get lyPreset => '畫幅預設';
+
+  @override
+  String get lyExcludeNai => '排除 NAI 圖片';
+
+  @override
+  String get lyArchived => 'AI 已歸檔';
+
+  @override
+  String get lyCached => '公開資料已快取';
+
+  @override
+  String get lyIntro => '模型介紹';
+
+  @override
+  String get lyProtected => '已保留手寫介紹，重新整理不會覆蓋';
+
+  @override
+  String get lyCandidate => '新的介紹候選';
+
+  @override
+  String get lyAdopt => '採用新介紹';
+
+  @override
+  String get lyKeep => '保留我的介紹';
+
+  @override
+  String get lyIntroHint => '儲存修改後將優先顯示你的介紹，原始資料獨立保留。';
+
+  @override
+  String get lyNoIntro => '暫無介紹，可手寫補充';
+
+  @override
+  String get lyPrior => '之前的手寫介紹';
+
+  @override
+  String get lySingle => '單個 LoRA';
+
+  @override
+  String get lySeparate => '拆組';
+
+  @override
+  String get lyGroupRemove => '從本次配置移除整組？組合庫中的預設會保留。';
+
+  @override
+  String get lySkip => '跳過重複項';
+
+  @override
+  String get lyRes => '解析度';
+
+  @override
+  String get lyRememberSize => '收藏當前尺寸';
+
+  @override
+  String get lySizeFull => '常用尺寸已滿，請在區域控制中管理';
+
+  @override
+  String get lyLensFail => '無法載入 LoRA Lens，請檢查 WebView2 執行時。';
+
+  @override
+  String get lyAdjusted => '已調整';
 }

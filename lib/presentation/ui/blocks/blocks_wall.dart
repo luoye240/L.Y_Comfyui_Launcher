@@ -31,7 +31,12 @@ var _lastTapAt = DateTime(0);
 
 /// 单击选中、300ms 内再点同一张 = 编辑；多选中或按着 Ctrl / Shift 时切换勾选。
 /// 不用 onDoubleTap：那会让单击和卡片上的按钮都等 300ms 才响应。
-void _tapBlock(BlocksLibraryPageState ctrl, BlocksLibraryActions a, String id) {
+void _tapBlock(
+  BlocksLibraryPageState ctrl,
+  BlocksLibraryViewData d,
+  BlocksLibraryActions a,
+  String id,
+) {
   final hw = HardwareKeyboard.instance;
   if (ctrl.picking || hw.isPrimaryPressed || hw.isShiftPressed) {
     ctrl.togglePick(id);
@@ -365,18 +370,61 @@ class BlocksFilterRow extends StatelessWidget {
       child: Row(
         spacing: 6,
         children: [
-          UiFilterChip(
-            key: const Key('blocks-quick-all'),
-            label: l10n.blocks_filterAll,
-            selected: d.quick.isEmpty,
-            onTap: () => a.onQuickChanged(const {}),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              primary: false,
+              child: Row(
+                spacing: 6,
+                children: [
+                  UiFilterChip(
+                    key: const Key('blocks-quick-all'),
+                    label: l10n.blocks_filterAll,
+                    selected: d.quick.isEmpty,
+                    onTap: () => a.onQuickChanged(const {}),
+                  ),
+                  if (d.workbench) ...[
+                    UiFilterChip(
+                      key: const Key('blocks-quick-positive'),
+                      label: l10n.wbPositive,
+                      selected: d.quick.contains(BlocksQuick.positive),
+                      onTap: () => a.onQuickChanged(
+                        d.quick.contains(BlocksQuick.positive)
+                            ? const {}
+                            : const {BlocksQuick.positive},
+                      ),
+                    ),
+                    UiFilterChip(
+                      key: const Key('blocks-quick-negative'),
+                      label: l10n.wbNegative,
+                      selected: d.quick.contains(BlocksQuick.negative),
+                      onTap: () => a.onQuickChanged(
+                        d.quick.contains(BlocksQuick.negative)
+                            ? const {}
+                            : const {BlocksQuick.negative},
+                      ),
+                    ),
+                  ] else ...[
+                    chip(
+                      BlocksQuick.image,
+                      UiGlyphs.picture,
+                      l10n.blocks_quickImage,
+                    ),
+                    chip(
+                      BlocksQuick.negative,
+                      _negGlyph,
+                      l10n.blocks_quickNegative,
+                    ),
+                    chip(
+                      BlocksQuick.params,
+                      UiGlyphs.bolt,
+                      l10n.blocks_quickParams,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
-          if (!d.workbench)
-            chip(BlocksQuick.image, UiGlyphs.picture, l10n.blocks_quickImage),
-          chip(BlocksQuick.negative, _negGlyph, l10n.blocks_quickNegative),
-          if (!d.workbench)
-            chip(BlocksQuick.params, UiGlyphs.bolt, l10n.blocks_quickParams),
-          const Spacer(),
           if (d.view != BlocksView.list) ...[
             Text(l10n.blocks_cardSize, style: UiText.sans(12, color: c.faint)),
             SizedBox(
@@ -806,7 +854,7 @@ class _CardState extends State<_Card> {
     final picked = ctrl.picked.contains(b.id);
     final selected = !picking && d.selectedId == b.id;
 
-    void tap() => _tapBlock(ctrl, a, b.id);
+    void tap() => _tapBlock(ctrl, d, a, b.id);
 
     Widget hoverBtn(
       String glyph,
@@ -952,6 +1000,16 @@ class _CardState extends State<_Card> {
                       label: l10n.blocks_insert,
                       key: Key('blocks-insert-${b.id}'),
                     ),
+                    if (d.workbench && a.onOpenGallery != null)
+                      hoverBtn(
+                        UiGlyphs.picture,
+                        '匹配图库',
+                        () {
+                          a.onSelect(b.id);
+                          a.onOpenGallery!(b.id);
+                        },
+                        key: Key('blocks-gallery-${b.id}'),
+                      ),
                     hoverBtn(
                       UiGlyphs.star,
                       b.favorite
@@ -984,6 +1042,7 @@ class _CardState extends State<_Card> {
       ),
     );
 
+    final isNegCard = d.workbench && b.isNegative;
     final card = AnimatedContainer(
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
@@ -993,11 +1052,17 @@ class _CardState extends State<_Card> {
         color: c.raised,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: selected || picked ? c.accent : (_hover ? c.strong : c.line),
+          color: selected || picked
+              ? (isNegCard ? c.error : c.accent)
+              : (isNegCard ? c.error : (_hover ? c.strong : c.line)),
+          width: isNegCard ? 1.5 : 1,
         ),
         boxShadow: [
           if (selected || picked)
-            BoxShadow(color: c.accent.withValues(alpha: .14), spreadRadius: 3),
+            BoxShadow(
+              color: (isNegCard ? c.error : c.accent).withValues(alpha: .14),
+              spreadRadius: 3,
+            ),
           if (_hover && !selected)
             BoxShadow(
               color: Colors.black.withValues(alpha: c.dark ? .3 : .07),
@@ -1048,7 +1113,10 @@ class _CardState extends State<_Card> {
                       ),
                     ),
                     if (b.hasNegative)
-                      _Mini(l10n.blocks_miniNegative, negative: true),
+                      _Mini(
+                        d.workbench ? l10n.wbNegative : l10n.blocks_miniNegative,
+                        negative: true,
+                      ),
                     if (b.hasParams) _Mini(l10n.blocks_miniParams),
                   ],
                 ),
@@ -1450,7 +1518,7 @@ class _Row extends StatelessWidget {
           count: picked ? ctrl.picked.length : 1,
         ),
         child: UiPressable(
-          onTap: () => _tapBlock(ctrl, a, b.id),
+          onTap: () => _tapBlock(ctrl, d, a, b.id),
           builder: (context, hover) => Container(
             decoration: BoxDecoration(
               color: on ? c.control : (hover ? c.hover : null),

@@ -2,6 +2,18 @@
 // 键是简体中文原文(代码里 tr() 的那句),值是译文。新加 tr() 时三个表都要补,test/l10n_test.dart 会查。
 
 const en = <String, String>{
+  '同词模式将写入一采，二采同步使用': 'Both passes use the first draft. Import into pass 1.',
+  '一采成稿': 'First pass',
+  '二采成稿': 'Second pass',
+  '同时写入两次采样': 'Both passes',
+  '新建成稿页': 'Create a new page',
+  '归档失败，已保留工作区': 'Archive failed. Workspace retained.',
+  '恢复到新页': 'Restore to a new page',
+  '沿用一采': 'Use first pass',
+  '对话附件仅供分析，工作流参考图请在生成栏设置': 'Chat images are for analysis. Set workflow references in the generation panel.',
+  '参数无效或当前工作流不支持：{0}': 'Invalid or unsupported setting: {0}',
+  '使用左侧参数栏的提示词生成': 'Generate with the left panel prompts',
+  '当前工作流没有正向提示词输入': 'The workflow has no positive prompt input',
   '应用': 'Apply',
   '共 {0} 条 · 关 {1}': '{0} total · {1} off',
   '共 {0} 条': '{0} total',

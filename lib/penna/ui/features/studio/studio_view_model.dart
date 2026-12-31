@@ -32,6 +32,7 @@ import '../../../core/harness/tags/tag_dictionary.dart';
 import '../../../core/harness/tags/tag_search.dart';
 import '../../../core/harness/thinking.dart';
 import '../../../core/harness/web_search.dart';
+import '../../../core/harness/independent_search.dart';
 import '../../../data/models/app_config.dart';
 import '../../../data/services/archive_store.dart';
 import '../../../data/services/character_store.dart';
@@ -244,6 +245,8 @@ class StudioViewModel extends ChangeNotifier {
   /// 用户添加的 MCP 服务的工具([StudioMcp]):请求上带着工具表,回复里的调用替模型做。
   /// 同 [local] 建好之后才接上;几场对话共用一个。
   McpHub? mcp;
+  final independentSearch = IndependentSearch();
+  ArchiveLookup? archiveLookup;
 
   /// PennaSoul:用户的长期约定和偏好([StudioSoul])。同 [local] 建好之后才接上;
   /// 区域控制那场对话和主工作区共用一份。
@@ -430,7 +433,9 @@ class StudioViewModel extends ChangeNotifier {
   bool _dualPass = false;
   bool _samePrompts = false;
   ValueChanged<int>? onEditingPassChanged;
+  Future<bool> Function(Map<int, List<String>>)? onNegativeDrafts;
   ValueChanged<bool>? onSamePromptsChanged;
+  VoidCallback? onEnableDualPass;
   List<ChatMessage> _messages;
   StreamSubscription<String>? _reply;
 

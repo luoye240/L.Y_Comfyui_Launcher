@@ -36,9 +36,7 @@ const builtinSkills = [
   Option('image-remix', '照图写', '用户给了图要照着写或改几处,或要整理反推出的 Tag 和描述'),
   Option('moss-layout', '区域控制', '要按位置安排画面(画框、bbox、转成 MOSS-Image 布局 JSON)时写布局'),
   Option('comic-page', '漫画分格', '一张图里排几格漫画:分格、气泡与台词归属、跨格一致,也能排成区域控制布局'),
-  Option(
-    'hajimi',
-    '哈吉咪主美',
+  Option('hajimi', '哈吉咪主美',
     '主美知识库:有故事和张力的场景、一组连续的分镜、战斗、双人对峙、天灾、心理崩坏、大特写,'
         '设计角色、设定表、精二立绘、怪物 BOSS、地图,或要用构图、素描、配色方法把画面做扎实时加载',
   ),
@@ -381,6 +379,7 @@ class AgentPreset {
 }
 
 const _positiveOnly = '你只处理文生图的【正面】提示词,不写负面提示词,也不负责出图。回答用用户的语言,提示词本身用英文。';
+const _promptPolicy = '默认写文生图正面提示词,用户需要时单独写负面提示词。回答用用户的语言,提示词本身用英文。';
 
 /// 第 2 版以前内置 Preset 里的那句(退役的 Preset 按原文比对,不能跟着改)。
 const _positiveOnlyV1 = '你只处理文生图的【正面】提示词,不写负面提示词,也不负责出图。回答用中文,提示词本身用英文。';
@@ -496,7 +495,7 @@ const animePreset = AgentPreset(
       '用户没指定的细节由你补全,保持合理、统一,不与用户的需求冲突。\n'
       '- 不写主观评价与叙事:画面背后的含义、象征、故事或情绪评论,以及 beautiful、masterpiece、stunning 这类赞美词。\n'
       '- 不叠加风格标签:除开头点明的动漫插画外,不再加艺术流派、渲染方式或绘画媒介,用户明确要求时除外。\n\n'
-      '$_positiveOnly',
+      '$_promptPolicy',
   tools: _writerTools,
   temperature: 0.9,
 );
@@ -529,7 +528,7 @@ const factoryPresets = [
         '- 不写真人的姓名,不写"长得像某某"。\n'
         '- 衣着和物件写进段落里,不单独列成清单。\n'
         '- 用户指定的主体、年龄、衣着和场景原样保留。\n\n'
-        '$_positiveOnly',
+        '$_promptPolicy',
     tools: _writerTools,
     temperature: 0.9,
   ),
@@ -1361,7 +1360,19 @@ bool isFactoryPreset(String id) => factoryPresets.any((p) => p.id == id);
 /// 第 3 版(2026-11-16):加上「MiniMax H3 视频」。
 /// 第 4 版(2026-11-26):「动漫风格」一字没改过的换成新写法([animePreset])。
 /// 第 5 版(同一天):「动漫风格」换成分段的第 3 版,第 2 版没改过的也换。
-const _presetsVersion = 5;
+/// 第 6 版允许独立负面词。仅迁移仍与旧版完全相同的内置提示。
+const _presetsVersion = 6;
+
+AgentPreset _upgradePromptPolicy(AgentPreset saved) {
+  for (final preset in factoryPresets) {
+    if (preset.id == saved.id &&
+        preset.systemPrompt.endsWith(_promptPolicy) &&
+        saved.systemPrompt == preset.systemPrompt.replaceFirst(_promptPolicy, _positiveOnly)) {
+      return saved.copyWith(systemPrompt: preset.systemPrompt);
+    }
+  }
+  return saved;
+}
 
 /// 退役的内置 Preset 当时的系统提示:旧设置里一字没改的才删,改过的是用户的东西,留着。
 const _retiredPresetPrompts = <String, String>{
@@ -1390,7 +1401,7 @@ List<AgentPreset> _upgradePresets(List<AgentPreset> saved, num from) => [
               (p.systemPrompt == animePromptV1 ||
                   p.systemPrompt == animePromptV2)
           ? p.copyWith(systemPrompt: animePreset.systemPrompt)
-          : p,
+          : _upgradePromptPolicy(p),
 ];
 
 extension McpEditing on AppConfig {

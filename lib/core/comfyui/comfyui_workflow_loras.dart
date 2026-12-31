@@ -1,3 +1,5 @@
+import 'package:path/path.dart' as p;
+
 import 'comfyui_lora_previews.dart';
 import 'comfyui_text_to_image.dart';
 import 'workflow_template.dart';
@@ -162,6 +164,7 @@ void applyComfyUIWorkflowLoraAdditions(
       target.node: target,
   };
   final applied = <(String, String)>{};
+  final touchedManagerNodes = <String>{};
   var nextId = 0;
   for (final addition in additions) {
     // Older drafts and snapshots can contain ordinary LoRA entries without an
@@ -196,6 +199,7 @@ void applyComfyUIWorkflowLoraAdditions(
       inputs['loras'] = stored is List
           ? items
           : {...?stored as Map?, '__value__': items};
+      touchedManagerNodes.add(node);
     } else {
       late String loader;
       do {
@@ -211,6 +215,10 @@ void applyComfyUIWorkflowLoraAdditions(
       };
       inputs['model'] = [loader, 0];
     }
+  }
+  for (final nodeId in touchedManagerNodes) {
+    final inputs = branch[nodeId]?['inputs'];
+    if (inputs is Map) _syncLoraManagerText(inputs);
   }
 }
 
@@ -244,12 +252,20 @@ Iterable<String> _stackers(Map<String, dynamic> graph, String id) sync* {
     if (node['class_type'] == _stacker) yield current;
     final inputs = node['inputs'];
     if (inputs is Map) {
-      pending.addAll(inputs.values.map(_link).whereType<String>());
+      for (final value in inputs.values) {
+        if (_link(value) case final next?) {
+          pending.add(next);
+        } else if (value is Map) {
+          if (_link(value['__value__']) case final next?) pending.add(next);
+        }
+      }
     }
   }
 }
 
-bool _modelOnly(Map<String, dynamic> graph, Map inputs) {
+bool _modelOnly(Map<String, dynamic> graph, Map inputs, {String? type}) {
+  if (type == 'LoraLoaderModelOnly') return true;
+  if (type == _stacker) return false;
   final visited = <String>{};
   var upstream = _link(inputs['model']);
   if (inputs['clip'] == null) return true;
@@ -275,9 +291,11 @@ List<ComfyUIWorkflowLoraGroup> comfyUIWorkflowLoraGroups(
     final node = entry.value as Map;
     if (node['class_type'] != _loader) continue;
     final inputs = node['inputs'] as Map;
-    final only = _modelOnly(branch, inputs);
-    if (_link(inputs['lora_stack']) case final source?) {
-      for (final stacker in _stackers(branch, source)) {
+    final only = _modelOnly(branch, inputs, type: _loader);
+    final stackSource = _link(inputs['lora_stack']) ??
+        (inputs['loras'] is Map ? _link((inputs['loras'] as Map)['__value__']) : null);
+    if (stackSource != null) {
+      for (final stacker in _stackers(branch, stackSource)) {
         consumers.putIfAbsent(stacker, () => []).add(only);
       }
     }
@@ -285,6 +303,7 @@ List<ComfyUIWorkflowLoraGroup> comfyUIWorkflowLoraGroups(
   return [
     for (final entry in branch.entries)
       if (entry.value['class_type'] == _loader ||
+          entry.value['class_type'] == _stacker ||
           consumers.containsKey(entry.key))
         _readGroup(branch, entry.key, consumers[entry.key]),
   ];
@@ -296,16 +315,24 @@ ComfyUIWorkflowLoraGroup _readGroup(
   List<bool>? consumers,
 ) {
   final node = graph[id] as Map;
+  final type = node['class_type'] as String;
   final inputs = node['inputs'] as Map;
   final raw = inputs['loras'];
   final list = _list(raw) ?? const [];
+  final modelOnly = switch (type) {
+    _stacker => consumers != null && consumers.isNotEmpty
+        ? consumers.every((only) => only)
+        : false,
+    _ => consumers?.every((only) => only) ??
+        _modelOnly(graph, inputs, type: type),
+  };
   return (
     node: id,
-    type: node['class_type'] as String,
+    type: type,
     source:
         _link(raw is Map ? raw['__value__'] : raw) ??
         (list.isEmpty ? _link(inputs['lora_stack']) : null),
-    modelOnly: consumers?.every((only) => only) ?? _modelOnly(graph, inputs),
+    modelOnly: modelOnly,
     entries: [
       for (final (index, item) in list.indexed)
         if (item case {
@@ -362,6 +389,7 @@ void applyComfyUIWorkflowLoraEdits(
       group.node: group,
   };
   final removals = <String, Set<int>>{};
+  final touchedNodes = <String>{};
   for (final edit in edits) {
     if (edit.templateId != template.id || edit.version != template.version) {
       continue;
@@ -375,24 +403,30 @@ void applyComfyUIWorkflowLoraEdits(
     final list = _list(inputs['loras'])!;
     if (edit.removed) {
       removals.putIfAbsent(edit.key.node, () => {}).add(edit.key.index);
+      touchedNodes.add(edit.key.node);
       continue;
     }
     final entry = list[edit.key.index] as Map;
+    var changed = false;
     if (edit.model case final model?
         when validComfyUIWorkflowLoraWeight(model)) {
       entry['strength'] = entry['strength'] is String
           ? model.toString()
           : model;
+      changed = true;
     }
     if (edit.clip case final clip?
         when !group.modelOnly && validComfyUIWorkflowLoraWeight(clip)) {
       entry['clipStrength'] = entry['clipStrength'] is String
           ? clip.toString()
           : clip;
+      changed = true;
     }
     if (edit.active case final enabled?) {
       entry['active'] = enabled;
+      changed = true;
     }
+    if (changed) touchedNodes.add(edit.key.node);
   }
   for (final entry in removals.entries) {
     final inputs = executable[entry.key]['inputs'] as Map;
@@ -404,6 +438,50 @@ void applyComfyUIWorkflowLoraEdits(
       }
     }
   }
+  for (final nodeId in touchedNodes) {
+    final inputs = executable[nodeId]?['inputs'];
+    if (inputs is Map) _syncLoraManagerText(inputs);
+  }
+}
+
+String _formatLoraManagerWeight(double value) {
+  final rounded = (value * 1000).roundToDouble() / 1000;
+  final fixed2 = rounded.toStringAsFixed(2);
+  if ((double.parse(fixed2) - rounded).abs() < 1e-6) return fixed2;
+  return rounded.toString();
+}
+
+/// Keeps `LoraManager`'s `<lora:...>` `text` widget aligned with active entries
+/// in `inputs['loras']` so deleted or disabled template LoRAs do not linger in
+/// submitted ComfyUI prompts or PNG metadata.
+void _syncLoraManagerText(Map inputs) {
+  final rawText = inputs['text'];
+  if (rawText is! String) return;
+  final list = _list(inputs['loras']);
+  if (list == null) return;
+  final base = extractComfyUIPromptLoras(rawText).cleanedPrompt.trim();
+  final tags = <String>[];
+  for (final entry in list.whereType<Map>()) {
+    if (entry['active'] == false) continue;
+    final rawName = entry['name'];
+    if (rawName is! String || rawName.trim().isEmpty || rawName == 'None') {
+      continue;
+    }
+    final stem = p.posix.basename(comfyUIWorkflowLoraIdentity(rawName));
+    if (stem.isEmpty) continue;
+    final model = _weight(entry['strength'] ?? entry['model_strength']) ?? 1.0;
+    final clip = _weight(entry['clipStrength'] ?? entry['clip_strength']);
+    final modelText = _formatLoraManagerWeight(model);
+    if (clip != null && (clip - model).abs() > 1e-6) {
+      tags.add('<lora:$stem:$modelText:${_formatLoraManagerWeight(clip)}>');
+    } else {
+      tags.add('<lora:$stem:$modelText>');
+    }
+  }
+  final tagText = tags.join(' ');
+  inputs['text'] = base.isEmpty
+      ? tagText
+      : (tagText.isEmpty ? base : '$base $tagText');
 }
 
 final _promptLoraTagPattern = RegExp(

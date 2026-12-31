@@ -138,6 +138,7 @@ OnlineWork onlineWork(
     model: _shortModel(model),
     favorited: favorited,
     mediaLabel: resolved.mediaTypeLabel,
+    aiType: ai ? (resolved.aiType ?? item.aiType)?.trim() : null,
   );
 }
 
@@ -326,6 +327,9 @@ OnlineViewData onlineViewData({
     ),
     filters: OnlineFilters(
       naiOnly: state.aiTagNaiOnly,
+      excludeNai: state.aiTagExcludeNai,
+      comfyOnly: state.aiTagComfyOnly,
+      showAiType: state.showAiType,
       model: OnlineModel.values
           .where((model) => galleryModel(model) == state.aiTagModelVersion)
           .firstOrNull,

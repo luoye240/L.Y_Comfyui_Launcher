@@ -86,6 +86,7 @@ class ChatMessageView extends StatelessWidget {
     this.onAdoptLayout,
     this.onOpenLayout,
     this.lookups = const [],
+    this.showSearchSources = true,
     this.onOption,
     this.onReuseAttachment,
     this.draftSections = const [],
@@ -159,6 +160,7 @@ class ChatMessageView extends StatelessWidget {
 
   /// 这是对话的最后一条。
   final bool isLast;
+  final bool showSearchSources;
 
   /// 写这条回复之前联网搜过的话,列出搜了什么;有失败的要说出来。
   Widget? _webBlock() {
@@ -168,17 +170,27 @@ class ChatMessageView extends StatelessWidget {
     return _ToolBlock(
       icon: failed > 0 ? Icons.error_outline : Icons.language,
       iconColor: failed > 0 ? PennaColors.diffDelText : null,
+      open: failed > 0,
       summary: failed > 0
           ? tr('联网搜索失败 · {0} / {1} 次', [failed, webs.length])
-          : tr('已联网搜索 · {0} 次', [webs.length]),
+          : '资料查询 · ${webs.length} 次',
       details: [
         for (final w in webs)
           tr('「{0}」:{1}', [
-            w.query,
+            _preview(w.query),
             _preview(
               w.result.failed ? tr('搜索失败:{0}', [w.result.text]) : w.result.text,
             ),
           ]),
+        if (showSearchSources)
+          for (final uri in {
+            for (final w in webs)
+              if (!w.result.failed)
+                ...RegExp(
+                  r'https?://[^\s<>"\]]+',
+                ).allMatches(w.result.text).map((m) => m[0]!),
+          })
+            uri,
       ],
     );
   }
@@ -321,8 +333,9 @@ class ChatMessageView extends StatelessWidget {
     // 每道题都多一个「让 AI 自己决定」:不想挑的时候一点就过。
     final asked = withAiChoice(
       splitOptions(
-        splitLighting(splitPerspective(splitLayers(laid.prose).prose).prose)
-            .prose,
+        splitLighting(
+          splitPerspective(splitLayers(laid.prose).prose).prose,
+        ).prose,
       ),
       tr('让 AI 决定'),
     );
@@ -340,7 +353,7 @@ class ChatMessageView extends StatelessWidget {
       else
         for (final option in asked.options) (label: option, detail: ''),
     ];
-    final split = splitDrafts(asked.prose);
+    final split = splitDrafts(asked.prose, complete: !streaming);
     // 删页的不画卡片:删了哪几页记在回复的工具记录上。
     final drafts = [
       for (final d in split.drafts)
@@ -348,7 +361,12 @@ class ChatMessageView extends StatelessWidget {
     ];
     final deletes = split.drafts.length > drafts.length;
     // 有成稿卡片时,正文里照成稿格式抄的那几行是重复的,只在卡片里显示(用户反馈:没在部件里)。
-    final prose = drafts.isEmpty ? split.prose : dropDraftLines(split.prose);
+    final prose = [
+      drafts.isEmpty ? split.prose : dropDraftLines(split.prose),
+      for (final entry in split.negatives.entries)
+        for (final value in entry.value)
+          '${entry.key == 2 ? "二采" : "一采"}负面提示词\n$value',
+    ].where((v) => v.isNotEmpty).join('\n\n');
     // 复制出去的是能直接用的:标注和中文对照不带。
     final copyable = [
       prose,

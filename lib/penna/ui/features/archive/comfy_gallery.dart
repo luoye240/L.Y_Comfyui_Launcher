@@ -19,6 +19,7 @@ import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import '../settings/settings_sections.dart';
 import '../studio/image_viewer.dart';
+import '../studio/send_to_draft.dart';
 import '../studio/studio_view_model.dart';
 
 part 'comfy_gallery_save.dart';
@@ -277,12 +278,13 @@ class _ComfyGalleryState extends State<ComfyGallery> {
     } else if (picked == copyPrompt) {
       copyWithToast(context, shot.prompt, tr('已复制'));
     } else if (picked == restore) {
-      final problem = widget.vm.restorePrompt((
-        time: shot.time ?? DateTime.now(),
-        text: shot.prompt,
-      ), title: tr('档案库'));
-      if (problem != null) return showToast(context, problem, warn: true);
-      widget.onOpenStudio();
+      final sent = await sendPromptToStudio(
+        context,
+        widget.vm,
+        shot.prompt,
+        title: tr('档案库'),
+      );
+      if (mounted && sent) widget.onOpenStudio();
     }
   }
 

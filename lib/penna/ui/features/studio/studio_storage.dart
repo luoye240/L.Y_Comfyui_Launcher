@@ -1,5 +1,7 @@
 part of 'studio_view_model.dart';
 
+enum DraftTarget { first, second, both }
+
 /// 存盘与读回、对话历史、历史提示词。
 extension StudioStorage on StudioViewModel {
   /// 读回上次的工作台。文件读不了时改名留底,从空白开始。
@@ -250,11 +252,58 @@ extension StudioStorage on StudioViewModel {
     _changed();
   }
 
+  /// A synced second tab is a read-only projection, never a write target.
+  String? sendToDraft(
+    PromptRecord record, {
+    required String title,
+    DraftTarget target = DraftTarget.first,
+    bool newPage = false,
+  }) {
+    return _asOneStep(
+      (_) => title,
+      () => _sendToDraft(record, title, target, newPage),
+    );
+  }
+
+  String? _sendToDraft(
+    PromptRecord record,
+    String title,
+    DraftTarget target,
+    bool newPage,
+  ) {
+    if (record.text.trim().isEmpty) return tr('新成稿是空的');
+    if (isStreaming) return tr('正在生成,稍后再试');
+    if (!dualPass || samePrompts) target = DraftTarget.first;
+    if (newPage) {
+      final problem = addPage();
+      if (problem != null) return problem;
+    }
+    if (target == DraftTarget.both) {
+      // Never apply only half of a two-pass import.
+      if (pending != null || _altPending != null) return tr('先处理待确认的改动');
+      for (final n in [1, 2]) {
+        final error = withEditingPass(n, () {
+          if (body == record.text) return null;
+          return restorePrompt(record, title: title);
+        });
+        if (error != null && error != tr('成稿已经是这样了')) return error;
+      }
+      switchEditingPass(1, emitCallback: true);
+      _changed();
+      return null;
+    }
+    switchEditingPass(target == DraftTarget.second ? 2 : 1, emitCallback: true);
+    return restorePrompt(record, title: title);
+  }
+
   /// 把一条历史提示词放回成稿:成稿是空的直接填,有内容就等用户确认。
   /// 不能放时返回给用户看的原因。
   // ponytail: 记录里含当时的固定区文字;现在还有固定区时放回来会重复,
   // 要处理的话得把记录按块存而不是存成一整段。
   String? restorePrompt(PromptRecord record, {String? title}) {
+    if (dualPass && samePrompts && editingPass == 2) {
+      switchEditingPass(1, emitCallback: true);
+    }
     title ??= tr('历史提示词');
     final wasEmpty = body.trim().isEmpty;
     final before = _snapshot();

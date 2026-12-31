@@ -33,6 +33,12 @@ class _WorkbenchGalleryMemory {
   double thumbnail = 154;
 }
 
+typedef WorkbenchPreviewPickTarget = ({
+  String label,
+  Future<void> Function(String imagePath) onPick,
+  VoidCallback onBack,
+});
+
 class _WorkbenchGallery extends StatefulWidget {
   const _WorkbenchGallery({
     required this.works,
@@ -40,9 +46,15 @@ class _WorkbenchGallery extends StatefulWidget {
     required this.onFavorite,
     required this.onRestore,
     required this.onPreview,
+    required this.comparisonForRecord,
     required this.onSendToObfuscation,
+    this.botSubmenuForRecord,
     required this.routeFilter,
+    this.onUpdateRouteFilter,
     required this.clearRouteFilter,
+    this.previewPickTarget,
+    this.loraFingerprints,
+    this.thumbCache,
     required this.requestedFolder,
     required this.canRestore,
     required this.missingModels,
@@ -54,6 +66,7 @@ class _WorkbenchGallery extends StatefulWidget {
     required this.removeFolder,
     required this.setCollection,
     required this.onSaveLoraCombo,
+    required this.fingerprints,
     required this.memory,
   });
 
@@ -63,8 +76,17 @@ class _WorkbenchGallery extends StatefulWidget {
   final ValueChanged<ComfyUIGenerationRecord> onRestore,
       onPreview,
       onSendToObfuscation;
+  final WorkbenchCompareActions? Function(
+    ComfyUIGenerationRecord record, {VoidCallback? beforeOpen}
+  ) comparisonForRecord;
+  final WorkbenchBotSubmenuConfig? Function(ComfyUIGenerationRecord record)?
+  botSubmenuForRecord;
   final ComfyUIWorkFilter? routeFilter;
+  final ValueChanged<ComfyUIWorkFilter>? onUpdateRouteFilter;
   final VoidCallback clearRouteFilter;
+  final WorkbenchPreviewPickTarget? previewPickTarget;
+  final ComfyUILoraFingerprintIndex? loraFingerprints;
+  final ComfyUIGalleryThumbCache? thumbCache;
   final (int, String)? requestedFolder;
   final bool Function(ComfyUIGenerationRecord) canRestore;
   final List<String> Function(ComfyUIWork) missingModels;
@@ -76,6 +98,7 @@ class _WorkbenchGallery extends StatefulWidget {
   final void Function(String, Set<String>, {Set<String> remove}) setCollection;
   final Future<void> Function(String name, List<ComfyUILora> loras)
   onSaveLoraCombo;
+  final ComfyUILoraFingerprintIndex fingerprints;
   final _WorkbenchGalleryMemory memory;
 
   @override
@@ -121,15 +144,36 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
   GalleryGroupMode? _layoutGroup;
   double? _layoutWidth, _layoutThumbnail, _layoutGutter;
   GalleryTimelineLayout? _cachedLayout;
-  bool _fastScrolling = false;
+  final ValueNotifier<bool> _fastScrolling = ValueNotifier<bool>(false);
+  bool _scrubberDragging = false;
   double _lastScrollOffset = 0;
   int _lastScrollAtUs = 0;
   int _rapidScrollBurstCount = 0;
   Timer? _scrollSettleTimer;
 
+  // Memoized facets and matching lists so hover/scroll/selection rebuilds are O(1).
+  List<ComfyUIWork>? _facetWorks;
+  String? _facetLocale;
+  Map<String, DateTime> _cachedDays = const {};
+  Map<String, String> _cachedDateLabels = const {};
+  Map<String, String> _cachedModelLabels = const {};
+  Map<String, String> _cachedTemplateLabels = const {};
+  Map<String, String> _cachedSourceLabels = const {};
+  Map<String, String> _cachedLoraLabels = const {};
+  int _cachedFavoritesCount = 0;
+  List<ComfyUIWork>? _favCountWorks;
+  Set<String>? _favCountFavorites;
+  List<ComfyUIWork>? _matchesWorks;
+  Set<String>? _matchesFavorites;
+  ComfyUILoraFingerprintIndex? _matchesFingerprints;
+  ComfyUIWorkFilter? _matchesQuery;
+  _GalleryOrder? _matchesOrder;
+  List<ComfyUIWork> _cachedMatches = const [];
+
   @override
   void initState() {
     super.initState();
+    unawaited(widget.thumbCache?.ensureInitialized() ?? Future.value());
     if (widget.requestedFolder case final requested?) {
       _resetFolderFilters(requested.$2);
     }
@@ -192,6 +236,7 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
   @override
   void dispose() {
     _scrollSettleTimer?.cancel();
+    _fastScrolling.dispose();
     _syncMemoryFields();
     _search.removeListener(_syncMemoryFields);
     _scroll.removeListener(_onGalleryScroll);
@@ -207,8 +252,10 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
     final dates = MaterialLocalizations.of(context);
     final theme = Theme.of(context);
     final all = widget.works.items;
-    final days = {for (final work in all) work.dayKey: work.day};
+    _ensureFacetCache(all, l10n, dates);
+    final days = _cachedDays;
     final route = widget.routeFilter;
+    final pickTarget = route != null ? widget.previewPickTarget : null;
     final day = days[_date];
     final query =
         route ??
@@ -237,18 +284,9 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
               ? null
               : ComfyUIWorkStatistics.adjacentDay(day, 1),
         );
-    final matches = widget.works.matching(query, widget.favorites).toList();
-    if (_order == _GalleryOrder.oldest) {
-      matches.sort(
-        (a, b) => (a.localTime?.millisecondsSinceEpoch ?? 0).compareTo(
-          b.localTime?.millisecondsSinceEpoch ?? 0,
-        ),
-      );
-    }
+    final matches = _resolveMatches(query);
     final selected = matches.where((work) => work.id == _selected).firstOrNull;
-    final favorites = all
-        .where((work) => widget.favorites.contains(work.id))
-        .length;
+    final favorites = _resolveFavoritesCount(all);
     final scope = _scope(all.length, favorites);
     return CallbackShortcuts(
       bindings: {
@@ -412,16 +450,42 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
                                             onChanged: (_) => setState(() {}),
                                           ),
                                         )
-                                      : Align(
-                                          alignment:
-                                              AlignmentDirectional.centerStart,
-                                          child: InputChip(
-                                            label: Text(
-                                              _routeLabel(route),
-                                              overflow: TextOverflow.ellipsis,
+                                      : Wrap(
+                                          spacing: 6,
+                                          runSpacing: 6,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            InputChip(
+                                              label: Text(
+                                                _routeLabel(route),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              onDeleted: widget.clearRouteFilter,
                                             ),
-                                            onDeleted: widget.clearRouteFilter,
-                                          ),
+                                            if (route.loraComboLoras != null &&
+                                                widget.onUpdateRouteFilter !=
+                                                    null)
+                                              ChoiceChip(
+                                                key: const ValueKey(
+                                                  'workbench-gallery-combo-exact-toggle',
+                                                ),
+                                                label: Text(
+                                                  route.loraComboExactMatch
+                                                      ? '精确匹配启用 LoRA'
+                                                      : '包含该组合即可',
+                                                ),
+                                                selected:
+                                                    route.loraComboExactMatch,
+                                                onSelected: (_) =>
+                                                    widget.onUpdateRouteFilter!(
+                                                      route.copyWith(
+                                                        loraComboExactMatch: !route
+                                                            .loraComboExactMatch,
+                                                      ),
+                                                    ),
+                                              ),
+                                          ],
                                         ),
                                 ),
                                 if (wide) ..._viewControls(),
@@ -447,6 +511,73 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
                             ),
                             if (!wide)
                               Wrap(spacing: 3, children: _viewControls()),
+                            if (pickTarget case final pick?) ...[
+                              const Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: WorkbenchTokens.rowDivider,
+                              ),
+                              Container(
+                                key: const ValueKey(
+                                  'workbench-gallery-preview-pick-banner',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withValues(alpha: .08),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  spacing: 8,
+                                  children: [
+                                    Icon(
+                                      Icons.photo_filter_outlined,
+                                      size: 16,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        '点击任意图片上的「设为预览图」可设为《${pick.label}》封面',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: UiText.sans(
+                                          12,
+                                          weight: FontWeight.w600,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        ),
+                                      ),
+                                    ),
+                                    OutlinedButton.icon(
+                                      key: const ValueKey(
+                                        'workbench-gallery-preview-pick-back',
+                                      ),
+                                      onPressed: pick.onBack,
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize: const Size(0, 28),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.arrow_back,
+                                        size: 14,
+                                      ),
+                                      label: const Text('返回'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             if (route == null && all.isNotEmpty) ...[
                               const Divider(
                                 height: 1,
@@ -479,12 +610,7 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
                                   'date',
                                   l10n.wbGalleryDate,
                                   _date,
-                                  {
-                                    for (final pair in days.entries)
-                                      pair.key: dates.formatMediumDate(
-                                        pair.value,
-                                      ),
-                                  },
+                                  _cachedDateLabels,
                                   (value) {
                                     _date = value;
                                     _range = null;
@@ -494,45 +620,31 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
                                   'model',
                                   l10n.generation_model,
                                   _model,
-                                  {
-                                    for (final work in all)
-                                      (work.model.isEmpty
-                                          ? _unknownWorkbenchModel
-                                          : work.model): _workModelLabel(
-                                        l10n,
-                                        work.model,
-                                      ),
-                                  },
+                                  _cachedModelLabels,
                                   (value) => _model = value,
                                 ),
                                 _filter(
                                   'template',
                                   l10n.wbTemplate,
                                   _template,
-                                  {
-                                    for (final work in all.where(
-                                      (work) => !work.isExternal,
-                                    ))
-                                      work.template: _templateLabel(l10n, work),
-                                  },
+                                  _cachedTemplateLabels,
                                   (value) => _template = value,
                                 ),
-                                _filter('source', l10n.wbWorkSource, _source, {
-                                  for (final source
-                                      in all
-                                          .map((work) => work.record.source)
-                                          .toSet())
-                                    source.name: _workSourceLabel(l10n, source),
-                                }, (value) => _source = value),
-                                  if (_lora.isNotEmpty ||
-                                      all.any((work) => work.loras.isNotEmpty))
-                                    _filter('lora', l10n.wbGalleryLora, _lora, {
-                                      for (final name
-                                          in all
-                                              .expand((work) => work.loras)
-                                              .toSet())
-                                        name: name,
-                                    }, (value) => _lora = value),
+                                _filter(
+                                  'source',
+                                  l10n.wbWorkSource,
+                                  _source,
+                                  _cachedSourceLabels,
+                                  (value) => _source = value,
+                                ),
+                                if (_lora.isNotEmpty || _cachedLoraLabels.isNotEmpty)
+                                  _filter(
+                                    'lora',
+                                    l10n.wbGalleryLora,
+                                    _lora,
+                                    _cachedLoraLabels,
+                                    (value) => _lora = value,
+                                  ),
                                 ],
                               ),
                             ],
@@ -976,6 +1088,15 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
     );
   }
 
+  VoidCallback? _shareWorkLoras(ComfyUIWork work) {
+    if (work.detailedLoras.isEmpty) return null;
+    return () => unawaited(_showComboShareDialog(
+      context,
+      ComfyUILoraCombo(id: work.id, name: '图片 LoRA 组合', loras: work.detailedLoras),
+      widget.fingerprints,
+    ));
+  }
+
   Future<void> _saveWorkLoraCombo(ComfyUIWork work) async {
     final loras = work.detailedLoras;
     if (loras.isEmpty) return;
@@ -1255,6 +1376,12 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
     final l10n = context.l10n;
     final dates = MaterialLocalizations.of(context);
     if (route.task != null) return l10n.wbAgentLocatedResult;
+    if (route.promptBlockName != null) {
+      return '积木：${route.promptBlockName}';
+    }
+    if (route.loraComboName != null) {
+      return 'LoRA 组合：${route.loraComboName}';
+    }
     if (route.family case final family?) return family.label;
     if (route.model case final model?) return _workModelLabel(l10n, model);
     if (route.resolution case final size?) return _workResolutionLabel(size);
@@ -1274,7 +1401,6 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
     ComfyUIWork work,
     bool sideDetails, {
     int decodeWidth = 280,
-    bool deferImage = false,
   }) {
     final l10n = context.l10n;
     final record = work.record;
@@ -1329,9 +1455,12 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
                       context,
                       globalPosition: details.globalPosition,
                       filePath: record.outputPath,
+                      onShareLoras: _shareWorkLoras(work),
+                      comparison: widget.comparisonForRecord(record),
                       promptText: record.parameters.effectivePositive,
                       onSendToObfuscation: () =>
                           widget.onSendToObfuscation(record),
+                      botSubmenu: widget.botSubmenuForRecord?.call(record),
                       onImportMetadata: widget.canRestore(record)
                           ? () => widget.onRestore(record)
                           : null,
@@ -1342,28 +1471,33 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
               key: ValueKey('workbench-gallery-select-$id'),
               onTap: select,
               onDoubleTap: () => _viewImage(work),
-              child: ColoredBox(
-                color: _workbenchCanvasColor,
-                child: deferImage
-                    ? const SizedBox.expand()
-                    : _workbenchResultImage(
-                        context,
-                        record,
-                        cacheWidth: decodeWidth,
-                        filterQuality: FilterQuality.low,
-                        knownMissing: _isMissing(work),
-                        fit: _view == GalleryViewMode.grid
-                            ? BoxFit.cover
-                            : BoxFit.contain,
-                      ),
+              child: _GalleryWorkThumbnail(
+                record: record,
+                thumbCache: widget.thumbCache,
+                decodeWidth: decodeWidth,
+                fastScrolling: _fastScrolling,
+                knownMissing: _isMissing(work),
+                fit: _view == GalleryViewMode.grid
+                    ? BoxFit.cover
+                    : BoxFit.contain,
               ),
             ),
           ),
         ),
         selected: _multi ? _selection.contains(id) : null,
-        actions: Row(
+        actionsBuilder: (_) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if ((widget.routeFilter != null ? widget.previewPickTarget : null)
+                case final pick?
+                when record.outputPath != null &&
+                    record.outputPath!.trim().isNotEmpty)
+              _quickAction(
+                'pick-preview-$id',
+                '设为预览图',
+                Icons.add_photo_alternate_outlined,
+                () => unawaited(pick.onPick(record.outputPath!.trim())),
+              ),
             _favorite(work),
             _quickAction(
               'collect-$id',
@@ -1575,9 +1709,16 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
                                 context,
                                 globalPosition: details.globalPosition,
                                 filePath: record.outputPath,
+                                onShareLoras: _shareWorkLoras(work),
+                                comparison: widget.comparisonForRecord(
+                                  record, beforeOpen: close,
+                                ),
                                 promptText: record.parameters.effectivePositive,
                                 onSendToObfuscation: () =>
                                     widget.onSendToObfuscation(record),
+                                botSubmenu: widget.botSubmenuForRecord?.call(
+                                  record,
+                                ),
                                 onImportMetadata: canRestore
                                     ? () {
                                         close?.call();
@@ -1729,6 +1870,12 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
                         ),
                       ),
                       _compactIconButton(
+                        key: const ValueKey('workbench-gallery-share-lora-combo'),
+                        tooltip: '分享 LoRA 组合',
+                        icon: const Icon(Icons.share_outlined, size: 16),
+                        onPressed: _shareWorkLoras(work)!,
+                      ),
+                      _compactIconButton(
                         key: const ValueKey(
                           'workbench-gallery-save-lora-combo',
                         ),
@@ -1794,6 +1941,20 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
               alignment: WrapAlignment.end,
               spacing: 6,
               children: [
+                if ((widget.routeFilter != null ? widget.previewPickTarget : null)
+                    case final pick?
+                    when record.outputPath != null &&
+                        record.outputPath!.trim().isNotEmpty)
+                  OutlinedButton.icon(
+                    key: ValueKey('workbench-gallery-details-pick-preview-${work.id}'),
+                    onPressed: () =>
+                        unawaited(pick.onPick(record.outputPath!.trim())),
+                    icon: const Icon(
+                      Icons.add_photo_alternate_outlined,
+                      size: 15,
+                    ),
+                    label: const Text('设为预览图'),
+                  ),
                 if (work.isExternal)
                   TextButton.icon(
                     onPressed: () => _viewImage(work),
@@ -1848,11 +2009,16 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
                     dialogContext,
                     globalPosition: details.globalPosition,
                     filePath: path,
+                    onShareLoras: _shareWorkLoras(work),
+                    comparison: widget.comparisonForRecord(
+                      work.record, beforeOpen: () => Navigator.pop(dialogContext),
+                    ),
                     promptText: params.effectivePositive,
                     onSendToObfuscation: () {
                       Navigator.pop(dialogContext);
                       widget.onSendToObfuscation(work.record);
                     },
+                    botSubmenu: widget.botSubmenuForRecord?.call(work.record),
                     onImportMetadata: widget.canRestore(work.record)
                         ? () {
                             Navigator.pop(dialogContext);
@@ -1873,6 +2039,126 @@ class _WorkbenchGalleryState extends State<_WorkbenchGallery> {
         ),
       ),
     );
+  }
+
+  void _ensureFacetCache(
+    List<ComfyUIWork> all,
+    AppLocalizations l10n,
+    MaterialLocalizations dates,
+  ) {
+    if (identical(_facetWorks, all) && _facetLocale == l10n.localeName) return;
+    final days = <String, DateTime>{};
+    final dateLabels = <String, String>{};
+    final modelLabels = <String, String>{};
+    final templateLabels = <String, String>{};
+    final sourceLabels = <String, String>{};
+    final loraLabels = <String, String>{};
+    for (final work in all) {
+      final dayKey = work.dayKey;
+      if (!days.containsKey(dayKey)) {
+        days[dayKey] = work.day;
+        dateLabels[dayKey] = dates.formatMediumDate(work.day);
+      }
+      final modelKey = work.model.isEmpty ? _unknownWorkbenchModel : work.model;
+      modelLabels.putIfAbsent(
+        modelKey,
+        () => _workModelLabel(l10n, work.model),
+      );
+      if (!work.isExternal) {
+        templateLabels.putIfAbsent(
+          work.template,
+          () => _templateLabel(l10n, work),
+        );
+      }
+      final source = work.record.source;
+      sourceLabels.putIfAbsent(
+        source.name,
+        () => _workSourceLabel(l10n, source),
+      );
+      for (final lora in work.loras) {
+        loraLabels.putIfAbsent(lora, () => lora);
+      }
+    }
+    _facetWorks = all;
+    _facetLocale = l10n.localeName;
+    _cachedDays = days;
+    _cachedDateLabels = dateLabels;
+    _cachedModelLabels = modelLabels;
+    _cachedTemplateLabels = templateLabels;
+    _cachedSourceLabels = sourceLabels;
+    _cachedLoraLabels = loraLabels;
+  }
+
+  int _resolveFavoritesCount(List<ComfyUIWork> all) {
+    if (identical(_favCountWorks, all) &&
+        setEquals(_favCountFavorites, widget.favorites)) {
+      return _cachedFavoritesCount;
+    }
+    var count = 0;
+    for (final work in all) {
+      if (widget.favorites.contains(work.id)) count++;
+    }
+    _favCountWorks = all;
+    _favCountFavorites = Set.of(widget.favorites);
+    _cachedFavoritesCount = count;
+    return count;
+  }
+
+  List<ComfyUIWork> _resolveMatches(ComfyUIWorkFilter query) {
+    if (identical(_matchesWorks, widget.works.items) &&
+        setEquals(_matchesFavorites, widget.favorites) &&
+        identical(_matchesFingerprints, widget.loraFingerprints) &&
+        _sameWorkFilter(_matchesQuery, query) &&
+        _matchesOrder == _order) {
+      return _cachedMatches;
+    }
+    final next = widget.works
+        .matching(
+          query,
+          widget.favorites,
+          loraFingerprints: widget.loraFingerprints,
+        )
+        .toList();
+    if (_order == _GalleryOrder.oldest) {
+      next.sort(
+        (a, b) => (a.localTime?.millisecondsSinceEpoch ?? 0).compareTo(
+          b.localTime?.millisecondsSinceEpoch ?? 0,
+        ),
+      );
+    }
+    _matchesWorks = widget.works.items;
+    _matchesFavorites = Set.of(widget.favorites);
+    _matchesFingerprints = widget.loraFingerprints;
+    _matchesQuery = query;
+    _matchesOrder = _order;
+    _cachedMatches = next;
+    return next;
+  }
+
+  static bool _sameWorkFilter(ComfyUIWorkFilter? a, ComfyUIWorkFilter? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null) return false;
+    return a.task == b.task &&
+        a.model == b.model &&
+        a.family == b.family &&
+        a.folder == b.folder &&
+        setEquals(a.ids, b.ids) &&
+        a.template == b.template &&
+        a.lora == b.lora &&
+        a.loraComboId == b.loraComboId &&
+        a.loraComboName == b.loraComboName &&
+        listEquals(a.loraComboLoras, b.loraComboLoras) &&
+        a.loraComboExactMatch == b.loraComboExactMatch &&
+        a.promptBlockId == b.promptBlockId &&
+        a.promptBlockName == b.promptBlockName &&
+        a.promptBlockText == b.promptBlockText &&
+        a.promptBlockIsNegative == b.promptBlockIsNegative &&
+        a.source == b.source &&
+        a.start == b.start &&
+        a.end == b.end &&
+        a.resolution == b.resolution &&
+        a.favorites == b.favorites &&
+        a.query == b.query;
   }
 }
 
@@ -2010,14 +2296,201 @@ class _BoundedAspectLightboxState extends State<_BoundedAspectLightbox> {
   }
 }
 
+class _GalleryWorkThumbnail extends StatefulWidget {
+  const _GalleryWorkThumbnail({
+    required this.record,
+    required this.thumbCache,
+    required this.decodeWidth,
+    required this.fastScrolling,
+    required this.knownMissing,
+    required this.fit,
+  });
+
+  final ComfyUIGenerationRecord record;
+  final ComfyUIGalleryThumbCache? thumbCache;
+  final int decodeWidth;
+  final ValueListenable<bool> fastScrolling;
+  final bool knownMissing;
+  final BoxFit fit;
+
+  @override
+  State<_GalleryWorkThumbnail> createState() => _GalleryWorkThumbnailState();
+}
+
+class _GalleryWorkThumbnailState extends State<_GalleryWorkThumbnail> {
+  String? _resolvedPath;
+  bool _loading = false;
+  bool _loadFailed = false;
+  int _loadToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.fastScrolling.addListener(_onFastScrollingChanged);
+    _scheduleLoad();
+  }
+
+  @override
+  void didUpdateWidget(covariant _GalleryWorkThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.fastScrolling, widget.fastScrolling)) {
+      oldWidget.fastScrolling.removeListener(_onFastScrollingChanged);
+      widget.fastScrolling.addListener(_onFastScrollingChanged);
+    }
+    if (oldWidget.record.outputPath != widget.record.outputPath ||
+        oldWidget.knownMissing != widget.knownMissing ||
+        oldWidget.thumbCache != widget.thumbCache) {
+      _loadToken++;
+      _resolvedPath = null;
+      _loadFailed = false;
+      _loading = false;
+      _scheduleLoad();
+    }
+  }
+
+  @override
+  void dispose() {
+    _loadToken++;
+    widget.fastScrolling.removeListener(_onFastScrollingChanged);
+    super.dispose();
+  }
+
+  void _onFastScrollingChanged() {
+    if (!widget.fastScrolling.value &&
+        _resolvedPath == null &&
+        !_loadFailed &&
+        !_loading) {
+      _scheduleLoad();
+    }
+  }
+
+  void _scheduleLoad() {
+    if (_loading || _loadFailed || widget.knownMissing) return;
+    final cache = widget.thumbCache;
+    final path = widget.record.outputPath;
+    if (cache == null || !cache.enabled || path == null || path.isEmpty) return;
+    final hit = cache.fastCachedPath(path);
+    if (hit != null) {
+      _resolvedPath = hit;
+      return;
+    }
+    if (widget.fastScrolling.value) return;
+    final token = ++_loadToken;
+    _loading = true;
+    unawaited(_load(cache, path, token));
+  }
+
+  Future<void> _load(
+    ComfyUIGalleryThumbCache cache,
+    String path,
+    int token,
+  ) async {
+    try {
+      final result = await cache.resolve(
+        path,
+        maxDimension: widget.decodeWidth.clamp(240, 360),
+        isStillActive: () =>
+            mounted &&
+            token == _loadToken &&
+            widget.record.outputPath == path &&
+            !widget.fastScrolling.value,
+      );
+      if (!mounted || token != _loadToken || widget.record.outputPath != path) {
+        return;
+      }
+      if (result != null) {
+        setState(() => _resolvedPath = result);
+      } else if (!widget.fastScrolling.value) {
+        setState(() => _loadFailed = true);
+      }
+    } finally {
+      if (token == _loadToken) {
+        _loading = false;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final path = widget.record.outputPath;
+    if (widget.knownMissing || path == null || path.isEmpty) {
+      return ColoredBox(
+        color: _workbenchCanvasColor,
+        child: _workbenchResultImage(
+          context,
+          widget.record,
+          cacheWidth: widget.decodeWidth,
+          filterQuality: FilterQuality.low,
+          knownMissing: widget.knownMissing,
+          fit: widget.fit,
+        ),
+      );
+    }
+
+    final cache = widget.thumbCache;
+    if (cache == null || !cache.enabled) {
+      return ColoredBox(
+        color: _workbenchCanvasColor,
+        child: _workbenchResultImage(
+          context,
+          widget.record,
+          cacheWidth: widget.decodeWidth,
+          filterQuality: FilterQuality.low,
+          knownMissing: widget.knownMissing,
+          fit: widget.fit,
+        ),
+      );
+    }
+
+    final thumbPath = _resolvedPath ?? cache.fastCachedPath(path);
+    if (thumbPath != null) {
+      return ColoredBox(
+        color: _workbenchCanvasColor,
+        child: Image.file(
+          File(thumbPath),
+          fit: widget.fit,
+          filterQuality: FilterQuality.low,
+          errorBuilder: (context, error, stack) => _workbenchResultImage(
+            context,
+            widget.record,
+            cacheWidth: widget.decodeWidth,
+            filterQuality: FilterQuality.low,
+            knownMissing: widget.knownMissing,
+            fit: widget.fit,
+          ),
+        ),
+      );
+    }
+
+    if (_loadFailed && !widget.fastScrolling.value) {
+      return ColoredBox(
+        color: _workbenchCanvasColor,
+        child: _workbenchResultImage(
+          context,
+          widget.record,
+          cacheWidth: widget.decodeWidth,
+          filterQuality: FilterQuality.low,
+          knownMissing: widget.knownMissing,
+          fit: widget.fit,
+        ),
+      );
+    }
+
+    // Keep lightweight placeholder while scrolling or awaiting single native
+    // thumbnail decode so multi-MB PNGs are never double-decoded.
+    return const ColoredBox(color: _workbenchCanvasColor);
+  }
+}
+
 class _GalleryHoverActions extends StatefulWidget {
   const _GalleryHoverActions({
     required this.image,
-    required this.actions,
+    required this.actionsBuilder,
     this.selected,
   });
 
-  final Widget image, actions;
+  final Widget image;
+  final WidgetBuilder actionsBuilder;
   final bool? selected;
 
   @override
@@ -2040,35 +2513,26 @@ class _GalleryHoverActionsState extends State<_GalleryHoverActions> {
           fit: StackFit.expand,
           children: [
             widget.image,
-            Positioned(
-              left: 4,
-              right: 4,
-              bottom: 4,
-              child: IgnorePointer(
-                ignoring: !show,
-                child: ExcludeFocus(
-                  excluding: !show,
-                  child: AnimatedOpacity(
-                    opacity: show ? 1 : 0,
-                    duration: const Duration(milliseconds: 110),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Material(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surface.withValues(alpha: .94),
-                        elevation: 2,
-                        borderRadius: BorderRadius.circular(7),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: widget.actions,
-                        ),
-                      ),
+            if (show)
+              Positioned(
+                left: 4,
+                right: 4,
+                bottom: 4,
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Material(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surface.withValues(alpha: .94),
+                    elevation: 2,
+                    borderRadius: BorderRadius.circular(7),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: widget.actionsBuilder(context),
                     ),
                   ),
                 ),
               ),
-            ),
             if (widget.selected case final selected?)
               Positioned(
                 left: 5,

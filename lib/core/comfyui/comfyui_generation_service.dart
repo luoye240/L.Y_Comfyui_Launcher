@@ -16,10 +16,15 @@ import 'comfyui_url_utils.dart';
 import 'comfyui_websocket_service.dart';
 import 'workflow_template.dart';
 
+/// Owner-selected bytes for a single native workflow input. These are not
+/// encoded into generation history or exposed to an external control client.
+typedef ComfyUIReferenceUpload = ({Uint8List bytes, String extension});
+
 class ComfyUIGenerationTask {
   ComfyUIGenerationTask._(this.id);
 
   final String id;
+  void Function(Uint8List)? onFreshOutput;
   final _result = Completer<ComfyUIGenerationRecord>();
   final _updates = StreamController<ComfyUIGenerationRecord>.broadcast();
   final _progress = StreamController<ComfyUIProgress>.broadcast();
@@ -109,6 +114,8 @@ class ComfyUIGenerationService {
     String? presetId,
     String? presetVersion,
     ComfyUIGenerationCapabilities? capabilities,
+    String? firstPassTaskId,
+    Map<String, ComfyUIReferenceUpload> referenceUploads = const {},
   }) {
     final url = normalizeComfyUIBaseUrl(serverUrl);
     final uri = Uri.parse(url);
@@ -122,6 +129,7 @@ class ComfyUIGenerationService {
     final template = ComfyUITextToImage.templateFor(parameters);
     final draft = ComfyUIGenerationRecord(
       taskId: _uuid.v4(),
+      firstPassTaskId: firstPassTaskId,
       serverUrl: url,
       clientId: _uuid.v4(),
       templateId: template.id,
@@ -134,7 +142,13 @@ class ComfyUIGenerationService {
       status: ComfyUIGenerationStatus.preparing,
       startedAt: DateTime.now().toUtc(),
     );
-    return _run(draft.taskId, (task) => _submit(task, draft, capabilities));
+    final uploads = Map<String, ComfyUIReferenceUpload>.unmodifiable(
+      referenceUploads,
+    );
+    return _run(
+      draft.taskId,
+      (task) => _submit(task, draft, capabilities, uploads),
+    );
   }
 
   /// Read and track an existing task. Resume never submits a workflow.
@@ -225,6 +239,7 @@ class ComfyUIGenerationService {
     ComfyUIGenerationTask task,
     ComfyUIGenerationRecord draft,
     ComfyUIGenerationCapabilities? override,
+    Map<String, ComfyUIReferenceUpload> uploads,
   ) async {
     task._publish(draft);
     final api = _createApi(task, draft);
@@ -237,7 +252,7 @@ class ComfyUIGenerationService {
         final stats = await api.getSystemStats();
         capabilities =
             override ?? ComfyUIGenerationCapabilities.forVersion(stats.version);
-        await _uploadReferences(task, api, workflow, draft.parameters);
+        await _uploadReferences(task, api, workflow, draft.parameters, uploads);
         if (task._stop || task._cancel) {
           return draft.update(
             status: ComfyUIGenerationStatus.cancelled,
@@ -264,6 +279,7 @@ class ComfyUIGenerationService {
       final allocatedId = capabilities.clientPromptId ? _uuid.v4() : null;
       var record = ComfyUIGenerationRecord(
         taskId: draft.taskId,
+        firstPassTaskId: draft.firstPassTaskId,
         serverUrl: draft.serverUrl,
         clientId: draft.clientId,
         templateId: draft.templateId,
@@ -335,14 +351,33 @@ class ComfyUIGenerationService {
     ComfyUIApiService api,
     Map<String, dynamic> graph,
     ComfyUITextToImageParameters parameters,
+    Map<String, ComfyUIReferenceUpload> uploads,
   ) async {
     final slots = ComfyUITextToImage.referenceSlots(
       parameters.importedWorkflow,
       graph,
     );
+    if (!slots.map((slot) => slot.id).toSet().containsAll(uploads.keys)) {
+      throw const ComfyUIWorkflowValidationException(
+        'reference',
+        'Reference is not an active workflow input.',
+      );
+    }
     if (slots.isEmpty) return;
-    final files = <(WorkflowSlot, File)>[];
+    final files = <(WorkflowSlot, File?, ComfyUIReferenceUpload?)>[];
     for (final slot in slots) {
+      if (uploads[slot.id] case final upload?) {
+        if (!{'.png', '.jpg', '.jpeg', '.webp'}.contains(upload.extension) ||
+            upload.bytes.isEmpty ||
+            upload.bytes.lengthInBytes > (25 << 20)) {
+          throw ComfyUIWorkflowValidationException(
+            '#${slot.nodeId}.${slot.field}',
+            'Invalid approved reference image.',
+          );
+        }
+        files.add((slot, null, upload));
+        continue;
+      }
       final path = parameters.referenceImages[slot.id];
       // A runtime switch may use its original server image. The final
       // instance validation still checks that the filename is available.
@@ -353,7 +388,7 @@ class ComfyUIGenerationService {
           'Select a reference image that exists on this computer.',
         );
       }
-      files.add((slot, File(path)));
+      files.add((slot, File(path), null));
     }
     if (files.isEmpty) return;
     await ComfyUITextToImage.validateInstance(
@@ -362,9 +397,9 @@ class ComfyUIGenerationService {
       parameters,
       allowUnselectedReferences: true,
     );
-    for (final (index, (slot, file)) in files.indexed) {
+    for (final (index, (slot, file, upload)) in files.indexed) {
       if (task._stop || task._cancel) return;
-      final bytes = await file.readAsBytes();
+      final bytes = upload?.bytes ?? await file!.readAsBytes();
       if (bytes.isEmpty) {
         throw ComfyUIWorkflowValidationException(
           '#${slot.nodeId}.${slot.field}',
@@ -374,7 +409,8 @@ class ComfyUIGenerationService {
       if (task._stop || task._cancel) return;
       final name = await api.uploadImage(
         imageBytes: bytes,
-        filename: 'workbench-${task.id}-$index${p.extension(file.path)}',
+        filename:
+            'workbench-${task.id}-$index${upload?.extension ?? p.extension(file!.path)}',
         overwrite: false,
         includeSubfolder: true,
       );
@@ -685,7 +721,7 @@ class ComfyUIGenerationService {
     var ref = refs.single;
     String outputPath = store.imageFile(record.taskId).path;
     final resolvePath = resolveLocalOutputPath;
-    if (resolvePath != null) {
+    if (resolvePath != null && task.onFreshOutput == null) {
       final candidates = <ComfyUIHistoryImageRef>[
         if (ref.type == 'output') ref,
         if (ref.type != 'output')
@@ -740,6 +776,8 @@ class ComfyUIGenerationService {
       }
       _validateImage(bytes, record.parameters);
       await store.saveImage(record.taskId, bytes);
+      task.onFreshOutput?.call(bytes);
+      task.onFreshOutput = null;
     }
     final finishedAt = DateTime.now().toUtc();
     final elapsedMs = record.startedAt == null

@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import 'comfyui_lora_fingerprint.dart';
+
 String comfyUILoraPath(String name) =>
     name.replaceAll('\\', '/').replaceFirst(RegExp(r'^\./'), '');
 
@@ -12,6 +14,8 @@ class ComfyUILoraPreview {
     this.baseModel,
     this.triggerWords = const [],
     this.updatedAt,
+    this.sha256,
+    this.relativePath,
   });
 
   final String? displayName;
@@ -19,6 +23,8 @@ class ComfyUILoraPreview {
   final String? baseModel;
   final List<String> triggerWords;
   final int? updatedAt;
+  final String? sha256;
+  final String? relativePath;
 }
 
 class ComfyUILoraPreviews {
@@ -113,6 +119,17 @@ class ComfyUILoraPreviews {
     ].join('/');
   }
 
+  Future<List<({String path, String? sha256})>> loadFingerprints() async =>
+      extractFingerprints(await (_listing ??= _loadEntries()));
+
+  List<({String path, String? sha256})> extractFingerprints(
+    Iterable<Map> entries,
+  ) => [
+    for (final entry in entries)
+      if (_relativePath(entry) case final path?)
+        (path: path, sha256: extractComfyUILoraSha256(entry)),
+  ];
+
   ComfyUILoraPreview? cachedPreview(String name) =>
       _resolved[name] ?? _resolved[comfyUILoraPath(name)];
 
@@ -147,6 +164,8 @@ class ComfyUILoraPreviews {
                   : null,
               triggerWords: _extractTriggerWords(entry),
               updatedAt: _extractUpdatedAt(entry),
+              sha256: extractComfyUILoraSha256(entry),
+              relativePath: relative,
             ),
           );
     }

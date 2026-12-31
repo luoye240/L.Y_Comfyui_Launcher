@@ -37336,6 +37336,1404 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Multiple instructions configured; add, toggle, edit, or remove individual items in the Agent panel Instructions tab.'**
   String get wbAgentManagedInPanelHint;
+
+  /// No description provided for @wbCompareNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with current image'**
+  String get wbCompareNow;
+
+  /// No description provided for @wbComparePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as baseline A'**
+  String get wbComparePin;
+
+  /// No description provided for @wbCompareUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear baseline'**
+  String get wbCompareUnpin;
+
+  /// No description provided for @wbCompareWithA.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with A'**
+  String get wbCompareWithA;
+
+  /// No description provided for @wbCompareGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to experiment'**
+  String get wbCompareGroup;
+
+  /// No description provided for @wbCompareLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from experiment'**
+  String get wbCompareLeave;
+
+  /// No description provided for @wbCompareExperiments.
+  ///
+  /// In en, this message translates to:
+  /// **'Experiment'**
+  String get wbCompareExperiments;
+
+  /// No description provided for @wbCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'History comparison'**
+  String get wbCompareTitle;
+
+  /// No description provided for @wbCompareFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass 1'**
+  String get wbCompareFirst;
+
+  /// No description provided for @wbCompareSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass 2'**
+  String get wbCompareSecond;
+
+  /// No description provided for @wbCompareSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap A and B'**
+  String get wbCompareSwap;
+
+  /// No description provided for @wbCompareOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes only'**
+  String get wbCompareOnly;
+
+  /// No description provided for @wbCompareUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get wbCompareUnknown;
+
+  /// No description provided for @wbCompareAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not loaded'**
+  String get wbCompareAbsent;
+
+  /// No description provided for @wbCompareEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Known settings match'**
+  String get wbCompareEmpty;
+
+  /// No description provided for @wbCompareCaution.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple changes. Effects may be combined.'**
+  String get wbCompareCaution;
+
+  /// No description provided for @wbComparePartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete settings · view only'**
+  String get wbComparePartial;
+
+  /// No description provided for @wbCompareVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Test change'**
+  String get wbCompareVerify;
+
+  /// No description provided for @wbCompareConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate once using A, replacing only this setting.'**
+  String get wbCompareConfirm;
+
+  /// No description provided for @wbCompareReuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reuse A’s reference inputs on the current ComfyUI server.'**
+  String get wbCompareReuse;
+
+  /// No description provided for @wbCompareBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reproduce this change. Check workflow, models and inputs.'**
+  String get wbCompareBlocked;
+
+  /// No description provided for @wbCompareQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Test submitted. The result will be compared with A.'**
+  String get wbCompareQueued;
+
+  /// No description provided for @wbCompareDenoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Denoise'**
+  String get wbCompareDenoise;
+
+  /// No description provided for @wbCompareRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Same fingerprint, different name'**
+  String get wbCompareRename;
+
+  /// No description provided for @wbCompareInput.
+  ///
+  /// In en, this message translates to:
+  /// **'First-pass input'**
+  String get wbCompareInput;
+
+  /// No description provided for @wbCompareInputDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Different inputs. Test a pass 2 setting with A’s input.'**
+  String get wbCompareInputDiff;
+
+  /// No description provided for @wbCompareDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'Different snapshot'**
+  String get wbCompareDifferent;
+
+  /// No description provided for @wbCompareSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Wipe'**
+  String get wbCompareSplit;
+
+  /// No description provided for @wbCompareSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Side by side'**
+  String get wbCompareSide;
+
+  /// No description provided for @wbCompareSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Single'**
+  String get wbCompareSingle;
+
+  /// No description provided for @wbCompareLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock divider'**
+  String get wbCompareLock;
+
+  /// No description provided for @wbCompareUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock divider'**
+  String get wbCompareUnlock;
+
+  /// No description provided for @wbCompareShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show settings'**
+  String get wbCompareShow;
+
+  /// No description provided for @wbCompareHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide settings'**
+  String get wbCompareHide;
+
+  /// No description provided for @wbComparePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another completed image'**
+  String get wbComparePick;
+
+  /// No description provided for @wbCompareSameSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved settings only'**
+  String get wbCompareSameSource;
+
+  /// No description provided for @wbCompareTestResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Test result'**
+  String get wbCompareTestResult;
+
+  /// No description provided for @lyControlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'External agents'**
+  String get lyControlTitle;
+
+  /// No description provided for @lyControlEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable for this session'**
+  String get lyControlEnable;
+
+  /// No description provided for @lyControlStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop access and request cancellation of external jobs'**
+  String get lyControlStop;
+
+  /// No description provided for @lyControlScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get lyControlScope;
+
+  /// No description provided for @lyControlNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Local only. Apply permissions while active. Stopping a session revokes its token. Clients in the same session share a budget.'**
+  String get lyControlNotice;
+
+  /// No description provided for @lyControlModels.
+  ///
+  /// In en, this message translates to:
+  /// **'List models, samplers and schedulers'**
+  String get lyControlModels;
+
+  /// No description provided for @lyControlFlows.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect workflow catalogue'**
+  String get lyControlFlows;
+
+  /// No description provided for @lyControlLoras.
+  ///
+  /// In en, this message translates to:
+  /// **'List and use all LoRAs'**
+  String get lyControlLoras;
+
+  /// No description provided for @lyControlCombos.
+  ///
+  /// In en, this message translates to:
+  /// **'List all LoRA combinations and weights'**
+  String get lyControlCombos;
+
+  /// No description provided for @lyControlGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow generation on the connected ComfyUI server'**
+  String get lyControlGenerate;
+
+  /// No description provided for @lyControlBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Job budget'**
+  String get lyControlBudget;
+
+  /// No description provided for @lyControlRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs remaining'**
+  String get lyControlRemaining;
+
+  /// No description provided for @lyControlPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'History and private records stay local. Select references separately. Style sessions can access new thumbnails. Generation settings go to ComfyUI.'**
+  String get lyControlPrivate;
+
+  /// No description provided for @lyControlPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Local port'**
+  String get lyControlPort;
+
+  /// No description provided for @lyControlFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to start. Check port availability and authorization settings.'**
+  String get lyControlFailed;
+
+  /// No description provided for @lyControlScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorized by startup script. Use the original terminal. Stop to authorize here.'**
+  String get lyControlScript;
+
+  /// No description provided for @lyControlConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Client setup'**
+  String get lyControlConnect;
+
+  /// No description provided for @lyControlCopyToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy session token'**
+  String get lyControlCopyToken;
+
+  /// No description provided for @lyControlCopyCli.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy PowerShell commands'**
+  String get lyControlCopyCli;
+
+  /// No description provided for @lyControlGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy setup: copy the token into a hidden PowerShell prompt only if you need the environment-based CLI. For DSH use paired local MCP above.'**
+  String get lyControlGuide;
+
+  /// No description provided for @lyControlClients.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent clients (self-reported)'**
+  String get lyControlClients;
+
+  /// No description provided for @lyControlAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity (last 100 requests)'**
+  String get lyControlAudit;
+
+  /// No description provided for @lyControlEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests yet'**
+  String get lyControlEmpty;
+
+  /// No description provided for @lyControlCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy failed'**
+  String get lyControlCopyFailed;
+
+  /// No description provided for @lyControlMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Client missing. Check the tools directory in the package.'**
+  String get lyControlMissing;
+
+  /// No description provided for @kbTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA knowledge'**
+  String get kbTitle;
+
+  /// No description provided for @kbRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read shared public metadata and AI notes'**
+  String get kbRead;
+
+  /// No description provided for @kbResearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Request permitted online lookups'**
+  String get kbResearch;
+
+  /// No description provided for @kbAnnotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Append AI notes without replacing sources'**
+  String get kbAnnotate;
+
+  /// No description provided for @kbSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get kbSource;
+
+  /// No description provided for @kbUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown source'**
+  String get kbUnknown;
+
+  /// No description provided for @kbPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private model'**
+  String get kbPrivate;
+
+  /// No description provided for @kbRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed or archived'**
+  String get kbRemoved;
+
+  /// No description provided for @kbSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-trained'**
+  String get kbSelf;
+
+  /// No description provided for @kbWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Other website'**
+  String get kbWeb;
+
+  /// No description provided for @kbAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get kbAuthor;
+
+  /// No description provided for @kbOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original name'**
+  String get kbOriginal;
+
+  /// No description provided for @kbLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Source URL (use the model repository root for Hugging Face)'**
+  String get kbLink;
+
+  /// No description provided for @kbNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Original description or notes (local only)'**
+  String get kbNotes;
+
+  /// No description provided for @kbWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested weight'**
+  String get kbWeight;
+
+  /// No description provided for @kbBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Base model'**
+  String get kbBase;
+
+  /// No description provided for @kbObserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Local experiment notes'**
+  String get kbObserved;
+
+  /// No description provided for @kbHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose model, read training metadata and calculate SHA-256'**
+  String get kbHeader;
+
+  /// No description provided for @kbNoHash.
+  ///
+  /// In en, this message translates to:
+  /// **'No full hash yet. Offline notes are available.'**
+  String get kbNoHash;
+
+  /// No description provided for @kbImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import text notes'**
+  String get kbImport;
+
+  /// No description provided for @kbOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow online lookup for this model'**
+  String get kbOnline;
+
+  /// No description provided for @kbShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share public metadata and AI notes with external agents'**
+  String get kbShare;
+
+  /// No description provided for @kbPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Civitai receives the model hash. Hugging Face receives only the repository name. No file uploads. Private models stay offline and unshared.'**
+  String get kbPrivacy;
+
+  /// No description provided for @kbLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and look up (cache first)'**
+  String get kbLookup;
+
+  /// No description provided for @kbRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and refresh online'**
+  String get kbRefresh;
+
+  /// No description provided for @kbPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached public metadata'**
+  String get kbPublic;
+
+  /// No description provided for @kbAI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI notes (unverified)'**
+  String get kbAI;
+
+  /// No description provided for @kbMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Hash verified'**
+  String get kbMatched;
+
+  /// No description provided for @kbUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified match'**
+  String get kbUnverified;
+
+  /// No description provided for @kbMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No public match'**
+  String get kbMissing;
+
+  /// No description provided for @kbError.
+  ///
+  /// In en, this message translates to:
+  /// **'Lookup failed. Existing data retained.'**
+  String get kbError;
+
+  /// No description provided for @kbInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the file, hash, source URL and permissions.'**
+  String get kbInvalid;
+
+  /// No description provided for @kbTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Training metadata (frequent tags are not necessarily triggers)'**
+  String get kbTraining;
+
+  /// No description provided for @labTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA lab'**
+  String get labTitle;
+
+  /// No description provided for @labSweep.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight sweep'**
+  String get labSweep;
+
+  /// No description provided for @labOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get labOff;
+
+  /// No description provided for @labAblate.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable one at a time'**
+  String get labAblate;
+
+  /// No description provided for @labHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reuse the history seed and settings. Each trial starts from A. Up to 12 new images, weights −2 to 2.'**
+  String get labHint;
+
+  /// No description provided for @labStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get labStart;
+
+  /// No description provided for @labStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop after current'**
+  String get labStop;
+
+  /// No description provided for @labSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to LoRA profiles'**
+  String get labSave;
+
+  /// No description provided for @labSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get labSaved;
+
+  /// No description provided for @labAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarize with AI'**
+  String get labAi;
+
+  /// No description provided for @labSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send only this text to the current model'**
+  String get labSend;
+
+  /// No description provided for @labTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred,Sharper lines,Richer colors,Softer,More detail,Stronger style,Layout shift,Artifacts'**
+  String get labTags;
+
+  /// No description provided for @labError.
+  ///
+  /// In en, this message translates to:
+  /// **'Check weights and count. Select a complete record with editable active LoRAs.'**
+  String get labError;
+
+  /// No description provided for @labBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for an idle queue and connect to the original server.'**
+  String get labBusy;
+
+  /// No description provided for @labFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial interrupted. Completed results kept.'**
+  String get labFailed;
+
+  /// No description provided for @labAiError.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the agent HTTP model and connection.'**
+  String get labAiError;
+
+  /// No description provided for @styleScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Style iteration (new results only). Thumbnails may reach external models.'**
+  String get styleScope;
+
+  /// No description provided for @styleLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Style matching'**
+  String get styleLoop;
+
+  /// No description provided for @stylePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause new jobs and previews'**
+  String get stylePause;
+
+  /// No description provided for @styleResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume iterations'**
+  String get styleResume;
+
+  /// No description provided for @effectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo effects'**
+  String get effectTitle;
+
+  /// No description provided for @effectSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same order and weights'**
+  String get effectSame;
+
+  /// No description provided for @effectVariant.
+  ///
+  /// In en, this message translates to:
+  /// **'Different weights or order'**
+  String get effectVariant;
+
+  /// No description provided for @effectPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Example'**
+  String get effectPin;
+
+  /// No description provided for @effectScenes.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait,Full body,Group,Landscape,Architecture,Still life,Other'**
+  String get effectScenes;
+
+  /// No description provided for @effectEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Same recipe ratings by scene'**
+  String get effectEvidence;
+
+  /// No description provided for @effectMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'History unavailable or combo changed'**
+  String get effectMissing;
+
+  /// No description provided for @effectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only enabled LoRAs are matched. Star examples and select two to compare. Variants are counted separately.'**
+  String get effectHint;
+
+  /// No description provided for @effectEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches yet. Apply the combo and generate an image.'**
+  String get effectEmpty;
+
+  /// No description provided for @effectScene.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene'**
+  String get effectScene;
+
+  /// No description provided for @effectRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this rating'**
+  String get effectRemove;
+
+  /// No description provided for @lyGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent instructions'**
+  String get lyGuideTitle;
+
+  /// No description provided for @lyCommandsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CLI / MCP reference'**
+  String get lyCommandsTitle;
+
+  /// No description provided for @lyGuideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy or edit the handoff instructions. These words do not grant permissions.'**
+  String get lyGuideHint;
+
+  /// No description provided for @lyFindCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a command or parameter'**
+  String get lyFindCommand;
+
+  /// No description provided for @lyHelpFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read or save the local guide.'**
+  String get lyHelpFailed;
+
+  /// No description provided for @lyPairDsh.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair DSH'**
+  String get lyPairDsh;
+
+  /// No description provided for @lyForgetDsh.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpair DSH'**
+  String get lyForgetDsh;
+
+  /// No description provided for @lyPairTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust this Windows user to use the locally paired bridge while a workbench session is open? Do not use a shared Windows account.'**
+  String get lyPairTrust;
+
+  /// No description provided for @lyForgetWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'End this workbench control session and forget the local pairing? DSH itself will not be restarted.'**
+  String get lyForgetWarn;
+
+  /// No description provided for @lyApplyScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply permissions now'**
+  String get lyApplyScope;
+
+  /// No description provided for @lyScopeApplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the displayed permissions for the current session? New calls use them immediately; work already submitted to ComfyUI may finish.'**
+  String get lyScopeApplyHint;
+
+  /// No description provided for @lyFlowGrants.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow and sampler permissions'**
+  String get lyFlowGrants;
+
+  /// No description provided for @lyFlowGrantHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported workflows and exposed sampling fields start enabled. Expand a workflow to set exceptions.'**
+  String get lyFlowGrantHint;
+
+  /// No description provided for @lyScopeRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Effective permission revision'**
+  String get lyScopeRevision;
+
+  /// No description provided for @lyDshTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek Harness · local MCP'**
+  String get lyDshTitle;
+
+  /// No description provided for @lyDshPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Local bridge paired'**
+  String get lyDshPaired;
+
+  /// No description provided for @lyDshUnpaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Local bridge not paired'**
+  String get lyDshUnpaired;
+
+  /// No description provided for @lyDshSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure a stdio MCP server once in DSH. Use the command and arguments below, without an environment token. After opening or switching a workbench session, ask for ly_status first.'**
+  String get lyDshSetup;
+
+  /// No description provided for @lyDshCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy stdio MCP setup'**
+  String get lyDshCopy;
+
+  /// No description provided for @lyLoraList.
+  ///
+  /// In en, this message translates to:
+  /// **'LoRA library'**
+  String get lyLoraList;
+
+  /// No description provided for @lyLoraPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge defaults'**
+  String get lyLoraPolicy;
+
+  /// No description provided for @lyLoraPolicyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Defaults apply to new items without initiating network requests. Existing overrides remain. Private data is not shared.'**
+  String get lyLoraPolicyHelp;
+
+  /// No description provided for @lyLoraCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing profiles: inherited / overridden / private'**
+  String get lyLoraCounts;
+
+  /// No description provided for @lyLoraLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Also inherit ambiguous legacy flags (overwrites those old choices)'**
+  String get lyLoraLegacy;
+
+  /// No description provided for @lyWorkflowRecipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow configurations'**
+  String get lyWorkflowRecipes;
+
+  /// No description provided for @lyWorkflowRecipeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this workflow’s configurations are shown. Captures ordered LoRAs, weights and samplers, never prompts.'**
+  String get lyWorkflowRecipeHint;
+
+  /// No description provided for @lyRecipeDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This name already exists'**
+  String get lyRecipeDuplicate;
+
+  /// No description provided for @lyRecipeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not applied: required nodes or LoRAs are unavailable'**
+  String get lyRecipeUnavailable;
+
+  /// No description provided for @lyConfirmRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace unsaved LoRAs and sampling settings? Both prompts stay untouched.'**
+  String get lyConfirmRecipe;
+
+  /// No description provided for @lyDirectOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant all fields'**
+  String get lyDirectOn;
+
+  /// No description provided for @lyDirectOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get lyDirectOff;
+
+  /// No description provided for @lyDirectIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted, execution blocked'**
+  String get lyDirectIssue;
+
+  /// No description provided for @lyDirectReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted for this session · all editable fields'**
+  String get lyDirectReady;
+
+  /// No description provided for @lyDirectStaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies on session start'**
+  String get lyDirectStaged;
+
+  /// No description provided for @lyDirectNeedGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow granted. Enable generation.'**
+  String get lyDirectNeedGenerate;
+
+  /// No description provided for @lyDirectNeedRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Granted. Select a reference image.'**
+  String get lyDirectNeedRef;
+
+  /// No description provided for @lyDirectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant all fields allows this session to run local custom nodes and embedded LoRAs. Only grant trusted workflows. References are separate.'**
+  String get lyDirectHint;
+
+  /// No description provided for @lyUiOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get lyUiOverview;
+
+  /// No description provided for @lyUiFlows.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflows'**
+  String get lyUiFlows;
+
+  /// No description provided for @lyUiResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get lyUiResources;
+
+  /// No description provided for @lyUiConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get lyUiConnect;
+
+  /// No description provided for @lyUiActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get lyUiActivity;
+
+  /// No description provided for @lyUiLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get lyUiLive;
+
+  /// No description provided for @lyUiDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get lyUiDraft;
+
+  /// No description provided for @lyUiNext.
+  ///
+  /// In en, this message translates to:
+  /// **'On start'**
+  String get lyUiNext;
+
+  /// No description provided for @lyUiSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or ID'**
+  String get lyUiSearch;
+
+  /// No description provided for @lyUiEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching workflows'**
+  String get lyUiEmpty;
+
+  /// No description provided for @lyUiStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop session'**
+  String get lyUiStop;
+
+  /// No description provided for @lyUiPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get lyUiPause;
+
+  /// No description provided for @lyUiReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to generate'**
+  String get lyUiReady;
+
+  /// No description provided for @lyUiBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get lyUiBlocked;
+
+  /// No description provided for @lyUiOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'ComfyUI disconnected'**
+  String get lyUiOffline;
+
+  /// No description provided for @lyUiChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Workflow or server changed. Grant access again.'**
+  String get lyUiChanged;
+
+  /// No description provided for @lyUiNoBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget exhausted'**
+  String get lyUiNoBudget;
+
+  /// No description provided for @lyUiIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle'**
+  String get lyUiIdle;
+
+  /// No description provided for @lyUiReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting review'**
+  String get lyUiReview;
+
+  /// No description provided for @lyUiDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get lyUiDone;
+
+  /// No description provided for @lyUiBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best result'**
+  String get lyUiBest;
+
+  /// No description provided for @lyUiSampling.
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling parameters'**
+  String get lyUiSampling;
+
+  /// No description provided for @lyUiInputs.
+  ///
+  /// In en, this message translates to:
+  /// **'Inputs and configuration'**
+  String get lyUiInputs;
+
+  /// No description provided for @lyUiGrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Full grant'**
+  String get lyUiGrant;
+
+  /// No description provided for @lyUiNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation disabled'**
+  String get lyUiNone;
+
+  /// No description provided for @lyUiStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Style iteration only'**
+  String get lyUiStyle;
+
+  /// No description provided for @lyUiMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation'**
+  String get lyUiMode;
+
+  /// No description provided for @lyUiLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Round limit reached'**
+  String get lyUiLimit;
+
+  /// No description provided for @lyUiMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached'**
+  String get lyUiMatched;
+
+  /// No description provided for @lyUiPlateau.
+  ///
+  /// In en, this message translates to:
+  /// **'Plateau reached'**
+  String get lyUiPlateau;
+
+  /// No description provided for @lyUiScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions changed'**
+  String get lyUiScope;
+
+  /// No description provided for @lyUiFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Iteration failed'**
+  String get lyUiFailed;
+
+  /// No description provided for @lyUiPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get lyUiPaused;
+
+  /// No description provided for @lyHubLab.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab'**
+  String get lyHubLab;
+
+  /// No description provided for @lyHubRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Experiments'**
+  String get lyHubRecords;
+
+  /// No description provided for @lyHubProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles'**
+  String get lyHubProfiles;
+
+  /// No description provided for @lyHubInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncatalogued'**
+  String get lyHubInbox;
+
+  /// No description provided for @lyHubWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'View works'**
+  String get lyHubWorks;
+
+  /// No description provided for @lyHubChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a work as the baseline'**
+  String get lyHubChoose;
+
+  /// No description provided for @lyHubNoWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to generation and create a baseline image first.'**
+  String get lyHubNoWork;
+
+  /// No description provided for @lyHubNoProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved profile'**
+  String get lyHubNoProfile;
+
+  /// No description provided for @lyHubInspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect'**
+  String get lyHubInspect;
+
+  /// No description provided for @lyHubTested.
+  ///
+  /// In en, this message translates to:
+  /// **'Tested'**
+  String get lyHubTested;
+
+  /// No description provided for @lyHubUntested.
+  ///
+  /// In en, this message translates to:
+  /// **'Untested'**
+  String get lyHubUntested;
+
+  /// No description provided for @lyHubCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected for comparison'**
+  String get lyHubCompare;
+
+  /// No description provided for @lyHubAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to generation'**
+  String get lyHubAdded;
+
+  /// No description provided for @lyTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get lyTools;
+
+  /// No description provided for @lyPrism.
+  ///
+  /// In en, this message translates to:
+  /// **'Prism tank'**
+  String get lyPrism;
+
+  /// No description provided for @lyReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved for a future release'**
+  String get lyReserved;
+
+  /// No description provided for @lyPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas presets'**
+  String get lyPreset;
+
+  /// No description provided for @lyExcludeNai.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclude NAI'**
+  String get lyExcludeNai;
+
+  /// No description provided for @lyArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved by AI'**
+  String get lyArchived;
+
+  /// No description provided for @lyCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Public info cached'**
+  String get lyCached;
+
+  /// No description provided for @lyIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Model description'**
+  String get lyIntro;
+
+  /// No description provided for @lyProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual description protected on refresh'**
+  String get lyProtected;
+
+  /// No description provided for @lyCandidate.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested description'**
+  String get lyCandidate;
+
+  /// No description provided for @lyAdopt.
+  ///
+  /// In en, this message translates to:
+  /// **'Use suggestion'**
+  String get lyAdopt;
+
+  /// No description provided for @lyKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my description'**
+  String get lyKeep;
+
+  /// No description provided for @lyIntroHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved edits take priority. Source notes are kept separately.'**
+  String get lyIntroHint;
+
+  /// No description provided for @lyNoIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'No description yet. Add your own.'**
+  String get lyNoIntro;
+
+  /// No description provided for @lyPrior.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous manual description'**
+  String get lyPrior;
+
+  /// No description provided for @lySingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Single LoRA'**
+  String get lySingle;
+
+  /// No description provided for @lySeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Ungroup'**
+  String get lySeparate;
+
+  /// No description provided for @lyGroupRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this group from the current setup? The saved preset will stay in your library.'**
+  String get lyGroupRemove;
+
+  /// No description provided for @lySkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip duplicates'**
+  String get lySkip;
+
+  /// No description provided for @lyRes.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get lyRes;
+
+  /// No description provided for @lyRememberSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Save current size'**
+  String get lyRememberSize;
+
+  /// No description provided for @lySizeFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved sizes full. Manage them in Region Control.'**
+  String get lySizeFull;
+
+  /// No description provided for @lyLensFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot load LoRA Lens. Check the WebView2 runtime.'**
+  String get lyLensFail;
+
+  /// No description provided for @lyAdjusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get lyAdjusted;
 }
 
 class _AppLocalizationsDelegate

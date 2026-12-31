@@ -68,6 +68,7 @@ class ComfyUIGenerationRecord {
     this.durationMs,
     this.historyDateEstimated = false,
     this.missingParameters = const {},
+    this.firstPassTaskId,
   });
 
   final String taskId;
@@ -93,6 +94,9 @@ class ComfyUIGenerationRecord {
   final int? durationMs;
   final bool historyDateEstimated;
   final Set<String> missingParameters;
+
+  /// The exact upstream task for a chained second pass. Legacy records are unlinked.
+  final String? firstPassTaskId;
 
   ComfyUIGenerationRecord update({
     required ComfyUIGenerationStatus status,
@@ -132,10 +136,12 @@ class ComfyUIGenerationRecord {
     durationMs: durationMs ?? this.durationMs,
     historyDateEstimated: historyDateEstimated ?? this.historyDateEstimated,
     missingParameters: missingParameters,
+    firstPassTaskId: firstPassTaskId,
   );
 
   Map<String, Object?> toJson() => {
     'task_id': taskId,
+    if (firstPassTaskId != null) 'first_pass_task_id': firstPassTaskId,
     'server_url': serverUrl,
     'client_id': clientId,
     'template_id': templateId,
@@ -188,6 +194,7 @@ class ComfyUIGenerationRecord {
     };
     return ComfyUIGenerationRecord(
       taskId: json['task_id'] as String,
+      firstPassTaskId: json['first_pass_task_id'] as String?,
       serverUrl: json['server_url'] as String,
       clientId: json['client_id'] as String,
       templateId: json['template_id'] as String,

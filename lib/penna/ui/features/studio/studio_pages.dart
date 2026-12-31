@@ -414,6 +414,102 @@ extension StudioPages on StudioViewModel {
   /// 眼前这页的名字(Agent 写成稿时起的,或用户改的),存档案库时先填进名称。
   String get pageName => _pages[_page].name;
 
+  ArchivedDraft? archiveDraftOf(DraftPage page) {
+    if (!dualPass &&
+        page.pass2Blocks.isEmpty &&
+        !page.blocks.any((b) => b.pinned)) {
+      return null;
+    }
+    return (
+      first: List<ArchivedBlock>.unmodifiable(page.blocks),
+      second: List<ArchivedBlock>.unmodifiable(page.pass2Blocks),
+      dualPass: dualPass,
+      samePrompts: dualPass && samePrompts,
+    );
+  }
+
+  String archiveTextOf(DraftPage page) {
+    final first = _joined(labels: true, blocks: page.blocks);
+    return first.trim().isNotEmpty
+        ? first
+        : _joined(labels: true, blocks: page.pass2Blocks);
+  }
+
+  /// Preserve the original page and its pending changes when opening a pair.
+  String? restoreArchivedPage(
+    ArchiveEntry entry, {
+    bool newSeries = false,
+    bool seriesPage = false,
+  }) {
+    final draft = entry.draft;
+    if (draft == null && !seriesPage) {
+      return restorePrompt((
+        time: entry.time,
+        text: entry.text,
+      ), title: tr('档案库'));
+    }
+    final problem = addPage(newSeries: newSeries);
+    if (problem != null) return problem;
+    final cut = entry.title.indexOf(' · ');
+    if (entry.title.isNotEmpty) {
+      renamePage(
+        pageIndex,
+        cut < 0 ? entry.title : entry.title.substring(cut + 3).trim(),
+      );
+    }
+    if (draft == null) {
+      return sendToDraft((
+        time: entry.time,
+        text: entry.text,
+      ), title: tr('档案库'));
+    }
+    if (draft.dualPass || draft.second.isNotEmpty) {
+      if (!dualPass) {
+        onEnableDualPass?.call();
+        if (!dualPass) {
+          syncDualPassState(enabled: true, samePrompts: draft.samePrompts);
+        }
+      }
+      setSamePromptsFromPane(draft.samePrompts);
+    }
+    switchEditingPass(1, emitCallback: true);
+    _blocks = draft.first;
+    _altBlocks = draft.second;
+    if (_blocks.isEmpty && !samePrompts && _altBlocks.isNotEmpty) {
+      switchEditingPass(2, emitCallback: true);
+    }
+    _changed();
+    return null;
+  }
+
+  String? restoreArchivedSeries(String name, List<ArchiveEntry> entries) {
+    if (entries.isEmpty) return tr('这个系列是空的');
+    int? first;
+    for (final e in entries) {
+      final problem = restoreArchivedPage(
+        e,
+        newSeries: first == null,
+        seriesPage: true,
+      );
+      if (problem != null) return problem;
+      if (first == null) {
+        first = pageIndex;
+        renameSeries(series, name);
+      }
+    }
+    final problem = openPage(first!);
+    if (problem != null) return problem;
+    final firstPair = entries.first.draft;
+    if (firstPair != null && firstPair.dualPass) {
+      setSamePromptsFromPane(firstPair.samePrompts);
+    }
+    switchEditingPass(
+      pass1Blocks.isEmpty && pass2Blocks.isNotEmpty && !samePrompts ? 2 : 1,
+      emitCallback: true,
+    );
+    return null;
+  }
+
   /// 眼前这个系列每一页带标注的成稿(空白页不算),存档案库用。
   List<({String title, String text})> get seriesPrompts => promptsOf(series);
 

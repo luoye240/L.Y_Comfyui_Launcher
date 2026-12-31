@@ -5,6 +5,44 @@ import 'package:flutter/foundation.dart';
 
 import '../../l10n/l10n.dart';
 
+/// Preserve the editable blocks, including the independent draft hidden by sync.
+typedef ArchivedBlock = ({String text, bool pinned});
+typedef ArchivedDraft = ({
+  List<ArchivedBlock> first,
+  List<ArchivedBlock> second,
+  bool dualPass,
+  bool samePrompts,
+});
+
+Map<String, Object> encodeArchivedDraft(ArchivedDraft draft) => {
+  'first': [
+    for (final b in draft.first) {'text': b.text, 'pinned': b.pinned},
+  ],
+  'second': [
+    for (final b in draft.second) {'text': b.text, 'pinned': b.pinned},
+  ],
+  'dualPass': draft.dualPass,
+  'samePrompts': draft.samePrompts,
+};
+
+ArchivedDraft? _readDraft(Object? value) {
+  if (value is! Map) return null;
+  List<ArchivedBlock> read(String key) => List.unmodifiable([
+    for (final b in (value[key] as List? ?? const []).whereType<Map>())
+      if (b['text'] is String)
+        (text: b['text'] as String, pinned: b['pinned'] == true),
+  ]);
+  final first = read('first');
+  final second = read('second');
+  if (first.isEmpty && second.isEmpty) return null;
+  return (
+    first: first,
+    second: second,
+    dualPass: value['dualPass'] == true,
+    samePrompts: value['samePrompts'] == true,
+  );
+}
+
 /// 档案库里的一条:用户主动存下来的一份成稿([kind] 是 [archivePrompt]),
 /// 或区域控制工作台上的一份布局([kind] 是 [archiveLayout],[text] 是 `Layout.toJson` 的 JSON)。
 /// [image] 是用户上传的预览图(WebP 文件的路径),没有就是空串。
@@ -16,6 +54,7 @@ typedef ArchiveEntry = ({
   String text,
   String kind,
   String image,
+  ArchivedDraft? draft,
 });
 
 /// 档案库的分区:成稿、区域控制的布局、漫画分镜(一整部作品,`MangaProject.toJson` 的 JSON)。
@@ -73,11 +112,16 @@ class ArchiveStore extends ChangeNotifier {
     String category = '',
     String kind = archivePrompt,
     DateTime? now,
+    ArchivedDraft? draft,
   }) {
     if (text.trim().isEmpty) return null;
     final time = now ?? DateTime.now();
-    final id = '${time.microsecondsSinceEpoch}';
-    _set([
+    var stamp = time.microsecondsSinceEpoch;
+    while (_entries.any((e) => e.id == '$stamp')) {
+      stamp++;
+    }
+    final id = '$stamp';
+    final saved = _set([
       (
         id: id,
         time: time,
@@ -86,17 +130,68 @@ class ArchiveStore extends ChangeNotifier {
         text: text,
         kind: kind,
         image: '',
+        draft: draft,
       ),
       ..._entries,
     ]);
-    return id;
+    return saved ? id : null;
+  }
+
+  /// Commit every page in one file replacement before the editor releases it.
+  List<ArchiveEntry>? saveSeriesDrafts(
+    String name,
+    List<({String title, String text, ArchivedDraft? draft})> pages,
+  ) {
+    if (pages.isEmpty) return const [];
+    final taken = categoriesOf(archivePrompt).toSet();
+    final existing = _entries
+        .where((e) => e.kind == archivePrompt && e.category == name)
+        .toList();
+    String signature(ArchivedDraft? draft) =>
+        jsonEncode(draft == null ? null : encodeArchivedDraft(draft));
+    if (existing.length == pages.length &&
+        pages.indexed.every((item) {
+          final (i, page) = item;
+          final old = existing[i];
+          return old.title == page.title &&
+              old.text == page.text &&
+              signature(old.draft) == signature(page.draft);
+        })) {
+      // A previous write may have been externally lost. Verify before removal.
+      if (!_save(_entries)) return null;
+      return const [];
+    }
+    var category = name;
+    for (var n = 2; taken.contains(category); n++) {
+      category = '$name $n';
+    }
+    final ids = _entries.map((e) => e.id).toSet();
+    var stamp = DateTime.now().microsecondsSinceEpoch;
+    final added = <ArchiveEntry>[];
+    for (final page in pages) {
+      while (!ids.add('$stamp')) {
+        stamp++;
+      }
+      added.add((
+        id: '$stamp',
+        time: DateTime.fromMicrosecondsSinceEpoch(stamp),
+        category: category,
+        title: page.title,
+        text: page.text,
+        kind: archivePrompt,
+        image: '',
+        draft: page.draft,
+      ));
+      stamp++;
+    }
+    return _set([...added, ..._entries]) ? added : null;
   }
 
   void remove(String id) {
-    for (final e in _entries.where((e) => e.id == id)) {
-      _deleteImage(e.image);
+    final old = _entries.where((e) => e.id == id).firstOrNull;
+    if (old != null && _set(_entries.where((e) => e.id != id))) {
+      _deleteImage(old.image);
     }
-    _set(_entries.where((e) => e.id != id));
   }
 
   /// [kind] 分区里分类在 [from] 里的条目都改成分类 [to](改名、合并几个系列)。
@@ -113,6 +208,7 @@ class ArchiveStore extends ChangeNotifier {
                 text: e.text,
                 kind: e.kind,
                 image: e.image,
+                draft: e.draft,
               )
             : e,
     ]);
@@ -122,10 +218,12 @@ class ArchiveStore extends ChangeNotifier {
   void removeCategories(String kind, Set<String> categories) {
     bool gone(ArchiveEntry e) =>
         e.kind == kind && categories.contains(e.category);
-    for (final e in _entries.where(gone)) {
-      _deleteImage(e.image);
+    final removed = _entries.where(gone).toList();
+    if (_set(_entries.where((e) => !gone(e)))) {
+      for (final e in removed) {
+        _deleteImage(e.image);
+      }
     }
-    _set(_entries.where((e) => !gone(e)));
   }
 
   /// 把 [id] 挪到 [before] 前面(拖着换顺序)。
@@ -152,8 +250,7 @@ class ArchiveStore extends ChangeNotifier {
       );
       image.parent.createSync(recursive: true);
       image.writeAsBytesSync(webp, flush: true);
-      _deleteImage(old.image);
-      _set([
+      final saved = _set([
         for (final e in _entries)
           e.id == id
               ? (
@@ -164,10 +261,12 @@ class ArchiveStore extends ChangeNotifier {
                   text: e.text,
                   kind: e.kind,
                   image: image.path,
+                  draft: e.draft,
                 )
               : e,
       ]);
-      return true;
+      if (saved) _deleteImage(old.image);
+      return saved;
     } on FileSystemException catch (e) {
       debugPrint(tr('预览图没存上:{0}', [e.message]));
       return false;
@@ -184,37 +283,40 @@ class ArchiveStore extends ChangeNotifier {
     }
   }
 
-  void _set(Iterable<ArchiveEntry> next) {
-    _entries = List.unmodifiable(next);
+  bool _set(Iterable<ArchiveEntry> next) {
+    final candidate = List<ArchiveEntry>.unmodifiable(next);
+    if (!_save(candidate)) return false;
+    _entries = candidate;
     notifyListeners();
-    _save();
+    return true;
   }
 
-  // ponytail: 每次改动都把整个文件重写一遍;存到几千条嫌慢时再改成追加或换数据库。
-  void _save() {
+  bool _save(List<ArchiveEntry> entries) {
     final file = this.file;
-    if (file == null) return;
+    if (file == null) return true;
     try {
       file.parent.createSync(recursive: true);
-      // 先写临时文件再改名:写到一半断电也不会留下半个文件。
+      final encoded = jsonEncode([
+        for (final e in entries)
+          {
+            'id': e.id,
+            'time': e.time.toIso8601String(),
+            'category': e.category,
+            'title': e.title,
+            'text': e.text,
+            'kind': e.kind,
+            if (e.image.isNotEmpty) 'image': e.image,
+            if (e.draft case final draft?) 'draft': encodeArchivedDraft(draft),
+          },
+      ]);
       final temp = File('${file.path}.tmp')
-        ..writeAsStringSync(
-          jsonEncode([
-            for (final e in _entries)
-              {
-                'id': e.id,
-                'time': e.time.toIso8601String(),
-                'category': e.category,
-                'title': e.title,
-                'text': e.text,
-                'kind': e.kind,
-                if (e.image.isNotEmpty) 'image': e.image,
-              },
-          ]),
-        );
+        ..writeAsStringSync(encoded, flush: true);
+      if (temp.readAsStringSync() != encoded) return false;
       temp.renameSync(file.path);
+      return true;
     } on FileSystemException catch (e) {
       debugPrint(tr('档案库没存上:{0}', [e.message]));
+      return false;
     }
   }
 
@@ -233,6 +335,7 @@ class ArchiveStore extends ChangeNotifier {
             text: e['text'] as String,
             kind: e['kind'] as String? ?? archivePrompt,
             image: e['image'] as String? ?? '',
+            draft: _readDraft(e['draft']),
           ),
       ]);
       notifyListeners();

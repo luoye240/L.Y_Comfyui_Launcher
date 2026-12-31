@@ -456,14 +456,139 @@ const _skillClose = '</new-skill>';
 
 /// 把一条回复拆成给人看的话和其中的新成稿;没有成稿时 draft 为 null。
 /// 回复里有好几份时取最后一份,要全部的用 [splitDrafts]。
-({String prose, AgentDraft? draft}) splitDraft(String reply) {
-  final (:prose, :drafts) = splitDrafts(reply);
+({String prose, AgentDraft? draft}) splitDraft(
+  String reply, {
+  bool complete = true,
+}) {
+  final (:prose, :drafts, negatives: _) = splitDrafts(
+    reply,
+    complete: complete,
+  );
   return (prose: prose, draft: drafts.lastOrNull);
+}
+
+final _unwrappedBlockedTag = RegExp(
+  r'<(?:options|web-search|search-tags|search-character|load-skill|layout|ask-layout|perspective|lighting|layers|comfy-[a-z-]+)\b',
+);
+
+final _sectionLine = RegExp(r'^【([^】\n]{1,12})】[ \t]*\S');
+
+/// 当模型忘了写 `<draft>` / `</draft>` 但正文明确按 `【标注】...〔译〕` 成稿格式输出时，
+/// 提取这段结构化提示词兜底还原为 [AgentDraft]，避免整段提示词退化为纯文本。
+({String prose, AgentDraft draft})? _extractUnwrappedDraft(
+  String reply, {
+  required bool complete,
+}) {
+  if (_unwrappedBlockedTag.hasMatch(reply)) return null;
+  final lines = reply.split('\n');
+  final startIdx = lines.indexWhere((l) => _sectionLine.hasMatch(l.trim()));
+  if (startIdx < 0) return null;
+
+  var endIdx = startIdx;
+  var sawBlank = false;
+  for (var i = startIdx; i < lines.length; i++) {
+    final t = lines[i].trim();
+    if (t.isEmpty) {
+      sawBlank = true;
+      continue;
+    }
+    if (t.startsWith('```') ||
+        _sectionLine.hasMatch(t) ||
+        _zhLine.hasMatch(t)) {
+      sawBlank = false;
+      endIdx = i;
+      continue;
+    }
+    if (!sawBlank) {
+      endIdx = i;
+      continue;
+    }
+    break;
+  }
+
+  final block = lines.sublist(startIdx, endIdx + 1).join('\n');
+  final sections = _draftSections(block);
+  final labeled = sections.where((s) => s.label.isNotEmpty).toList();
+  if (labeled.isEmpty) return null;
+  final hasBilingual = labeled.any((s) => s.zh.isNotEmpty);
+  final englishSections = labeled.where((s) => !_isHan(s.text)).length;
+  if (!hasBilingual && englishSections < 2) return null;
+
+  final prose = [
+    lines.sublist(0, startIdx).join('\n').trim(),
+    if (endIdx + 1 < lines.length) lines.sublist(endIdx + 1).join('\n').trim(),
+  ].where((s) => s.isNotEmpty).join('\n\n');
+
+  return (
+    prose: prose,
+    draft: AgentDraft(sections: sections, complete: complete),
+  );
 }
 
 /// 把一条回复拆成给人看的话和其中的每一份新成稿(一份去一页)。
 /// 只有最后一份可能是不完整的(还在生成,或被停在半路)。
-({String prose, List<AgentDraft> drafts}) splitDrafts(String reply) {
+// 负面词属于采样阶段，不属于成稿页。保留各个候选，不合并不同页的要求。
+final _negativeTag = RegExp(
+  r'<negative(?:\s+pass\s*=\s*"([12])")?\s*>([\s\S]*?)(</negative>|$)',
+  caseSensitive: false,
+);
+final _polarity = RegExp(
+  r'^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:【\s*((?:负面|负向|反向|正面|正向)(?:提示词|词)?|(?:negative|positive)(?:\s+prompt)?)\s*】\s*[:：]?|((?:负面|负向|反向|正面|正向)(?:提示词|词)?|(?:negative|positive)(?:\s+prompt)?)\s*(?:\*\*)?\s*[:：])(?:\*\*)?\s*',
+  caseSensitive: false,
+);
+
+({String prose, List<AgentDraft> drafts, Map<int, List<String>> negatives})
+splitDrafts(String reply, {bool complete = true}) {
+  final negatives = <int, List<String>>{};
+  void add(int pass, String raw) {
+    final value = stripSectionLabels(raw.replaceAll(_zhInline, '\n'))
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty && !line.startsWith('```'))
+        .join('\n')
+        .trim();
+    if (value.isEmpty) return;
+    final candidates = negatives.putIfAbsent(pass, () => []);
+    if (!candidates.contains(value)) candidates.add(value);
+  }
+
+  String partition(String raw, int pass, bool closed) {
+    final pos = <String>[], neg = <String>[];
+    var negative = false;
+    for (final line in raw.split('\n')) {
+      final m = _polarity.firstMatch(line);
+      if (m != null) {
+        final label = (m[1] ?? m[2]!).toLowerCase();
+        negative = !(label.startsWith('正') || label.startsWith('positive'));
+      }
+      (negative ? neg : pos).add(m == null ? line : line.substring(m.end));
+    }
+    if (closed && neg.isNotEmpty) add(pass, neg.join('\n'));
+    return pos.join('\n');
+  }
+
+  String tags(String value, int pass, bool closed) =>
+      value.replaceAllMapped(_negativeTag, (m) {
+        if (closed && m[3]!.isNotEmpty) {
+          add(int.tryParse(m[1] ?? '') ?? pass, m[2]!);
+        }
+        return '\n';
+      });
+  final result = _splitPositiveDrafts(
+    reply,
+    complete: complete,
+    partition: partition,
+    tags: tags,
+  );
+  return (prose: result.prose, drafts: result.drafts, negatives: negatives);
+}
+
+({String prose, List<AgentDraft> drafts}) _splitPositiveDrafts(
+  String reply, {
+  required bool complete,
+  required String Function(String, int, bool) partition,
+  required String Function(String, int, bool) tags,
+}) {
   final prose = <String>[];
   final drafts = <AgentDraft>[];
   var pos = 0;
@@ -480,14 +605,21 @@ const _skillClose = '</new-skill>';
     }
     prose.add(rest.substring(0, open.start));
     final inner = rest.substring(open.end);
-    final sections = _draftSections(
-      end < 0 ? _withoutPartial(inner, _close) : inner,
-    );
+    final pass =
+        _attr
+            .allMatches(open[1] ?? '')
+            .any((m) => m[1] == 'pass' && m[2] == '2')
+        ? 2
+        : 1;
+    final body = end < 0 ? _withoutPartial(inner, _close) : inner;
     final flags = (open[1] ?? '')
         .replaceAll(_attr, '')
         .trim()
         .split(RegExp(r'\s+'));
     final delete = flags.contains('delete');
+    final sections = _draftSections(
+      delete ? '' : partition(tags(body, pass, end >= 0), pass, end >= 0),
+    );
     if (sections.isNotEmpty || end < 0 || delete) {
       final attrs = {
         for (final a in _attr.allMatches(open[1] ?? '')) a[1]!: a[2]!.trim(),
@@ -509,10 +641,59 @@ const _skillClose = '</new-skill>';
     if (end < 0) break;
     pos = end + _close.length;
   }
-  return (
-    prose: prose.map((s) => s.trim()).where((s) => s.isNotEmpty).join('\n\n'),
-    drafts: List.unmodifiable(drafts),
-  );
+  final outProse = prose
+      .map((v) => tags(v, 1, true))
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .join('\n\n');
+  // Only recover a bare pair when the reply begins with a positive heading.
+  // Do not interpret an ordinary discussion mentioning negative prompts.
+  if (complete && !_unwrappedBlockedTag.hasMatch(outProse)) {
+    final first = _polarity.firstMatch(outProse);
+    if (first != null) {
+      final label = (first[1] ?? first[2]!).toLowerCase();
+      final positive = label.startsWith('正') || label.startsWith('positive');
+      if (drafts.isEmpty &&
+          positive &&
+          outProse.split('\n').skip(1).any((line) {
+            final m = _polarity.firstMatch(line);
+            if (m == null) return false;
+            final l = (m[1] ?? m[2]!).toLowerCase();
+            return !l.startsWith('正') && !l.startsWith('positive');
+          })) {
+        final sections = _draftSections(partition(outProse, 1, true));
+        return (
+          prose: '',
+          drafts: [
+            if (sections.isNotEmpty)
+              AgentDraft(sections: sections, complete: true),
+          ],
+        );
+      }
+      if (drafts.length == 1 &&
+          !drafts.single.delete &&
+          drafts.single.complete &&
+          !positive &&
+          !outProse.contains('\n\n')) {
+        partition(outProse, drafts.single.pass, true);
+        return (prose: '', drafts: List.unmodifiable(drafts));
+      }
+    }
+  }
+  if (drafts.isEmpty) {
+    final fallback = _extractUnwrappedDraft(outProse, complete: complete);
+    if (fallback != null) {
+      return (
+        prose: fallback.prose,
+        drafts: [
+          if (_draftSections(partition(fallback.draft.text, 1, complete))
+              case final sections when sections.isNotEmpty)
+            AgentDraft(sections: sections, complete: complete),
+        ],
+      );
+    }
+  }
+  return (prose: outProse, drafts: List.unmodifiable(drafts));
 }
 
 /// 选项的开始标签:`<options>` 是挑一个,`<options multi>` 是可以勾好几个,

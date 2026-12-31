@@ -133,6 +133,58 @@ String comfyUIEffectivePositive(
     : positive;
 
 /// One entry in the ordered model and CLIP LoRA chain.
+/// Local presentation metadata. Never inserted into ComfyUI node inputs.
+class LoraGroupStamp {
+  const LoraGroupStamp(
+    this.id,
+    this.name,
+    this.color,
+    this.count,
+    this.model,
+    this.clip, {
+    this.resume,
+  });
+  final String id, name;
+  final int color, count;
+  final double model, clip;
+  final bool? resume;
+
+  LoraGroupStamp paused(bool? previous) =>
+      LoraGroupStamp(id, name, color, count, model, clip, resume: previous);
+  Map<String, Object> toJson() => {
+    'id': id,
+    'name': name,
+    'color': color,
+    'count': count,
+    'model': model,
+    'clip': clip,
+    if (resume != null) 'resume': resume!,
+  };
+  static LoraGroupStamp? read(Object? data) {
+    if (data case {
+      'id': final String id,
+      'name': final String name,
+      'color': final int color,
+      'count': final int count,
+      'model': final num model,
+      'clip': final num clip,
+    }) {
+      if (id.isNotEmpty && name.trim().isNotEmpty && count > 0) {
+        return LoraGroupStamp(
+          id,
+          name,
+          color,
+          count,
+          model.toDouble(),
+          clip.toDouble(),
+          resume: data['resume'] is bool ? data['resume'] as bool : null,
+        );
+      }
+    }
+    return null;
+  }
+}
+
 class ComfyUILora {
   const ComfyUILora({
     required this.name,
@@ -141,6 +193,8 @@ class ComfyUILora {
     this.workflowNode,
     this.active = true,
     this.linkWeights = true,
+    this.group,
+    this.sha256,
   });
 
   final String name;
@@ -149,6 +203,8 @@ class ComfyUILora {
   final String? workflowNode;
   final bool active;
   final bool linkWeights;
+  final LoraGroupStamp? group;
+  final String? sha256;
 
   Map<String, Object> toJson() => {
     'name': name,
@@ -157,6 +213,9 @@ class ComfyUILora {
     if (workflowNode case final node?) 'workflow_node': node,
     if (!active) 'active': false,
     if (!linkWeights) 'link_weights': false,
+    if (group != null) 'preset_group': group!.toJson(),
+    if (sha256 case final hash? when hash.trim().isNotEmpty)
+      'sha256': hash.trim(),
   };
 
   factory ComfyUILora.fromJson(Map<String, dynamic> json) => ComfyUILora(
@@ -166,6 +225,8 @@ class ComfyUILora {
     workflowNode: json['workflow_node'] as String?,
     active: json['active'] != false,
     linkWeights: json['link_weights'] != false,
+    group: LoraGroupStamp.read(json['preset_group']),
+    sha256: (json['sha256'] as String?)?.trim(),
   );
 }
 
@@ -217,10 +278,14 @@ class ComfyUITextToImageParameters {
     this.appendRoles = false,
     Map<String, String> referenceImages = const {},
     Map<String, Map<String, Object?>> samplerOverrides = const {},
+    Iterable<String> usedBlockIds = const [],
   }) : loras = List.unmodifiable(loras),
        workflowLoraEdits = List.unmodifiable(workflowLoraEdits),
        roles = List.unmodifiable(roles),
        referenceImages = Map.unmodifiable(referenceImages),
+       usedBlockIds = List.unmodifiable(
+         usedBlockIds.map((id) => id.trim()).where((id) => id.isNotEmpty),
+       ),
        samplerOverrides = Map.unmodifiable({
          for (final entry in samplerOverrides.entries)
            entry.key: Map<String, Object?>.unmodifiable(entry.value),
@@ -245,6 +310,7 @@ class ComfyUITextToImageParameters {
   final bool appendRoles;
   final Map<String, String> referenceImages;
   final Map<String, Map<String, Object?>> samplerOverrides;
+  final List<String> usedBlockIds;
 
   static bool canAppendRoles(WorkflowTemplate? template) =>
       template == null ||
@@ -279,6 +345,7 @@ class ComfyUITextToImageParameters {
     if (appendRoles) 'append_roles': true,
     if (referenceImages.isNotEmpty) 'reference_images': referenceImages,
     if (samplerOverrides.isNotEmpty) 'sampler_overrides': samplerOverrides,
+    if (usedBlockIds.isNotEmpty) 'used_block_ids': usedBlockIds,
     'loras': loras.map((lora) => lora.toJson()).toList(),
     if (workflowLoraEdits.isNotEmpty)
       'workflow_lora_edits': workflowLoraEdits
@@ -326,8 +393,11 @@ class ComfyUITextToImageParameters {
         workflowLoraEdits: ComfyUIWorkflowLoraEdit.readList(
           json['workflow_lora_edits'],
         ),
+        usedBlockIds: (json['used_block_ids'] as List? ?? const [])
+            .whereType<String>(),
         samplerOverrides: {
-          for (final entry in (json['sampler_overrides'] as Map? ?? const {}).entries)
+          for (final entry
+              in (json['sampler_overrides'] as Map? ?? const {}).entries)
             if (entry.key is String && entry.value is Map)
               entry.key as String: (entry.value as Map).cast<String, Object?>(),
         },
@@ -570,7 +640,13 @@ class ComfyUITextToImage {
       (params.anima == null ? template : animaTemplate);
 
   static bool validDimension(int value, WorkflowSlot slot) =>
-      value > 0 && value % 16 == 0 && fitsNumericSlot(value, slot);
+      value > 0 &&
+      value %
+              (slot.field == 'resolution_json' && slot.jsonMember == slot.id
+                  ? 8
+                  : 16) ==
+          0 &&
+      fitsNumericSlot(value, slot);
 
   static bool fitsNumericSlot(num value, WorkflowSlot slot) =>
       value.isFinite &&
@@ -636,7 +712,7 @@ class ComfyUITextToImage {
         if (!validDimension(value as int, slot)) {
           throw ComfyUIWorkflowValidationException(
             slot.id,
-            'use a positive multiple of 16 within the node limits: $value',
+            'invalid resolution or alignment for this node: $value',
           );
         }
       } else if (value is num && !fitsNumericSlot(value, slot)) {

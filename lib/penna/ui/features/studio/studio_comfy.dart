@@ -13,7 +13,7 @@ extension StudioComfy on StudioViewModel {
   String get _comfyPrompt => [
     '【出图】Penna 接着 ComfyUI,可以出图。用户要出图、要看效果时,在回复最后写 '
         '<$generateImageTag></$generateImageTag>,程序把提示词交给 ComfyUI,'
-        '图会贴在这条回复下面(要几十秒,不用等,也不用说「请稍候」)。'
+        '${comfy.showImagesInChat ? '结果显示在回复下方。' : '结果显示在工作台画布。'}'
         '${layoutOnly ? '标签里不写字:程序用画板上眼前这张布局交出去的 JSON 出图'
                   '(这条回复写的 <layout> 已经放上去了)。' : '标签里不写字:程序用这页成稿的整条提示词出图'
                   '(这条回复写了 <draft> 时,用并进去之后的整条)。'}'
@@ -70,6 +70,14 @@ extension StudioComfy on StudioViewModel {
         ? '\n${comfy.dualPassSummary}\n'
               '需要单独切换或调整二采工作流和采样参数时，标签加 pass="2" 属性（如 <$comfyWorkflowTag pass="2">工作流名</$comfyWorkflowTag> 或 <$comfySetTag pass="2">steps=12 cfg=4.0</$comfySetTag>）；不加 pass 默认改一采。'
         : '';
+    if (comfy.applySetHook != null) {
+      return '【可用工作流】\n${comfy.flowsForAgent}\n'
+          '切换工作流用 <$comfyWorkflowTag>工作流名字</$comfyWorkflowTag>。'
+          '【当前采样页参数】${comfy.settingsForAgent}。'
+          '只支持 <$comfySetTag>size=832x1216 steps=24 cfg=5 sampler=euler scheduler=normal</$comfySetTag> '
+          '中的字段及 dual=on/off。尺寸用整数宽x高，不用比例。只写用户要求修改的字段。'
+          '不支持通过该标签设置 LoRA、降噪、视频时长或种子。$dualInfo';
+    }
     return '【ComfyUI 的工作流】(名字:用的模型)\n${comfy.flowsForAgent}\n'
         '用户要换模型、换工作流时,写 <$comfyWorkflowTag>工作流名字</$comfyWorkflowTag>,'
         '换成用那个模型的工作流,换工作流和出图可以写在同一条回复里。'
@@ -147,7 +155,7 @@ extension StudioComfy on StudioViewModel {
               ? '已换${prefix}工作流:${done.flow}'
               : '没换成${prefix}工作流:${done.problem}',
         );
-        if (done.flow == null && call.pass == 1) return;
+        if (done.flow == null) return;
       }
     }
     final setCalls = splitToolTagWithPass(prose, comfySetTag).calls;
@@ -161,6 +169,7 @@ extension StudioComfy on StudioViewModel {
               ? '已改${prefix}出图参数:${done.changed.join(tr('、'))}'
               : '没改成${prefix}出图参数:${done.problem}',
         );
+        if (done.problem != null) return;
       }
     }
     if (!splitGenerate(prose).asked) return;
@@ -173,7 +182,7 @@ extension StudioComfy on StudioViewModel {
         if (i >= _pages.length) continue;
         final text = proposedPromptOf(i);
         if (text.trim().isNotEmpty) {
-          generateFor(reply, at, update, prompt: text, refs: refs);
+          generateFor(reply, at, update, prompt: text, refs: refs, page: i);
         }
       }
       return;
@@ -186,6 +195,7 @@ extension StudioComfy on StudioViewModel {
       reply,
       at,
       update,
+      page: page,
       prompt: page != null && page < _pages.length
           ? proposedPromptOf(page)
           : null,
@@ -201,19 +211,33 @@ extension StudioComfy on StudioViewModel {
     DateTime at,
     void Function(ChatMessage Function(ChatMessage)) update, {
     String? prompt,
+    int? page,
     List<Attachment> refs = const [],
   }) {
-    final filled = comfy.fillUploads(refs);
+    if (refs.isNotEmpty && comfy.executeHook != null) {
+      _noteOn(update, tr('对话附件仅供分析，工作流参考图请在生成栏设置'));
+    }
+    final filled = comfy.executeHook == null ? comfy.fillUploads(refs) : 0;
     if (filled > 0) _noteOn(update, tr('已填入参考图 {0} 张', [filled]));
     final asked = splitGenerate(splitNewSkill(reply).prose);
     // 区域控制那边始终用画板上的布局(标签里写的不算,模型拼不对 JSON)。
-    final text =
-        prompt ??
-        (asked.prompt.isNotEmpty && !layoutOnly
-            ? stripSectionLabels(asked.prompt)
-            : comfyPrompt);
+    final text = layoutOnly
+        ? comfyPrompt
+        : prompt ??
+              (asked.prompt.isNotEmpty
+                  ? stripSectionLabels(asked.prompt)
+                  : comfyPrompt);
     unawaited(() async {
-      final done = await comfy.generate(text, owner: at, size: comfySize);
+      final index = page ?? pageIndex;
+      final second = layoutOnly || index < 0 || index >= _pages.length
+          ? null
+          : promptsForGeneration(index, proposed: true).second;
+      final done = await comfy.generate(
+        text,
+        owner: at,
+        size: comfySize,
+        secondPrompt: second,
+      );
       if (_disposed) return;
       if (done.error != null) {
         _noteOn(update, tr('出图失败:{0}', [done.error]));

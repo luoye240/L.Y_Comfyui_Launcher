@@ -294,10 +294,12 @@ class _HistoryCardState extends State<_HistoryCard> {
               PennaButton(
                 label: tr('放回成稿'),
                 icon: Icons.keyboard_double_arrow_up,
-                onPressed: () {
-                  final problem = vm.restorePrompt(record);
-                  if (problem != null) showToast(context, problem, warn: true);
-                },
+                onPressed: () => sendPromptToStudio(
+                  context,
+                  vm,
+                  record.text,
+                  title: tr('历史提示词'),
+                ),
               ),
               PennaButton(
                 label: tr('复制这条'),

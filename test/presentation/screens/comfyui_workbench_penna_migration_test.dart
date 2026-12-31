@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nai_launcher/data/services/comfyui_agent_model_store.dart';
 import 'package:nai_launcher/data/services/comfyui_workbench_store.dart';
 import 'package:nai_launcher/penna/data/services/config_service.dart';
+import 'package:nai_launcher/penna/ui/features/archive/archive_page.dart';
+import 'package:nai_launcher/penna/ui/features/notebook/notebook_page.dart';
 import 'package:nai_launcher/penna/ui/features/characters/characters_page.dart';
 import 'package:nai_launcher/penna/ui/features/layout/layout_page.dart';
 import 'package:nai_launcher/penna/ui/features/local/local_page.dart';
@@ -73,10 +75,7 @@ void main() {
       await until(() => find.byType(PromptPane).evaluate().isNotEmpty);
 
       // Left drawer collapsed by default; old nav collapse & agent open buttons gone
-      expect(
-        find.byKey(const ValueKey('workbench-left-rail')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('workbench-left-rail')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('workbench-toggle-parameters')),
         findsNothing,
@@ -109,9 +108,13 @@ void main() {
         find.byKey(const ValueKey('workbench-center-tab-canvas')),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const ValueKey('workbench-center-tab-canvas')));
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-center-tab-canvas')),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('workbench-center-tab-prompt')));
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-center-tab-prompt')),
+      );
       await tester.pumpAndSettle();
 
       // 2. Expand left drawer via Generation tab trigger, verify both Gen & History tabs + top-right collapse button
@@ -147,10 +150,7 @@ void main() {
         find.byKey(const ValueKey('workbench-collapse-left-drawer')),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('workbench-left-rail')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('workbench-left-rail')), findsOneWidget);
 
       // 3. Verify Settings integrates Penna sections alongside Network & Storage
       await tester.tap(find.byKey(const ValueKey('workbench-settings')));
@@ -179,11 +179,22 @@ void main() {
         find.byKey(const ValueKey('workbench-settings-local')),
         findsOneWidget,
       );
+      await tester.tap(
+        find.byKey(const ValueKey('workbench-settings-web-search')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('启用联网搜索'), findsOneWidget);
+      expect(find.text('测试联网'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('workbench-settings-local')));
       await tester.pumpAndSettle();
       expect(find.byType(LocalSection), findsOneWidget);
 
-      // 4. Verify all 5 migrated Penna modules open cleanly from navigation rail
+      // 4. Verify the remaining Penna modules and navigation rail.
+      expect(
+        find.byKey(const ValueKey('workbench-atelier-tab'), skipOffstage: false),
+        findsNothing,
+      );
+      expect(find.text('服饰工坊', skipOffstage: false), findsNothing);
       Future<void> openNavTab(String keyName, Type expectedType) async {
         await tester.tap(find.byKey(ValueKey(keyName)));
         await tester.pump();
@@ -195,6 +206,8 @@ void main() {
       await openNavTab('workbench-manga-tab', MangaWorkbench);
       await openNavTab('workbench-characters-tab', CharactersPage);
       await openNavTab('workbench-poses-tab', PosesPage);
+      await openNavTab('workbench-archive-tab', ArchivePage);
+      await openNavTab('workbench-notebook-tab', NotebookPage);
       await openNavTab('workbench-local-tab', LocalPage);
 
       // Return cleanly to main workspace

@@ -218,12 +218,12 @@ class WebSearchPicker extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(tr('联网搜索'), style: titleStyle),
+            const Text('原生搜索接口', style: titleStyle),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 usable.isEmpty
-                    ? tr('需要 Gemini、Grok、OpenAI、智谱、百炼或 OpenRouter 的接口')
+                    ? '无可用原生接口，可在上方配置独立搜索'
                     : tr('可多选,按勾选的先后轮换'),
                 overflow: TextOverflow.ellipsis,
                 style: hintStyle,

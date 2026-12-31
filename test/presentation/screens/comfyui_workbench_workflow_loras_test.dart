@@ -127,6 +127,10 @@ void main() {
           await tester.pump(const Duration(milliseconds: 25));
         }
         expect(connected, findsOneWidget);
+        if (_key('open-generation-tab').evaluate().isNotEmpty) {
+          await tester.tap(_key('open-generation-tab'));
+          await tester.pumpAndSettle();
+        }
         await tester.ensureVisible(_key('workflow-lora-model-2-0'));
         await tester.pump();
       }
@@ -285,9 +289,7 @@ void main() {
       (server.nodes['LoraLoader']!['lora_name'][0] as List)
         ..clear()
         ..addAll(<String>['alpha.safetensors', 'beta.safetensors']);
-      final temp = Directory.systemTemp.createTempSync(
-        'workbench-moss-loras-',
-      );
+      final temp = Directory.systemTemp.createTempSync('workbench-moss-loras-');
       final store = ComfyUIWorkbenchStore(temp, defaultServerUrl: server.url);
       addTearDown(() async {
         HttpOverrides.global = null;
@@ -376,6 +378,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 25));
       }
       expect(connected, findsOneWidget);
+      await tester.tap(_key('open-generation-tab'));
+      await tester.pumpAndSettle();
       expect(find.text('#72 · Lora堆_1'), findsOneWidget);
       expect(find.text('#243 · Lora堆_2'), findsOneWidget);
       expect(_key('add-lora-72'), findsOneWidget);
@@ -391,12 +395,16 @@ void main() {
       await tester.tap(_key('lora-add-alpha.safetensors'));
       await tester.pump();
       await tester.tap(
-        find.descendant(of: _key('lora-picker'), matching: find.byTooltip('Close')),
+        find.descendant(
+          of: _key('lora-picker'),
+          matching: find.byTooltip('Close'),
+        ),
       );
       await tester.pumpAndSettle();
 
       // Added LoRA renders in the unified compact style (no legacy TextField box).
-      expect(find.text('alpha.safetensors'), findsOneWidget);
+      expect(find.text('alpha'), findsOneWidget);
+      expect(find.text('alpha.safetensors'), findsNothing);
       expect(
         find.byWidgetPredicate(
           (w) => w is TextField && w.decoration?.labelText == 'Model weight',
@@ -421,7 +429,9 @@ void main() {
       await tester.tap(_key('workflow-lora-toggle-72-0'));
       await tester.pump();
       await flush();
-      var draftEdits = (await tester.runAsync(store.loadWorkflowLoraDraft))!.edits;
+      var draftEdits = (await tester.runAsync(
+        store.loadWorkflowLoraDraft,
+      ))!.edits;
       expect(draftEdits.single.active, isFalse);
 
       await tester.tap(_key('workflow-lora-remove-72-0'));

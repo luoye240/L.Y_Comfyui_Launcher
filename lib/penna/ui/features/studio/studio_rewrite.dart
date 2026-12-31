@@ -2,6 +2,44 @@ part of 'studio_view_model.dart';
 
 /// 润色和翻译:整篇的,和只对一段的。
 extension StudioRewrite on StudioViewModel {
+  /// 仅发送待命名的积木，不附带会话、工具或穿甲弹。
+  Future<String?> summarizeBlockTitle(
+    String text, {
+    required bool isNegative,
+  }) async {
+    final input = text.trim();
+    if (input.isEmpty) return null;
+    final cfg = config.config;
+    final chain = _usable(cfg.agentChain);
+    if (chain.isEmpty) {
+      throw const FormatException('请在 API 管理中启用接口并选择 Agent 模型');
+    }
+    final requests = _requests(
+      cfg,
+      chain,
+      cfg.activePreset.copyWith(temperature: 0.2),
+      [
+        const {
+          'role': 'system',
+          'content': '请为提示词积木拟一个 4 到 10 个汉字的中文标题。只输出标题，不要解释、标点或引号。',
+        },
+        {
+          'role': 'user',
+          'content':
+              '【${isNegative ? "负面" : "正面"}提示词】\n${String.fromCharCodes(input.runes.take(600))}',
+        },
+      ],
+      piercing: '',
+      lightweight: true,
+    );
+    return requestBlockTitle(
+      requests,
+      this.streamChat,
+      retries: cfg.llmRetries,
+      sameVendor: cfg.failover == failoverProvider,
+    );
+  }
+
   /// 把当前成稿机翻成中文对照;[selection] 为真时只翻选中的那一截。
   /// 失败时返回给用户看的原因,成功返回 null。
   Future<String?> translateDraft({bool selection = false}) async {
@@ -160,3 +198,57 @@ extension StudioRewrite on StudioViewModel {
 const _polishSystemPrompt =
     '你是文生图正面提示词的润色助手。只输出改写后的那部分文本本身:'
     '不要解释,不要加引号、标题或前后缀,不要输出全文。保持原文的语言。';
+
+/// 每次只向路由交付完整的标题，让空回复、超时也能按用户设置切换。
+Future<String> requestBlockTitle(
+  List<(String, LlmRequest)> requests,
+  ChatStreamer send, {
+  required int retries,
+  required bool sameVendor,
+  Duration timeout = const Duration(seconds: 35),
+}) async {
+  var failure = '模型没有返回标题';
+  var provider = '';
+  Stream<String> attempt(LlmRequest req) async* {
+    try {
+      final raw = await send(req).timeout(timeout).join();
+      final title = splitThinking(raw).rest
+          .split('\n')
+          .map(
+            (line) => line.replaceAll(
+              RegExp(r'^[\s"“”‘’《》【】\[\]*#]+|[\s"“”‘’《》【】\[\]。，、.!?,;:*]+$'),
+              '',
+            ),
+          )
+          .firstWhere((line) => line.isNotEmpty, orElse: () => '');
+      if (title.isEmpty) {
+        failure = '模型没有返回标题';
+        return;
+      }
+      yield String.fromCharCodes(title.runes.take(18));
+    } catch (e) {
+      failure = switch (e) {
+        TimeoutException() => '请求超时',
+        LlmException(status: 401 || 403) => '鉴权失败，请检查密钥或模型权限',
+        LlmException(status: 402) => '额度不足或需要付费',
+        LlmException(status: 429) => '请求受限，请检查额度或稍后重试',
+        LlmException(status: final int code) => '请求失败（HTTP $code）',
+        _ => '请求失败，请检查接口地址、模型和网络',
+      };
+      throw LlmException(failure);
+    }
+  }
+
+  try {
+    return await streamWithFailover(
+      requests,
+      attempt,
+      retries: retries,
+      sameVendor: sameVendor,
+      recordContent: false,
+      onTrying: (name) => provider = name,
+    ).join();
+  } on LlmException {
+    throw FormatException('轻量总结 · $provider · $failure');
+  }
+}

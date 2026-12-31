@@ -302,13 +302,22 @@ class _ToolBlock extends StatelessWidget {
             title: title,
             children: [
               for (final d in shown)
-                Text(
-                  d,
-                  style: monoStyle.copyWith(
-                    fontSize: 11,
-                    color: PennaColors.slate500,
+                if (d.startsWith('https://') || d.startsWith('http://'))
+                  SelectableText(
+                    d,
+                    style: monoStyle.copyWith(
+                      fontSize: 11,
+                      color: PennaColors.accent,
+                    ),
+                  )
+                else
+                  Text(
+                    d,
+                    style: monoStyle.copyWith(
+                      fontSize: 11,
+                      color: PennaColors.slate500,
+                    ),
                   ),
-                ),
             ],
           ),
         ),

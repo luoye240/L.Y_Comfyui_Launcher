@@ -20726,4 +20726,709 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get wbAgentManagedInPanelHint =>
       '複数指示が設定されています。Agentパネルの「指示」タブから個別に追加・切替・削除してください。';
+
+  @override
+  String get wbCompareNow => '現在の画像と比較';
+
+  @override
+  String get wbComparePin => '比較基準 A に設定';
+
+  @override
+  String get wbCompareUnpin => '比較基準を解除';
+
+  @override
+  String get wbCompareWithA => '基準 A と比較';
+
+  @override
+  String get wbCompareGroup => '実験グループに追加';
+
+  @override
+  String get wbCompareLeave => '実験グループから除外';
+
+  @override
+  String get wbCompareExperiments => '実験グループ';
+
+  @override
+  String get wbCompareTitle => '履歴比較';
+
+  @override
+  String get wbCompareFirst => '1回目';
+
+  @override
+  String get wbCompareSecond => '2回目';
+
+  @override
+  String get wbCompareSwap => 'A と B を入れ替え';
+
+  @override
+  String get wbCompareOnly => '差分のみ';
+
+  @override
+  String get wbCompareUnknown => '不明';
+
+  @override
+  String get wbCompareAbsent => '未読み込み';
+
+  @override
+  String get wbCompareEmpty => '既知の設定は同じです';
+
+  @override
+  String get wbCompareCaution => '複数の変更があるため効果を切り分けられません';
+
+  @override
+  String get wbComparePartial => '一部の設定が不明なため表示のみ';
+
+  @override
+  String get wbCompareVerify => '単独で検証';
+
+  @override
+  String get wbCompareConfirm => 'A の設定から次の項目のみを変えて生成します。';
+
+  @override
+  String get wbCompareReuse => 'A の参照入力を現在の ComfyUI サーバーで再利用します。';
+
+  @override
+  String get wbCompareBlocked => '再現できません。ワークフロー、モデル、入力を確認してください';
+
+  @override
+  String get wbCompareQueued => '検証を送信しました。完了後に A と比較します';
+
+  @override
+  String get wbCompareDenoise => 'ノイズ除去強度';
+
+  @override
+  String get wbCompareRename => '同じ指紋、異なる名前';
+
+  @override
+  String get wbCompareInput => '1回目の入力画像';
+
+  @override
+  String get wbCompareInputDiff => '入力が異なります。A の入力で2回目を検証できます';
+
+  @override
+  String get wbCompareDifferent => '異なるスナップショット';
+
+  @override
+  String get wbCompareSplit => '重ね合わせ';
+
+  @override
+  String get wbCompareSide => '並べる';
+
+  @override
+  String get wbCompareSingle => '単一';
+
+  @override
+  String get wbCompareLock => '境界を固定';
+
+  @override
+  String get wbCompareUnlock => '境界を解除';
+
+  @override
+  String get wbCompareShow => '設定を表示';
+
+  @override
+  String get wbCompareHide => '設定を隠す';
+
+  @override
+  String get wbComparePick => '別の生成済み画像を選択してください';
+
+  @override
+  String get wbCompareSameSource => '保存された設定のみ';
+
+  @override
+  String get wbCompareTestResult => '検証結果';
+
+  @override
+  String get lyControlTitle => '外部エージェント';
+
+  @override
+  String get lyControlEnable => 'このセッションで有効にする';
+
+  @override
+  String get lyControlStop => '接続を停止して外部ジョブの取消を要求';
+
+  @override
+  String get lyControlScope => '権限';
+
+  @override
+  String get lyControlNotice => 'ローカル専用。権限はセッション中に適用でき、終了時にトークンは無効になります。';
+
+  @override
+  String get lyControlModels => 'モデル、サンプラー、スケジューラの一覧';
+
+  @override
+  String get lyControlFlows => 'ワークフロー一覧を照会';
+
+  @override
+  String get lyControlLoras => 'すべての LoRA の一覧と使用';
+
+  @override
+  String get lyControlCombos => 'すべての LoRA 組み合わせと重みを表示';
+
+  @override
+  String get lyControlGenerate => '接続中の ComfyUI で生成を許可';
+
+  @override
+  String get lyControlBudget => 'ジョブ上限';
+
+  @override
+  String get lyControlRemaining => '残りジョブ数';
+
+  @override
+  String get lyControlPrivate =>
+      '履歴と個人情報は共有されません。参照画像は別途選択します。画風調整では新しい結果のサムネイルを共有します。生成設定は ComfyUI に送られます。';
+
+  @override
+  String get lyControlPort => 'ローカルポート';
+
+  @override
+  String get lyControlFailed => '起動できません。ポートと認証設定を確認してください。';
+
+  @override
+  String get lyControlScript => 'スクリプトで許可済み。元の端末を使用してください。停止後にここで再設定できます。';
+
+  @override
+  String get lyControlConnect => 'クライアント設定';
+
+  @override
+  String get lyControlCopyToken => '一時トークンをコピー';
+
+  @override
+  String get lyControlCopyCli => 'PowerShell コマンドをコピー';
+
+  @override
+  String get lyControlGuide => '以前の CLI のみ環境トークンが必要です。DSH では上のペアリングを使用してください。';
+
+  @override
+  String get lyControlClients => '最近のクライアント（自己申告）';
+
+  @override
+  String get lyControlAudit => '操作履歴（直近100件）';
+
+  @override
+  String get lyControlEmpty => 'リクエストなし';
+
+  @override
+  String get lyControlCopyFailed => 'コピーできませんでした';
+
+  @override
+  String get lyControlMissing => 'クライアントがありません。パッケージの tools を確認してください。';
+
+  @override
+  String get kbTitle => 'LoRA 資料';
+
+  @override
+  String get kbRead => '共有された公開情報と AI 分析を読む';
+
+  @override
+  String get kbResearch => '許可済みのオンライン検索を実行';
+
+  @override
+  String get kbAnnotate => '元資料を残して AI 分析を追記';
+
+  @override
+  String get kbSource => '情報源';
+
+  @override
+  String get kbUnknown => '出所不明';
+
+  @override
+  String get kbPrivate => '非公開モデル';
+
+  @override
+  String get kbRemoved => '公開終了';
+
+  @override
+  String get kbSelf => '自作';
+
+  @override
+  String get kbWeb => 'その他のサイト';
+
+  @override
+  String get kbAuthor => '作者';
+
+  @override
+  String get kbOriginal => '元の名前';
+
+  @override
+  String get kbLink => '出典 URL（Hugging Face はモデルのリポジトリ URL）';
+
+  @override
+  String get kbNotes => '紹介文やメモ（ローカルのみ）';
+
+  @override
+  String get kbWeight => '推奨ウェイト';
+
+  @override
+  String get kbBase => 'ベースモデル';
+
+  @override
+  String get kbObserved => 'ローカル実験記録';
+
+  @override
+  String get kbHeader => 'モデルを選びメタデータを読み SHA-256 を計算';
+
+  @override
+  String get kbNoHash => '完全なハッシュがなくても記録できます。';
+
+  @override
+  String get kbImport => 'テキストを取り込む';
+
+  @override
+  String get kbOnline => 'このモデルのオンライン検索を許可';
+
+  @override
+  String get kbShare => '公開情報と AI 分析を外部エージェントと共有';
+
+  @override
+  String get kbPrivacy =>
+      'Civitai にハッシュ、Hugging Face にリポジトリ名のみを送信。ファイルは送信しません。非公開モデルは検索・共有できません。';
+
+  @override
+  String get kbLookup => '保存して検索（キャッシュ優先）';
+
+  @override
+  String get kbRefresh => '保存して再取得';
+
+  @override
+  String get kbPublic => '公開情報のキャッシュ';
+
+  @override
+  String get kbAI => 'AI 分析（未検証）';
+
+  @override
+  String get kbMatched => 'ハッシュ一致';
+
+  @override
+  String get kbUnverified => 'ハッシュ未確認';
+
+  @override
+  String get kbMissing => '公開情報なし';
+
+  @override
+  String get kbError => '取得失敗。既存情報を保持しました。';
+
+  @override
+  String get kbInvalid => 'ファイル、ハッシュ、URL、権限を確認してください。';
+
+  @override
+  String get kbTraining => '学習データ（頻出タグはトリガーとは限りません）';
+
+  @override
+  String get labTitle => 'LoRA 実験室';
+
+  @override
+  String get labSweep => '重みスキャン';
+
+  @override
+  String get labOff => '無効';
+
+  @override
+  String get labAblate => '一つずつ無効化';
+
+  @override
+  String get labHint => '履歴のシードと設定を固定。毎回 A から開始。最大 12 枚、重み −2～2。';
+
+  @override
+  String get labStart => '生成開始';
+
+  @override
+  String get labStop => '現在の生成後に停止';
+
+  @override
+  String get labSave => 'LoRA に記録';
+
+  @override
+  String get labSaved => '保存済み';
+
+  @override
+  String get labAi => 'AI で評価を整理';
+
+  @override
+  String get labSend => '現在のモデルに以下の文のみ送信';
+
+  @override
+  String get labTags => '好み,線が明瞭,色が濃い,柔らかい,細部が増加,画風が強い,構図変化,破綻';
+
+  @override
+  String get labError => '重みと枚数を確認し、有効で編集可能な LoRA を含む完全な履歴を選択してください。';
+
+  @override
+  String get labBusy => 'キューが空になってから元のサーバーに接続してください。';
+
+  @override
+  String get labFailed => '実験中断。完了分は保持。';
+
+  @override
+  String get labAiError => 'Agent の HTTP モデルと接続を確認してください。';
+
+  @override
+  String get styleScope => '画風調整（新しい結果のみ）。サムネイルが外部モデルへ送信される場合があります。';
+
+  @override
+  String get styleLoop => '画風調整';
+
+  @override
+  String get stylePause => '次の生成とプレビューを一時停止';
+
+  @override
+  String get styleResume => '調整を再開';
+
+  @override
+  String get effectTitle => '組み合わせの効果';
+
+  @override
+  String get effectSame => '同じ順序と重み';
+
+  @override
+  String get effectVariant => '重みまたは順序が異なる';
+
+  @override
+  String get effectPin => '代表作';
+
+  @override
+  String get effectScenes => '肖像,全身,複数人,風景,建築,静物,その他';
+
+  @override
+  String get effectEvidence => '同じ構成の場面別評価';
+
+  @override
+  String get effectMissing => '履歴なし、または構成変更';
+
+  @override
+  String get effectHint => '有効な LoRA のみ照合。星で代表作を保存し、2 枚選んで比較。重み違いは別集計。';
+
+  @override
+  String get effectEmpty => '一致する履歴なし。組み合わせを適用して生成してください。';
+
+  @override
+  String get effectScene => '場面';
+
+  @override
+  String get effectRemove => 'この評価を削除';
+
+  @override
+  String get lyGuideTitle => 'Agent への指示';
+
+  @override
+  String get lyCommandsTitle => 'CLI / MCP コマンド';
+
+  @override
+  String get lyGuideHint => '指示をコピー・編集できます。権限は変更されません。';
+
+  @override
+  String get lyFindCommand => 'コマンドまたは説明を検索';
+
+  @override
+  String get lyHelpFailed => 'ローカルガイドの読み込みまたは保存に失敗しました。';
+
+  @override
+  String get lyPairDsh => 'DSH をペアリング';
+
+  @override
+  String get lyForgetDsh => 'DSH とのペアリングを解除';
+
+  @override
+  String get lyPairTrust =>
+      'この Windows ユーザーがローカルブリッジでセッションに接続することを許可しますか？共有アカウントで使用しないでください。';
+
+  @override
+  String get lyForgetWarn => 'セッションを終了し、ペアリングを解除しますか？ DSH は再起動しません。';
+
+  @override
+  String get lyApplyScope => '権限を適用';
+
+  @override
+  String get lyScopeApplyHint => '現在の設定をセッションに適用しますか？送信済みのジョブは完了する場合があります。';
+
+  @override
+  String get lyFlowGrants => 'ワークフローとサンプラーの権限';
+
+  @override
+  String get lyFlowGrantHint => '対応ワークフローと調整可能な項目は初期状態で有効です。例外を選択できます。';
+
+  @override
+  String get lyScopeRevision => '適用中の権限バージョン';
+
+  @override
+  String get lyDshTitle => 'DeepSeek Harness · ローカル MCP';
+
+  @override
+  String get lyDshPaired => 'ローカルブリッジはペアリング済み';
+
+  @override
+  String get lyDshUnpaired => 'ローカルブリッジ未設定';
+
+  @override
+  String get lyDshSetup =>
+      'DSH に stdio MCP のコマンドと引数を一度設定します。セッション変更後は ly_status を照会してください。';
+
+  @override
+  String get lyDshCopy => 'stdio MCP 設定をコピー';
+
+  @override
+  String get lyLoraList => 'LoRA ライブラリ';
+
+  @override
+  String get lyLoraPolicy => 'ナレッジの既定権限';
+
+  @override
+  String get lyLoraPolicyHelp => '新規項目の既定値です。自動通信は行わず、個別設定を維持し、非公開データは共有しません。';
+
+  @override
+  String get lyLoraCounts => '既存：継承 / 個別 / 非公開';
+
+  @override
+  String get lyLoraLegacy => '旧版で変更元を識別できない権限も継承（旧設定を上書き）';
+
+  @override
+  String get lyWorkflowRecipes => 'ワークフロー構成';
+
+  @override
+  String get lyWorkflowRecipeHint =>
+      '現在のワークフローのみ。LoRA の順序、重み、サンプリングを保存し、プロンプトは保存しません。';
+
+  @override
+  String get lyRecipeDuplicate => '同じ名前が存在します';
+
+  @override
+  String get lyRecipeUnavailable => '適用できません：必要なノードまたは LoRA がありません';
+
+  @override
+  String get lyConfirmRecipe => '未保存の LoRA とサンプリング設定を置き換えますか？プロンプトは変わりません。';
+
+  @override
+  String get lyDirectOn => '一括許可';
+
+  @override
+  String get lyDirectOff => '許可を取消';
+
+  @override
+  String get lyDirectIssue => '許可済み、実行条件未達';
+
+  @override
+  String get lyDirectReady => '今回のセッションで全項目を許可';
+
+  @override
+  String get lyDirectStaged => '開始時に適用';
+
+  @override
+  String get lyDirectNeedGenerate => '許可済み。生成権限が必要です';
+
+  @override
+  String get lyDirectNeedRef => '許可済み。参照画像が必要です';
+
+  @override
+  String get lyDirectHint =>
+      '信頼するワークフローのみ一括許可してください。全項目と組込 LoRA、カスタムノードが対象です。参照画像は別途選択。';
+
+  @override
+  String get lyUiOverview => '概要';
+
+  @override
+  String get lyUiFlows => 'ワークフロー';
+
+  @override
+  String get lyUiResources => '権限';
+
+  @override
+  String get lyUiConnect => '接続';
+
+  @override
+  String get lyUiActivity => '履歴';
+
+  @override
+  String get lyUiLive => '適用中';
+
+  @override
+  String get lyUiDraft => '未適用';
+
+  @override
+  String get lyUiNext => '開始時に適用';
+
+  @override
+  String get lyUiSearch => '名前または ID で検索';
+
+  @override
+  String get lyUiEmpty => '一致する項目なし';
+
+  @override
+  String get lyUiStop => 'セッション終了';
+
+  @override
+  String get lyUiPause => '一時停止';
+
+  @override
+  String get lyUiReady => '生成可能';
+
+  @override
+  String get lyUiBlocked => '利用不可';
+
+  @override
+  String get lyUiOffline => 'ComfyUI 未接続';
+
+  @override
+  String get lyUiChanged => '変更後に再承認が必要です';
+
+  @override
+  String get lyUiNoBudget => '残り回数なし';
+
+  @override
+  String get lyUiIdle => '待機中';
+
+  @override
+  String get lyUiReview => '評価待ち';
+
+  @override
+  String get lyUiDone => '終了';
+
+  @override
+  String get lyUiBest => '最高の結果';
+
+  @override
+  String get lyUiSampling => 'サンプリング設定';
+
+  @override
+  String get lyUiInputs => '入力と設定';
+
+  @override
+  String get lyUiGrant => '一括承認済み';
+
+  @override
+  String get lyUiNone => '生成が無効です';
+
+  @override
+  String get lyUiStyle => 'スタイル反復のみ';
+
+  @override
+  String get lyUiMode => '通常生成';
+
+  @override
+  String get lyUiLimit => '上限到達';
+
+  @override
+  String get lyUiMatched => '目標達成';
+
+  @override
+  String get lyUiPlateau => '改善が停滞';
+
+  @override
+  String get lyUiScope => '権限変更';
+
+  @override
+  String get lyUiFailed => '反復失敗';
+
+  @override
+  String get lyUiPaused => '一時停止中';
+
+  @override
+  String get lyHubLab => '実験室';
+
+  @override
+  String get lyHubRecords => '実験記録';
+
+  @override
+  String get lyHubProfiles => '資料';
+
+  @override
+  String get lyHubInbox => '未整理';
+
+  @override
+  String get lyHubWorks => '作品を見る';
+
+  @override
+  String get lyHubChoose => '基準作品を選択';
+
+  @override
+  String get lyHubNoWork => '先に基準画像を生成してください。';
+
+  @override
+  String get lyHubNoProfile => '資料なし';
+
+  @override
+  String get lyHubInspect => '詳細';
+
+  @override
+  String get lyHubTested => '実験済み';
+
+  @override
+  String get lyHubUntested => '未実験';
+
+  @override
+  String get lyHubCompare => '比較対象';
+
+  @override
+  String get lyHubAdded => '生成設定に追加しました';
+
+  @override
+  String get lyTools => 'ツール';
+
+  @override
+  String get lyPrism => 'プリズムタンク';
+
+  @override
+  String get lyReserved => '今後追加予定です';
+
+  @override
+  String get lyPreset => 'キャンバス設定';
+
+  @override
+  String get lyExcludeNai => 'NAI 画像を除外';
+
+  @override
+  String get lyArchived => 'AI 保存済み';
+
+  @override
+  String get lyCached => '公開情報を保存済み';
+
+  @override
+  String get lyIntro => 'モデル紹介';
+
+  @override
+  String get lyProtected => '手入力の紹介を更新時も保持します';
+
+  @override
+  String get lyCandidate => '紹介の候補';
+
+  @override
+  String get lyAdopt => '候補を採用';
+
+  @override
+  String get lyKeep => '自分の紹介を保持';
+
+  @override
+  String get lyIntroHint => '編集を保存すると優先表示されます。原文は別に保持されます。';
+
+  @override
+  String get lyNoIntro => '紹介を入力できます';
+
+  @override
+  String get lyPrior => '以前の手入力の紹介';
+
+  @override
+  String get lySingle => '単体 LoRA';
+
+  @override
+  String get lySeparate => 'グループ解除';
+
+  @override
+  String get lyGroupRemove => '現在の設定からグループを外しますか？保存したプリセットは残ります。';
+
+  @override
+  String get lySkip => '重複をスキップ';
+
+  @override
+  String get lyRes => '解像度';
+
+  @override
+  String get lyRememberSize => '現在のサイズを保存';
+
+  @override
+  String get lySizeFull => '登録数の上限です。領域制御で管理してください。';
+
+  @override
+  String get lyLensFail => 'LoRA Lens を読み込めません。WebView2 を確認してください。';
+
+  @override
+  String get lyAdjusted => '変更済み';
 }

@@ -12,6 +12,7 @@ class ComfyJob {
   const ComfyJob({
     required this.id,
     required this.prompt,
+    this.secondPrompt,
     required this.queued,
     this.size,
     this.owner,
@@ -24,6 +25,7 @@ class ComfyJob {
 
   final int id;
   final String prompt;
+  final String? secondPrompt;
 
   /// 按什么宽高出(区域控制的画板尺寸);null 是照工作流里写的。
   final ComfySize? size;
@@ -53,6 +55,7 @@ class ComfyJob {
   }) => ComfyJob(
     id: id,
     prompt: prompt,
+    secondPrompt: secondPrompt,
     size: size,
     owner: owner,
     queued: queued,
@@ -66,6 +69,7 @@ class ComfyJob {
   Map<String, dynamic> toJson() => {
     'id': id,
     'prompt': prompt,
+    if (secondPrompt != null) 'secondPrompt': secondPrompt,
     if (size case final s?) 'size': [s.width, s.height],
     'queued': queued.toIso8601String(),
     if (started != null) 'started': started!.toIso8601String(),
@@ -81,6 +85,7 @@ class ComfyJob {
     return ComfyJob(
       id: (j['id'] as num).toInt(),
       prompt: '${j['prompt'] ?? ''}',
+      secondPrompt: j['secondPrompt'] as String?,
       size: switch (j['size']) {
         [final num w, final num h] => (width: w.toInt(), height: h.toInt()),
         _ => null,
@@ -109,6 +114,7 @@ extension ComfyQueue on ComfyRunner {
   Future<ComfyResult> generate(
     String prompt, {
     Object? owner,
+    String? secondPrompt,
     ComfySize? size,
   }) {
     if (prompt.trim().isEmpty) {
@@ -120,6 +126,7 @@ extension ComfyQueue on ComfyRunner {
     final job = ComfyJob(
       id: ++_jobSeq,
       prompt: prompt,
+      secondPrompt: secondPrompt,
       size: size,
       owner: owner,
       queued: DateTime.now(),
@@ -205,6 +212,7 @@ extension ComfyQueue on ComfyRunner {
     );
     final result = await _execute(
       next.prompt,
+      secondPrompt: next.secondPrompt,
       owner: next.owner,
       size: next.size,
     );

@@ -193,8 +193,13 @@ class _JobTile extends StatelessWidget {
               // 重新生成是同一条提示词再排一单,种子会重摇。
               onTap: active
                   ? () => runner.cancel(job.id)
-                  : () =>
-                        unawaited(runner.generate(job.prompt, size: job.size)),
+                  : () => unawaited(
+                      runner.generate(
+                        job.prompt,
+                        size: job.size,
+                        secondPrompt: job.secondPrompt,
+                      ),
+                    ),
               child: Padding(
                 padding: const EdgeInsets.all(2),
                 child: Icon(

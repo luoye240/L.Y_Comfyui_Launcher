@@ -454,7 +454,7 @@ class SideChat extends ChangeNotifier {
             });
             main.sideChanged();
           },
-          onDone: () {
+          onDone: () async {
             _reply = null;
             // 思考拆出去,后面拆标签的只看正文。
             _update((m) {
@@ -463,6 +463,18 @@ class SideChat extends ChangeNotifier {
             });
             main.sideChanged();
             if (_peek() || _lookup() || _askLayout()) return;
+            if (!main.layoutOnly && !main.mangaOnly) {
+              final reply = _messages.last;
+              final negatives = splitDrafts(reply.text).negatives;
+              if (negatives.isNotEmpty) {
+                await main.onNegativeDrafts?.call(negatives);
+                if (_disposed ||
+                    _messages.isEmpty ||
+                    !identical(reply, _messages.last)) {
+                  return;
+                }
+              }
+            }
             _deliver();
             // PennaSoul 的标签和主聊天一样照做(记的在回复下面出提示条)。
             final soul = main.applySoul(

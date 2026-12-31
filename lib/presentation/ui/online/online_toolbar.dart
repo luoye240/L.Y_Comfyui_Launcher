@@ -911,12 +911,65 @@ class _OnlineFilterRowState extends State<OnlineFilterRow> {
         children: [Text(l10n.online_jumpToPage)],
       ),
     );
-    final naiChip = UiFilterChip(
-      key: const Key('online-nai-only'),
-      label: l10n.online_naiOnly,
-      selected: f.naiOnly,
-      showCheck: true,
-      onTap: () => a.onNaiOnlyChanged(!f.naiOnly),
+    final naiChip = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
+      children: [
+        UiFilterChip(
+          key: const Key('online-nai-all'),
+          label: l10n.online_all,
+          selected: !f.naiOnly && !f.excludeNai && !f.comfyOnly,
+          showCheck: false,
+          onTap: () => a.onNaiOnlyChanged(false),
+        ),
+        UiFilterChip(
+          key: const Key('online-nai-only'),
+          label: l10n.online_naiOnly,
+          selected: f.naiOnly,
+          showCheck: true,
+          onTap: () => a.onNaiOnlyChanged(!f.naiOnly),
+        ),
+        UiFilterChip(
+          key: const Key('online-nai-exclude'),
+          label: l10n.lyExcludeNai,
+          selected: f.excludeNai,
+          showCheck: true,
+          onTap: () {
+            if (f.excludeNai) {
+              a.onNaiOnlyChanged(false);
+            } else {
+              a.onExcludeNai?.call();
+            }
+          },
+        ),
+        UiFilterChip(
+          key: const Key('online-comfy-only'),
+          label: Localizations.localeOf(context).languageCode == 'zh'
+              ? '仅 ComfyUI'
+              : 'ComfyUI',
+          selected: f.comfyOnly,
+          showCheck: true,
+          onTap: () {
+            if (f.comfyOnly) {
+              a.onNaiOnlyChanged(false);
+            } else {
+              a.onComfyOnly?.call();
+            }
+          },
+        ),
+        IconButton(
+          key: const Key('online-source-badges'),
+          tooltip: Localizations.localeOf(context).languageCode == 'zh'
+              ? '显示来源标记'
+              : 'Show source labels',
+          isSelected: f.showAiType,
+          onPressed: a.onToggleAiType,
+          icon: Icon(
+            f.showAiType ? Icons.label : Icons.label_outline,
+            size: 17,
+          ),
+        ),
+      ],
     );
     final back = data.canReturn
         ? [

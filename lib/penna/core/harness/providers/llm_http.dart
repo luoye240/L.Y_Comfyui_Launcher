@@ -37,6 +37,7 @@ class LlmRequest {
     this.token,
     this.webSearch = false,
     this.onUsage,
+    this.onEffortFallback,
     this.effort,
     this.onCut,
     this.serviceTier = '',
@@ -106,6 +107,7 @@ class LlmRequest {
       token: token,
       webSearch: webSearch,
       onUsage: onUsage,
+      onEffortFallback: onEffortFallback,
       effort: effort,
       onCut: onCut,
       serviceTier: serviceTier,
@@ -137,6 +139,7 @@ class LlmRequest {
     token: token,
     webSearch: webSearch,
     onUsage: onUsage,
+    onEffortFallback: onEffortFallback,
     effort: effort,
     onCut: onCut,
     serviceTier: serviceTier,
@@ -160,6 +163,7 @@ class LlmRequest {
     token: token,
     webSearch: webSearch,
     onUsage: onUsage,
+    onEffortFallback: onEffortFallback,
     effort: effort,
     onCut: onCut,
     serviceTier: serviceTier,
@@ -183,6 +187,7 @@ class LlmRequest {
     token: token,
     webSearch: webSearch,
     onUsage: onUsage,
+    onEffortFallback: onEffortFallback,
     effort: effort,
     onCut: onCut,
     serviceTier: serviceTier,
@@ -208,6 +213,7 @@ class LlmRequest {
     token: token,
     webSearch: webSearch ?? this.webSearch,
     onUsage: onUsage,
+    onEffortFallback: onEffortFallback,
     effort: effort,
     onCut: onCut,
     serviceTier: serviceTier,
@@ -217,6 +223,7 @@ class LlmRequest {
 
   /// 接口报了用量时调用;一条回复里可能报好几次,最后一次为准。
   final void Function(LlmUsage usage)? onUsage;
+  final void Function()? onEffortFallback;
 
   /// Grok 账号登录:发请求前才取 token,快过期时在里面换新的。
   final Future<String> Function()? token;
@@ -263,7 +270,7 @@ typedef ChatStreamer = Stream<String> Function(LlmRequest request);
 /// 各模型收的强度不一样,收不了的整条请求报 400 / 422:极高先退到高,再不行就不指定。
 /// 认不出是不是这个字段惹的(中转站的说法五花八门),所以这两个状态码都重发;
 /// 真是别的原因时最后还是同一个错。
-// ponytail: 退回了界面上看不出来,滑块还停在原来那档;要显示就给 LlmRequest 加个回调。
+/// onEffortFallback 仅通知需要展示降级的调用方。
 Stream<String> effortFallback(
   LlmRequest req,
   Stream<String> Function(LlmRequest req) send,
@@ -277,6 +284,7 @@ Stream<String> effortFallback(
         e.status == HttpStatus.badRequest ||
         e.status == HttpStatus.unprocessableEntity;
     if (req.effort == null || !rejected) rethrow;
+    req.onEffortFallback?.call();
     yield* effortFallback(
       req.withEffort(req.effort == 'xhigh' ? 'high' : null),
       send,

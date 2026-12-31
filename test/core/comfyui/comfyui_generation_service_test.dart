@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
 import 'package:nai_launcher/core/comfyui/comfyui.dart';
 
+import 'package:nai_launcher/core/comfyui/style_preview.dart';
+
 import '../../helpers/comfyui_fixture.dart';
 
 void main() {
@@ -41,6 +43,28 @@ void main() {
     await service.stopTrackingAll();
     await server.close();
     await directory.delete(recursive: true);
+  });
+
+  test('style preview only receives newly downloaded API output', () async {
+    var resolved = false;
+    service = ComfyUIGenerationService(
+      taskDirectory: directory,
+      resolveLocalOutputPath: (_) {
+        resolved = true;
+        return null;
+      },
+    );
+    server.onSubmit = (id, _) async => server.complete(id);
+    final task = start();
+    Future<String?>? preview;
+    task.onFreshOutput = (bytes) {
+      preview = stylePreview(bytes);
+    };
+    expect((await task.done).status, ComfyUIGenerationStatus.completed);
+    expect(resolved, isFalse);
+    expect(server.imageRequests, ['image.png']);
+    expect(task.onFreshOutput, isNull);
+    expect(image.decodeJpg(base64Decode((await preview)!))!.width, 64);
   });
 
   test('one native graph saves the declared image and receipt', () async {

@@ -340,7 +340,7 @@ extension StudioChat on StudioViewModel {
             if (_autoContinue()) return;
             _sendNext();
           },
-          onDone: () {
+          onDone: () async {
             _finishReply();
             // 思考拆出去:后面拆标签的只看正文,思考里引用的标签不会被当真。
             _updateReply((m) {
@@ -354,11 +354,25 @@ extension StudioChat on StudioViewModel {
             // 布局页的对话只往布局画板上放,不碰成稿。
             if (mangaOnly) _deliverManga();
             if (!layoutOnly && !mangaOnly) {
+              final reply = _messages.last;
+              final negatives = splitDrafts(
+                splitNewSkill(reply.text).prose,
+              ).negatives;
+              var mayGenerate = true;
+              if (negatives.isNotEmpty) {
+                mayGenerate = await onNegativeDrafts?.call(negatives) ?? false;
+                if (_disposed ||
+                    _messages.isEmpty ||
+                    !identical(_messages.last, reply)) {
+                  return;
+                }
+                if (!mayGenerate) _note('未应用全部负面词，已暂停本次自动出图');
+              }
               final written = _deliverDraft();
               _checkTags();
               // 成稿放好之后再出图:标签里没写提示词时用的是这页放好的成稿。
               // 要换工作流的先换,换不成就不出图。
-              _deliverComfy(written);
+              if (mayGenerate) _deliverComfy(written);
             }
             _deliverCharacters();
             _deliverNotes();

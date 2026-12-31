@@ -251,6 +251,17 @@ void main() {
         expect(modelRequest, contains('conditioning paths'));
         expect(modelRequest, contains('CLIPTextEncode'));
         expect(modelRequest, isNot(contains('original positive')));
+        final messages = model.requests.last['messages'] as List;
+        final context = jsonDecode(messages.last['content'] as String) as Map;
+        expect(
+          (context['nodes'] as List).every(
+            (node) =>
+                node is Map &&
+                !node.containsKey('title') &&
+                !node.containsKey('description'),
+          ),
+          isTrue,
+        );
         expect(
           tester.widget<FilledButton>(widget('workflow-save')).onPressed,
           isNotNull,

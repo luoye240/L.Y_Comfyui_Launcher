@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/harness/llm_probe.dart';
+import '../../../core/harness/independent_search.dart';
+import '../../../core/harness/mcp/mcp_hub.dart';
 import '../../../core/harness/providers/gemini_provider.dart';
 import '../../../core/harness/providers/grok_auth.dart';
 import '../../../core/harness/providers/llm_http.dart';
@@ -20,6 +22,7 @@ import 'settings_sections.dart';
 import '../../../l10n/l10n.dart';
 
 part 'settings_llm_card.dart';
+part 'independent_search_panel.dart';
 part 'settings_llm_health.dart';
 part 'settings_model_list.dart';
 
@@ -187,6 +190,8 @@ class _LlmSectionState extends State<LlmSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeading(tr('API 管理'), tr('按顺序使用,失败自动换下一个 · 改动自动保存')),
+        SearchPanel(service:service),
+        gap,
         if (cfg.llms.isNotEmpty) ...[
           PennaCard(
             padding: const EdgeInsets.all(14),

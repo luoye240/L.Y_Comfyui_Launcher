@@ -27,9 +27,7 @@ extension _WorkbenchWorkflowLoras on ComfyUIWorkbenchState {
     bool? linkWeights,
   }) {
     final previous = _workflowLoraEdits[item.key];
-    final nextModel = model == item.model
-        ? null
-        : (model ?? previous?.model);
+    final nextModel = model == item.model ? null : (model ?? previous?.model);
     final nextClip = clip == null
         ? previous?.clip
         : (clip == item.clip ? null : clip);
@@ -140,20 +138,21 @@ extension _WorkbenchWorkflowLoras on ComfyUIWorkbenchState {
         _disposeLora(removed);
         unawaited(_syncLoraTriggerWords(removed.name, active: false));
       },
-      onDropLora: ({
-        ComfyUIWorkflowLora? nativeItem,
-        int? draftIndex,
-        required String targetNode,
-        int? insertBeforeDraftIndex,
-        ComfyUIWorkflowLoraKey? insertBeforeNativeKey,
-      }) => _handleDropLora(
-        template,
-        nativeItem: nativeItem,
-        draftIndex: draftIndex,
-        targetNode: targetNode,
-        insertBeforeDraftIndex: insertBeforeDraftIndex,
-        insertBeforeNativeKey: insertBeforeNativeKey,
-      ),
+      onDropLora:
+          ({
+            ComfyUIWorkflowLora? nativeItem,
+            int? draftIndex,
+            required String targetNode,
+            int? insertBeforeDraftIndex,
+            ComfyUIWorkflowLoraKey? insertBeforeNativeKey,
+          }) => _handleDropLora(
+            template,
+            nativeItem: nativeItem,
+            draftIndex: draftIndex,
+            targetNode: targetNode,
+            insertBeforeDraftIndex: insertBeforeDraftIndex,
+            insertBeforeNativeKey: insertBeforeNativeKey,
+          ),
       onCommit: () => unawaited(_persistWorkflowLoraDraft()),
     );
   }
@@ -278,7 +277,10 @@ extension _WorkbenchWorkflowLoras on ComfyUIWorkbenchState {
         final lastForNode = _loras.lastIndexWhere(
           (item) => item.workflowNode == targetNode,
         );
-        _loras.insert(lastForNode == -1 ? _loras.length : lastForNode + 1, moving);
+        _loras.insert(
+          lastForNode == -1 ? _loras.length : lastForNode + 1,
+          moving,
+        );
       }
     });
     if (nativeItem != null || promotedNativeKeys.isNotEmpty) {
@@ -303,13 +305,14 @@ final class _DraggedDraftLora extends _DraggedLoraEntry {
   final _WorkbenchLoraDraft lora;
 }
 
-typedef _DropLoraCallback = void Function({
-  ComfyUIWorkflowLora? nativeItem,
-  int? draftIndex,
-  required String targetNode,
-  int? insertBeforeDraftIndex,
-  ComfyUIWorkflowLoraKey? insertBeforeNativeKey,
-});
+typedef _DropLoraCallback =
+    void Function({
+      ComfyUIWorkflowLora? nativeItem,
+      int? draftIndex,
+      required String targetNode,
+      int? insertBeforeDraftIndex,
+      ComfyUIWorkflowLoraKey? insertBeforeNativeKey,
+    });
 
 class _ImportedLoraSection extends StatefulWidget {
   const _ImportedLoraSection({
@@ -488,14 +491,17 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
               canAddToNode: targetByNode.containsKey(group.node),
               covers: snapshot.data,
             ),
-          for (final (index, lora) in orphanDrafts)
-            _draftRow(
+          ..._groupRows(
+            context,
+            orphanDrafts,
+            (index, lora) => _draftRow(
               context,
               index: index,
               lora: lora,
               preview: snapshot.data?[lora.name],
               modelOnly: false,
             ),
+          ),
         ],
       ),
     );
@@ -546,7 +552,9 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
                   ),
                 )
               : null,
-          padding: hoveringGroup ? const EdgeInsets.symmetric(horizontal: 3) : EdgeInsets.zero,
+          padding: hoveringGroup
+              ? const EdgeInsets.symmetric(horizontal: 3)
+              : EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -561,18 +569,24 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
                   group.source == null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(l10n.wbLoraEmpty, style: theme.textTheme.bodySmall),
+                  child: Text(
+                    l10n.wbLoraEmpty,
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
               for (final item in visibleNative)
                 _row(item, covers?[item.key.name], group.modelOnly),
-              for (final (index, lora) in drafts)
-                _draftRow(
+              ..._groupRows(
+                context,
+                drafts,
+                (index, lora) => _draftRow(
                   context,
                   index: index,
                   lora: lora,
                   preview: covers?[lora.name],
                   modelOnly: group.modelOnly,
                 ),
+              ),
             ],
           ),
         );
@@ -601,7 +615,9 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: branchActive ? null : theme.colorScheme.onSurfaceVariant,
+                  color: branchActive
+                      ? null
+                      : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -650,7 +666,7 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    feedbackName,
+                    workflowLoraLabel(feedbackName),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -790,7 +806,9 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
                 suppress: _dragging,
                 active: active,
                 locked: item.locked,
-                onToggle: item.locked ? null : () => widget.onToggleActive(item),
+                onToggle: item.locked
+                    ? null
+                    : () => widget.onToggleActive(item),
               ),
             ),
             const SizedBox(width: 4),
@@ -960,6 +978,14 @@ class _ImportedLoraSectionState extends State<_ImportedLoraSection> {
   }
 }
 
+String workflowLoraLabel(String path) {
+  final file = path.replaceAll('\\', '/').split('/').last;
+  return file.replaceFirst(
+    RegExp(r'\.(safetensors|ckpt|pt|pth|bin)$', caseSensitive: false),
+    '',
+  );
+}
+
 class _LoraSelectableBox extends StatelessWidget {
   const _LoraSelectableBox({
     this.toggleKey,
@@ -1030,7 +1056,7 @@ class _LoraSelectableBox extends StatelessWidget {
                   ? name
                   : '$name · ${active ? l10n.wbLoraDisable : l10n.wbLoraEnable}',
               child: Text(
-                name,
+                workflowLoraLabel(name),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -1099,7 +1125,7 @@ class _WorkflowLoraName extends StatelessWidget {
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  name,
+                  workflowLoraLabel(name),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(

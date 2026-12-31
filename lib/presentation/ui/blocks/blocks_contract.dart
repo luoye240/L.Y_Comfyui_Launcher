@@ -224,6 +224,7 @@ class BlockData {
     this.sourceState = BlockSourceState.none,
     this.reading,
     this.readingNeedsReview = false,
+    this.isNegative = false,
   });
 
   final String id;
@@ -272,12 +273,15 @@ class BlockData {
   /// 原文改过、翻译待复核。
   final bool readingNeedsReview;
 
+  /// 工作台单极性块：是否为负向提示词。
+  final bool isNegative;
+
   /// 项数：正面原子数；只有负面的块（负面词块）算负面原子数。
   int get itemCount => primaryAtoms.length;
 
   /// 实例实际抽取的内容：纯负面块（负面词块）只在负面一侧插入并抽取负面原子。
   List<String> get primaryAtoms => atoms.isEmpty ? negativeAtoms : atoms;
-  bool get hasNegative => negativeAtoms.isNotEmpty;
+  bool get hasNegative => isNegative || negativeAtoms.isNotEmpty;
   bool get hasParams => params != null && !params!.isEmpty;
 
   /// 插入后发送的正文（`content`）。
@@ -302,6 +306,7 @@ class BlockDraft {
     this.thumb,
     this.additionalThumbs = const [],
     this.clearThumb = false,
+    this.isNegative = false,
   });
 
   final String title;
@@ -327,6 +332,9 @@ class BlockDraft {
   /// 用户清除了预览图。
   final bool clearThumb;
 
+  /// 工作台单极性块：是否为负向提示词。
+  final bool isNegative;
+
   factory BlockDraft.of(BlockData b) => BlockDraft(
     title: b.title,
     atoms: b.rawText == null ? b.atoms : null,
@@ -340,6 +348,7 @@ class BlockDraft {
     params: b.params,
     thumb: b.thumb,
     additionalThumbs: b.additionalThumbs,
+    isNegative: b.isNegative,
   );
 
   BlockDraft copyWith({
@@ -360,6 +369,7 @@ class BlockDraft {
     BlockThumb? thumb,
     List<BlockThumb>? additionalThumbs,
     bool? clearThumb,
+    bool? isNegative,
   }) => BlockDraft(
     title: title ?? this.title,
     atoms: plain ? null : (atoms ?? this.atoms),
@@ -376,6 +386,7 @@ class BlockDraft {
         ? const []
         : (additionalThumbs ?? this.additionalThumbs),
     clearThumb: clearThumb ?? this.clearThumb,
+    isNegative: isNegative ?? this.isNegative,
   );
 }
 
@@ -472,8 +483,8 @@ class BlocksGroup {
   int get end => start + count;
 }
 
-/// 快速筛选（纯前端过滤，可多选）：有预览图 / 含负面 / 附带参数。
-enum BlocksQuick { image, negative, params }
+/// 快速筛选（纯前端过滤，可多选）：有预览图 / 正向 / 含负面 / 附带参数。
+enum BlocksQuick { image, positive, negative, params }
 
 /// 文件夹（`PromptBlockFolder`），按树序拍平：子文件夹紧跟在父文件夹后面。
 @immutable
@@ -676,6 +687,10 @@ class BlocksLibraryActions {
     required this.onImportCuration,
     required this.onExportBackup,
     required this.onImportBackup,
+    this.onOpenGallery,
+    this.onPickBlockThumbnail,
+    this.onClearBlockThumbnail,
+    this.onSummarizeTitle,
   });
 
   /// 切左栏范围。选中的文件夹 / 收藏集被删时由接线方切回“全部”/“收藏”。
@@ -777,6 +792,11 @@ class BlocksLibraryActions {
   final void Function(String name, String newName) onRenameTag;
   final void Function(String name, Color color) onSetTagColor;
   final ValueChanged<String> onDeleteTag;
+  final ValueChanged<String>? onOpenGallery;
+  final Future<void> Function(String id)? onPickBlockThumbnail;
+  final ValueChanged<String>? onClearBlockThumbnail;
+  final Future<String?> Function(String promptText, {required bool isNegative})?
+  onSummarizeTitle;
 
   /// 导入：TXT 文件（每个文件一个块）/ 文件夹（子目录变文件夹）/ 整理导入（`curation_import_preview_dialog`）/
   /// 整库备份导出 / 整库备份导入。都由接线方弹文件选择器和现有对话框。
@@ -1279,6 +1299,7 @@ class BlockEditActions {
     this.onPickThumbnails,
     required this.onCaptureParams,
     this.onDelete,
+    this.onSummarizeTitle,
   });
 
   /// 保存（Ctrl+Enter 同）。签名对应旧 `PromptBlockEditDialog.show` / `createWithDialog` 的返回值。
@@ -1290,6 +1311,8 @@ class BlockEditActions {
 
   /// 删除块（新建时不传）。界面先确认。
   final VoidCallback? onDelete;
+  final Future<String?> Function(String promptText, {required bool isNegative})?
+  onSummarizeTitle;
 }
 
 // ───────────────────────────── 选中文字存为块 ─────────────────────────────

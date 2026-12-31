@@ -11,6 +11,55 @@ import 'package:nai_launcher/presentation/providers/online_gallery_provider.dart
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  for (final popular in [false, true]) {
+    test(
+      'AiTag exclusion skips NAI pages and keeps unknown sources popular=$popular',
+      () async {
+        const source = GallerySourceId.aiTag;
+        final adapter = _FakeGalleryAdapter(
+          source,
+          onSearch: (r, _) async => r.cursor == '1'
+              ? _page('1', [
+                  _item(1, source: source).copyWith(aiType: 'NAI X'),
+                  _item(2, source: source).copyWith(aiType: 'nai'),
+                ], nextCursor: '2')
+              : _page(r.cursor, [
+                  _item(3, source: source).copyWith(aiType: 'flux'),
+                  _item(4, source: source),
+                  _item(5, source: source).copyWith(aiType: ' ComfyUI '),
+                  _item(6, source: source).copyWith(aiType: 'SD'),
+                ], nextCursor: null),
+        );
+        final box = _authorContainer(
+          aiTag: adapter,
+          notifierBuilder: () => popular
+              ? _AuthorPopularGalleryNotifier()
+              : _AuthorSearchGalleryNotifier(),
+        );
+        addTearDown(box.dispose);
+        final n = box.read(onlineGalleryNotifierProvider.notifier);
+        await n.setAiTagNaiOnly(false, exclude: true);
+        final s = box.read(onlineGalleryNotifierProvider);
+        expect(s.aiTagExcludeNai, isTrue);
+        expect(s.aiTagNaiOnly, isFalse);
+        expect(s.aiTagModelVersion, isNull);
+        expect(s.posts.map((e) => e.id), [3, 4, 5, 6]);
+        await n.setAiTagNaiOnly(false, comfy: true);
+        final comfy = box.read(onlineGalleryNotifierProvider);
+        expect(comfy.aiTagExcludeNai, isFalse);
+        expect(comfy.aiTagNaiOnly, isFalse);
+        expect(comfy.aiTagComfyOnly, isTrue);
+        expect(comfy.posts.map((e) => e.id), [5]);
+        n.toggleAiType();
+        expect(box.read(onlineGalleryNotifierProvider).showAiType, isTrue);
+        await n.setAiTagNaiOnly(false);
+        final all = box.read(onlineGalleryNotifierProvider);
+        expect(all.currentCacheKey, isNot(s.currentCacheKey));
+        expect(all.posts.first.id, 1);
+      },
+    );
+  }
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test(

@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data: blob:; font-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LoRA Lens · 工作流提取器</title>
+<style>
+:root{--ink:#181d30;--muted:#646c83;--slate:#47516a;--line:#dfe3ed;--purple:#5046dc;--dark:#4033c4;--soft:#f0efff;--teal:#067269;--mono:"Cascadia Mono",Consolas,monospace;--shadow:0 2px 4px #1a215509,0 8px 22px #2b387006}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f7f8fc;color:var(--ink);font:1rem/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}button,a,label,input[type=checkbox],summary,select{cursor:pointer}input[type=checkbox]{accent-color:var(--purple);width:16px;height:16px;margin:0;flex-shrink:0}
+button{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;gap:8px;border:1px solid transparent;border-radius:10px;background:none;font-weight:550;font-size:.9rem;padding:9px 14px;line-height:1.45;transition:background .15s,box-shadow .15s,color .15s,transform .15s}
+button:not(:disabled):active{transform:translateY(1px)}:disabled{opacity:.44;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #9591ff;outline-offset:3px}
+button:hover:not(:disabled){background:#eeeff7}button.primary{color:#fff;background:var(--purple);box-shadow:0 2px 4px #4432ce20, inset 0 -1px 0 #2f23b1}
+button.primary:not(:disabled):hover{background:var(--dark);box-shadow:0 3px 12px #4333da24}button.light{border-color:var(--line);background:white;color:#38415b;box-shadow:0 1px 2px #1a1e3210}
+button.light:not(:disabled):hover{background:#f7f7ff;border-color:#b6b9d6}
+button.link{color:var(--purple);padding:4px 8px}button.link:hover{background:var(--soft)}
+.icon{height:1.2em;width:1.2em;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex-shrink:0}
+.iconbtn{padding:8px;min-width:36px;min-height:36px;font-size:1rem}
+header{background:#fff;border-bottom:1px solid #e7e9f1}
+nav,main{width:min(1180px,calc(100% - 84px));margin:auto}
+nav,.flex,.brand,.tools,.file,.notice,.options,.actions,.choice,.countline{display:flex;align-items:center}
+nav{height:72px;justify-content:space-between}nav>.flex{gap:14px}.brand{gap:10px;letter-spacing:-.6px;font-size:1.32rem;font-weight:750;font-family:"Segoe UI",sans-serif}
+.brand .appname{border-left:1px solid #dcdfe9;font-weight:450;font-size:.9rem;letter-spacing:.5px;color:var(--muted);padding-left:15px;margin-left:5px}
+.privacy{display:flex;align-items:center;gap:6px;color:#45635e;font-size:.875rem}.privacy svg{color:var(--teal)}
+nav button{color:#4c536a;font-weight:500}
+#home{width:min(835px,100%);margin:clamp(46px,8vh,108px) auto 42px;text-align:center}
+h1,h2,h3,p{margin:0}h1{font-weight:720;font-size:clamp(1.9rem,3.1vw,2.7rem);line-height:1.27;letter-spacing:-.04em}h1 b{font-weight:730;color:#5145d6}
+.subtitle{color:var(--muted);margin:13px auto 30px;line-height:1.75}
+.zone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 22px 32px;min-height:340px;border-radius:22px;background:#fff;box-shadow:0 8px 27px #28225607;isolation:isolate;cursor:pointer}
+.zone:before{content:"";position:absolute;inset:0;border:1.5px dashed #aaa9e2;border-radius:inherit;background:radial-gradient(ellipse at top,#f0f0ff7a,transparent 69%);pointer-events:none;z-index:-1}
+.zone:after{content:"";position:absolute;inset:1px;z-index:-2;background:radial-gradient(#c6c9e788 .9px,transparent 1.2px) 0 0/17px 17px;mask-image:linear-gradient(90deg,#000 0%,transparent 35%,transparent 65%,#000);border-radius:inherit}
+.zone:hover:before{border-color:var(--purple)}
+.art{width:205px;height:128px;margin:0 auto 10px;display:block;overflow:visible}
+.zone h2{font-size:1.25rem;letter-spacing:-.025em;font-weight:650}
+.zone p{color:var(--muted);font-size:.89rem;margin-top:6px}
+.actions{flex-wrap:wrap;justify-content:center;gap:10px;margin-top:21px}.actions button{padding:12px 21px;font-size:.95rem}
+.zone .micro{font-size:.8rem;margin-top:18px;line-height:1.8}.key{font-family:var(--mono);font-size:.8rem;background:#f4f5fa;border:1px solid #e4e6ef;border-radius:4px;padding:1px 5px;color:#59637c;white-space:nowrap}
+.sample{margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;font-size:.9rem;color:var(--muted)}
+.tips{display:flex;margin:38px auto 0;text-align:left;padding-top:22px;gap:14px;align-items:flex-start;border-top:1px solid #e1e4ee}
+.tips .noteicon,.boxicon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eeedff;flex-shrink:0;color:var(--purple)}
+.tips strong{font-size:.9375rem;font-weight:650}.tips p{color:var(--muted);font-size:.89rem;line-height:1.8;margin-top:3px}
+.overlay{position:fixed;inset:12px;background:#f2f1fffa;z-index:150;border:3px dashed #7469e6;display:grid;place-content:center;text-align:center;color:var(--dark);font-size:1.4rem;font-weight:700;border-radius:22px;pointer-events:none}
+.overlay .icon{margin:0 auto 12px;font-size:3rem}
+#body{margin:28px 0 52px}
+.import{padding:16px 20px;background:#fff;border-radius:15px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.import .flex{gap:11px;flex-wrap:wrap}.import .flex h3{font-size:1rem}.import .controls{margin-left:auto;gap:5px}
+.import .controls button{font-size:.875rem;padding:7px 12px}
+.hint,.muted,small{color:var(--muted);font-size:.86rem;font-weight:400}.hint{font-size:.875rem}
+#files{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px;max-height:180px;overflow:auto}
+#files:not(:empty){padding-top:12px;margin-top:12px;border-top:1px solid #eef0f5}
+.file{padding:5px 7px 5px 10px;gap:7px;border:1px solid #e5e7f2;background:#f7f8fc;border-radius:8px;font-size:.85rem;min-width:0;max-width:100%}
+.file>.icon{color:#6560b8}.file>span{max-width:295px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file small{font-size:.8rem;white-space:nowrap}
+.file button{padding:2px;color:#586179;min-width:23px;min-height:23px}
+#load:not(:empty),.notice{padding:11px 15px;margin-top:12px;border-radius:10px;font-size:.9rem;line-height:1.7}
+.notice{color:#425076;background:#eceffe;gap:10px;align-items:flex-start;overflow-wrap:anywhere}.notice>.icon{margin-top:3px}
+.warn,.file.warn{color:#88500c;background:#fff4df;border-color:#f2dfbf}
+#load:not(:empty){background:#efedff;color:#463ab5}
+.reportHead{justify-content:space-between;align-items:flex-end;margin:30px 0 18px;gap:15px;flex-wrap:wrap}
+.reportHead h2{font-size:1.55rem;letter-spacing:-.03em}.reportHead .countline{gap:14px;color:var(--muted);font-size:.9rem;flex-wrap:wrap;margin-top:3px}.countline span b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tools{gap:9px;flex-wrap:wrap}
+.card{border-radius:15px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.filters{padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #e8eaf2}
+.choice{gap:3px;flex-wrap:wrap}.choice button{padding:7px 12px;border-radius:8px;color:#59627a;font-size:.875rem;min-height:36px}
+.choice button[aria-pressed=true]{color:#4737c8;background:var(--soft);font-weight:650}
+.search{flex:1;max-width:320px;min-width:215px;position:relative;color:#737990}.search>.icon{position:absolute;left:12px;top:10px;width:18px;height:18px}
+.search input{border:1px solid var(--line);padding:7px 12px 7px 38px;border-radius:9px;font-size:.875rem;line-height:1.55;width:100%;background:#fcfcfe;color:var(--ink)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{text-align:left;padding:15px 12px;overflow-wrap:anywhere;font-size:.9rem;vertical-align:middle;line-height:1.5;border-bottom:1px solid #eaecf3}
+th{color:#626b82;background:#fafbfe;font-size:.84rem;padding:11px 12px;font-weight:550}
+th:first-child,td:first-child{padding:0 0 0 18px;width:44px}th:last-child,td:last-child{padding-right:16px;text-align:right}
+th:nth-child(2){width:32%}th:nth-child(3){width:21%}th:nth-child(4){width:11%}th:nth-child(6){width:132px}.row td:nth-child(6){white-space:nowrap}
+th input,td input{vertical-align:middle}
+.row:hover,.row.open{background:#f8f8ff}.row.inactive{background:#fafbfc;color:#687086}
+.row button.openrow{width:100%;display:flex;font-weight:600;font-size:.96rem;text-align:left;white-space:normal;justify-content:flex-start;padding:0;border:0;color:inherit;overflow-wrap:anywhere}
+.row button.openrow:hover{color:var(--purple);background:none}.row .smallcopy,.row .more{padding:7px 8px;color:var(--purple);border-radius:8px}
+.row .smallcopy{background:#f3f2fe;font-size:.87rem;gap:5px}.row .smallcopy .icon{width:15px;height:15px}.row .more{padding:7px 4px;margin-left:4px;color:#606985;min-width:20px}
+.more .icon{transition:transform .2s}.open .more .icon{transform:rotate(180deg)}
+.meta{font-size:.8125rem;color:var(--muted);line-height:1.6;margin-top:4px;display:block}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
+.badge{max-width:100%;min-width:0;font-size:.78rem;line-height:1.45;display:inline-flex;align-items:center;padding:3px 7px;border-radius:6px;color:#5244bc;background:#f0efff}.badge.green{color:#086c5c;background:#e4f5ef}.badge.orange{background:#fff1db;color:#955514}.badge.grey{color:#663c54;background:#f4e7ed}.badge.blue{color:#2e5caa;background:#ebf2ff}
+.weight,.hash,code{font-family:var(--mono);font-variant-numeric:tabular-nums}.weight{font-size:.97rem;color:#202b48}.neg{color:#b24d27}
+.hash{font-size:.9rem;color:#09655e}.missing{font-size:.88rem;color:#787f92}
+.detail>td:first-child{padding:0;text-align:left!important}
+.info{background:#f7f8fd;padding:18px 26px 20px 61px}
+dl{margin:0;display:grid;grid-template-columns:124px 1fr;gap:8px 18px;font-size:.89rem}
+dd{margin:0;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}dt{color:#5b637b}
+.hashline{user-select:all;color:#1b5359;word-break:break-all}
+.inline{border-radius:6px;padding:2px 6px;color:var(--purple);font-size:.81rem;margin-left:6px;vertical-align:baseline}
+.qpreview{padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:9px;border:1px solid #e1e4ee;background:#fff;margin:12px 0 0;font-size:.875rem}
+#noRows{text-align:center;padding:38px 18px;color:#626b82;font-size:.94rem}
+.bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 17px;color:#58627b;font-size:.89rem}
+.bottom button{font-size:.875rem;padding:5px 9px}
+.options{gap:20px;flex-wrap:wrap;color:var(--slate);font-size:.88rem;margin:16px 0 0}
+.options label{display:flex;align-items:center;gap:7px}.options input{width:15px;height:15px}
+dialog{color:var(--ink);width:min(690px,calc(100% - 32px));border:1px solid #e7e8fa;padding:23px 26px 24px;border-radius:19px;box-shadow:0 30px 100px #15183735;max-height:90vh;max-height:90dvh}
+dialog::backdrop{background:#13173059;backdrop-filter:blur(3px)}
+.dialoghead{justify-content:space-between;gap:8px;margin-bottom:12px}.dialoghead h2{font-size:1.3rem}
+dialog p{font-size:.94rem;line-height:1.8;color:var(--slate)}dialog h3{margin:18px 0 4px;font-size:1rem}
+textarea{width:100%;resize:vertical;display:block;min-height:190px;margin-top:13px;border:1px solid #d7dbe8;background:#f8f9fc;padding:14px;border-radius:10px;font-size:.92rem;line-height:1.75;overflow-wrap:anywhere}
+dialog .tools{justify-content:flex-end;margin-top:16px}#modalMsg{flex:1;font-size:.84rem;color:var(--teal)}
+#toast{position:fixed;z-index:400;left:50%;transform:translateX(-50%);bottom:30px;background:#212742;color:#fff;padding:12px 21px;box-shadow:0 5px 25px #1616341c;border-radius:11px;font-size:.92rem;max-width:90%;width:max-content}
+#toast:empty{display:none}
+@media(max-width:990px){nav,main{width:calc(100% - 42px)}th,td{padding:12px 8px}th:nth-child(2){width:27%}th:nth-child(4){width:10%}.info{padding-left:40px}.import .hint{display:none}.import .controls{gap:2px}.card .filters{gap:9px}.reportHead{margin-top:22px}}
+@media(max-width:770px){
+nav{height:62px}.brand{font-size:1.16rem;gap:7px}.brand .appname,nav .privacy span{display:none}nav>.flex{gap:6px}nav button{padding:6px 5px;font-size:.85rem}
+nav,main{width:calc(100% - 30px)}#home{margin-top:45px}.subtitle{font-size:.94rem;margin-bottom:23px}.zone{padding:24px 12px;min-height:315px}.art{width:174px;height:112px}
+.zone h2{font-size:1.12rem}.zone p{font-size:.82rem}.actions{gap:8px}.actions button{font-size:.9rem;padding:10px 15px}
+.tips{margin-top:28px;gap:10px}.tips .noteicon{height:33px;width:33px}
+#body{margin:17px 0 30px}.import{padding:13px}.import .controls{margin-left:0;width:100%}.import .controls button{flex:1;padding:7px 8px}.boxicon{width:32px;height:32px}.reportHead{gap:11px;margin:20px 0 14px}.reportHead h2{font-size:1.35rem}.reportHead .countline{gap:11px}
+.reportHead .tools{display:grid;width:100%;grid-template-columns:auto auto 1fr;gap:6px;position:relative}.reportHead .tools button{padding:9px 10px;font-size:.85rem}
+.filters{padding:11px}.choice{width:100%;gap:0;justify-content:space-between}.choice button{padding:6px 7px;font-size:.84rem}.search{max-width:none;width:100%;order:-1}
+table,thead,tbody{display:block}thead tr{display:flex;align-items:center;gap:12px;background:#fafbfe;border-bottom:1px solid var(--line)}
+thead th{border:0;width:auto!important;padding:9px 0}thead th:first-child{padding-left:14px}thead th:nth-child(n+3){display:none}
+.row{display:grid;grid-template-columns:20px minmax(0,1fr) 90px;gap:5px 10px;align-items:start;padding:14px 13px;border-bottom:1px solid var(--line)}
+td,td:first-child,td:last-child{border:0;padding:0;width:auto}.row td:nth-child(2){grid-column:2;grid-row:1}.row td:nth-child(3){grid-column:2;grid-row:2;display:flex;gap:8px;align-items:center}.row td:nth-child(3) .meta{margin:0}.row td:nth-child(4){grid-column:3;grid-row:2;text-align:right}.row td:nth-child(5){grid-row:3;grid-column:2/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row td:nth-child(5) .meta{margin:0}.row td:nth-child(6){grid-column:3;grid-row:1}.row .smallcopy{padding:5px 7px}.row .more{padding:5px 1px}
+.weight:before{content:'权重 ';font: .78rem sans-serif;color:var(--muted)}.row td:nth-child(4) .meta{display:none}
+.detail,.detail td{display:block;max-width:100%}.info{padding:15px}.info dl{display:flex;flex-direction:column;gap:2px}.info dd{margin-bottom:7px}.bottom{padding:10px}.options{gap:10px 16px}
+dialog{padding:16px}.file>span{max-width:43vw}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M13 2v7h7M8 13h8m-8 4h5"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M3 14v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M12 15V3M7 8l5-5 5 5"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 12h8m-8 4h5"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3.7 5.4V11c0 5.7 4.7 9.4 8.3 11 3.6-1.6 8.3-5.3 8.3-11V5.4Z"/><path d="m8.5 11.8 2.3 2.4 4.8-5"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.5c-1.2.7-1.6 1.2-1.6 2.2m0 3.3h.01"/></symbol>
+<symbol id="i-hash" viewBox="0 0 24 24"><path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12S5.4 4.6 12 4.6 22 12 22 12s-3.4 7.4-10 7.4S2 12 2 12Z"/><circle cx="12" cy="12" r="3.1"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16.2 16.2 5 5"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M4 16v3q0 2 2 2h12q2 0 2-2v-3M12 3v12M7 10l5 5 5-5"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol></defs></svg>
+<header><nav>
+<div class="brand">
+<svg viewBox="0 0 40 40" width="37" height="37" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#5146dd"/><path d="m8 23 12 6 12-6v4l-12 6-12-6Z" fill="#c4bfff"/><path d="m8 16.8 12 6 12-6v4l-12 6-12-6Z" fill="#ddd9ff"/><path d="m8 13.5 12-6 12 6-12 6Z" fill="white"/></svg>
+LoRA Lens<span class="appname">工作流提取器</span></div>
+<div class="flex"><span class="privacy" title="文件仅在本机解析，不会上传"><svg class="icon"><use href="#i-shield"/></svg><span>仅在本机处理</span></span><button id="help"><svg class="icon"><use href="#i-help"/></svg>使用说明</button></div></nav></header>
+<main>
+<input id="picker" type="file" multiple hidden>
+<section id="home">
+<h1>提取工作流里的 <b>LoRA</b></h1>
+<p class="subtitle">读取名称、权重、哈希与 Civitai ID，整理成可直接发给 ChatGPT 的检索清单。</p>
+<div id="zone" class="zone">
+<svg class="art" viewBox="0 0 236 144" fill="none" aria-hidden="true">
+<defs>
+ <linearGradient id="mountain" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#7877f4"/><stop offset="1" stop-color="#5042cc"/></linearGradient>
+ <linearGradient id="sky" x1="0" y1=".1" x2=".5" y2="1"><stop stop-color="#b8c8ff"/><stop offset="1" stop-color="#eaeaff"/></linearGradient>
+ <filter id="shadow" x="-60%" width="240%" y="-60%" height="240%"><feDropShadow dx="1" dy="6" stdDeviation="5" flood-color="#3f4587" flood-opacity=".14"/></filter>
+ <clipPath id="mount"><rect x="69" y="36" width="101" height="70" rx="7"/></clipPath>
+</defs>
+<path d="M17 91h30m-15-6 8 6-8 6M190 51h25m-10-6 8 6-8 6" stroke="#c5c4ec" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.5 5"/>
+<g transform="rotate(-14 89 69)" filter="url(#shadow)"><rect x="41" y="18" width="86" height="96" rx="10" fill="#f4f3ff" stroke="#b8b4f3" stroke-width="1.7"/><path d="M56 36h37m-37 9h23m-23 10h41" stroke="#9993ea" stroke-width="4" stroke-linecap="round"/></g>
+<g transform="rotate(13 154 68)" filter="url(#shadow)"><rect x="106" y="15" width="85" height="95" rx="10" fill="#edfbfa" stroke="#94d3d5" stroke-width="1.7"/><path d="M137 31h36m-35 10h26" stroke="#72c8cb" stroke-width="4" stroke-linecap="round"/></g>
+<g filter="url(#shadow)"><rect x="61" y="28" width="117" height="87" rx="13" fill="white" stroke="#a4a1ef" stroke-width="1.6"/>
+<g clip-path="url(#mount)"><rect x="69" y="36" width="101" height="70" fill="url(#sky)"/><circle cx="142" cy="55" r="9" fill="#fff5cd"/>
+<path d="M58 100 108 60l30 27 16-13 25 20v24H58" fill="#9495ee"/>
+<path d="m78 112 56-43 52 46H77" fill="#6c6adc"/><path d="M57 99 93 74l53 40H58Z" fill="url(#mountain)"/></g></g>
+<g filter="url(#shadow)"><circle cx="168" cy="102" r="24" fill="#5146dd" stroke="#fff" stroke-width="4"/><path d="m165 92-4 20m14-20-4 20m-12-13h19m-20 7h19" stroke="#fff" stroke-linecap="round" stroke-width="2.5"/></g>
+<path d="m29 36 2.2 7.8L39 46l-7.8 2.2L29 56l-2.2-7.8L19 46l7.8-2.2ZM203 74l1.7 5.3L210 81l-5.3 1.7L203 88l-1.7-5.3L196 81l5.3-1.7Z" fill="#9487ed"/><circle cx="210" cy="25" r="3" fill="#86d5c7"/><circle cx="49" cy="122" r="3" fill="#c6c1fb"/>
+</svg>
+<h2>把图片或工作流拖到这里</h2>
+<p>PNG · WebP · JPG · JSON · TXT，支持多文件</p>
+<div class="actions"><button id="pick" class="primary"><svg class="icon"><use href="#i-upload"/></svg>选择文件</button><button class="light paste"><svg class="icon"><use href="#i-clip"/></svg>粘贴文本</button></div>
+<p class="micro">也可以按 <span class="key">Ctrl</span> + <span class="key">V</span> 粘贴图片或工作流文本</p>
+</div>
+<div class="sample">手边没有文件？ <button id="demo" class="link"><svg class="icon"><use href="#i-layers"/></svg>试用示例</button></div>
+<div class="tips"><span class="noteicon"><svg class="icon"><use href="#i-hash"/></svg></span><div><strong>找不到哈希怎么办？</strong><p>有些工作流只保存了名称和权重。你还可以拖入 LoRA 的 .safetensors 文件计算 SHA-256，或用 .metadata.json 补充版本信息。</p></div></div>
+</section>
+<section id="body" hidden>
+<div class="import" id="import">
+<div class="flex"><span class="boxicon"><svg class="icon"><use href="#i-layers"/></svg></span><h3>已导入文件</h3><span class="hint">继续拖入图片或 LoRA 文件，补充检索线索</span>
+<div class="flex controls"><button class="light" id="add"><svg class="icon"><use href="#i-plus"/></svg>添加文件</button><button class="paste"><svg class="icon"><use href="#i-clip"/></svg>粘贴文本</button><button id="clear">清空</button></div></div>
+<div id="files"></div>
+</div>
+<div id="load" role="status"></div><div id="notices" aria-live="polite"></div>
+<div id="results" hidden>
+<div class="flex reportHead"><div><h2>LoRA 清单</h2><div class="countline" id="stats"></div></div>
+<div class="tools"><button class="light iconbtn" id="export" title="导出选中项为 JSON" aria-label="导出选中项为 JSON"><svg class="icon"><use href="#i-save"/></svg></button><button id="preview" class="light"><svg class="icon"><use href="#i-eye"/></svg>预览 Query</button><button id="copy" class="primary"><svg class="icon"><use href="#i-copy"/></svg><span id="caption">复制 Query</span></button></div></div>
+<div class="card">
+<div class="filters"><div class="choice" role="group" aria-label="筛选记录">
+<button data-filter="all" aria-pressed="true">全部</button><button data-filter="hash" aria-pressed="false">有哈希</button><button data-filter="missing" aria-pressed="false">缺哈希</button><button data-filter="id" aria-pressed="false">有 ID</button><button data-filter="off" aria-pressed="false">未启用</button>
+</div>
+<label class="search"><svg class="icon"><use href="#i-search"/></svg><input id="search" type="search" placeholder="搜索名称、底模、哈希或 ID" aria-label="搜索 LoRA"></label></div>
+<table><thead><tr><th><input type="checkbox" id="all" aria-label="选中当前筛选结果"></th><th>LoRA 名称</th><th>底模 / 节点</th><th>权重</th><th>哈希 / Civitai ID</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="noRows" hidden>没有符合条件的 LoRA。<button class="link" id="reset">清除筛选</button></p>
+<div class="bottom"><span id="count"></span><div class="flex"><button class="link" id="selectOnly">只选筛选结果</button><button id="deselect">取消全选</button></div></div>
+</div>
+<div class="options"><b>复制内容</b><label><input id="intro" type="checkbox" checked>附检索要求</label><label><input id="folders" type="checkbox" checked>相对路径</label><label><input id="triggers" type="checkbox" checked>触发词</label></div>
+<p class="meta" style="margin-top:10px">仅输出所选 LoRA 的识别线索，省略图片、完整提示词和种子。展开条目可查看完整哈希与来源。</p>
+</div>
+</section>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+<div class="flex dialoghead"><h2 id="dialogTitle">预览 Query</h2><button class="iconbtn" id="close" aria-label="关闭"><svg class="icon"><use href="#i-x"/></svg></button></div>
+<div id="guide" hidden>
+<p>在浏览器里打开此页，直接拖入原图或导出的工作流。文件只在当前页面处理，刷新后清空。</p>
+<h3>1　读取工作流</h3><p>支持 PNG 文本块、常见 WebP / JPEG 的 EXIF 信息、ComfyUI 的 prompt 和 workflow JSON、LoRA Manager、rgthree、常见 LoRA 堆栈与 A1111 标签。浏览器粘贴图片可能丢失元数据，优先从资源管理器拖入原文件。</p>
+<h3>2　核对线索</h3><p>图片没有写入 LoRA 哈希时，无法从像素反推。可再拖入 .safetensors 实算文件 SHA-256，或导入同名 .metadata.json、.civitai.info。仅同名的文件会标为候选，标识冲突时分开显示。sshs_model_hash 是模型内部哈希，和文件 SHA-256 分开列出。</p>
+<h3>3　复制给 ChatGPT</h3><p>已启用的项目默认勾选。筛选不会改变之前的选择，可点「只选筛选结果」。点击条目右侧的复制按钮可单独复制，点击「预览 Query」可以先检查并修改即将发送的文字。页面不会主动查询网站或发送消息。</p>
+</div>
+<div id="editor"><p id="modalDesc"></p><textarea rows="11" id="content" spellcheck="false" aria-label="输入或预览文本"></textarea>
+<div class="tools"><span id="modalMsg" role="status"></span><button id="selectText" class="light">全选文本</button><button id="confirm" class="primary">复制文本</button></div></div>
+</dialog>
+<div class="overlay" id="drop" hidden><svg class="icon"><use href="#i-upload"/></svg>松开文件，在本机解析</div>
+<div role="status" aria-live="polite" id="toast"></div>
+<noscript>请在浏览器中启用 JavaScript 后打开这个文件。</noscript>
+<script>
+'use strict';
+// Binary readers only inspect metadata blocks. Pixel data is never decoded.
+const MiB=1048576,LIMIT=16*MiB,utf=new TextDecoder(),latin=new TextDecoder('windows-1252');
+const ascii=(bytes,from=0,n=bytes.length-from)=>String.fromCharCode(...bytes.subarray(from,from+Math.min(512,n)));
+const view=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
+const cleanText=s=>String(s??'').replace(/^\uFEFF/,'').replace(/\x00+$/g,'').trim();
+function decode(b){
+ if(b[0]===255&&b[1]===254||b[1]===0&&b[3]===0)return new TextDecoder('utf-16le').decode(b);
+ if(b[0]===254&&b[1]===255||b[0]===0&&b[2]===0)return new TextDecoder('utf-16be').decode(b);
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{return latin.decode(b)}
+}
+async function inflate(bytes){
+ if(typeof DecompressionStream==='undefined')throw Error('浏览器不支持压缩文本，请使用新版 Chrome 或 Edge');
+ const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+ const parts=[];let len=0;
+ for(;;){const {done,value}=await reader.read();if(done)break;
+  len+=value.length;if(len>LIMIT){await reader.cancel();throw Error('解压后的元数据过大')} parts.push(value)}
+ const out=new Uint8Array(len);let at=0;for(const part of parts){out.set(part,at);at+=part.length}return out;
+}
+function exif(bytes,add){
+ let skip=ascii(bytes,0,4)==='Exif'?6:0;
+ const b=bytes.subarray(skip),le=ascii(b,0,2)==='II',v=view(b),u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+ if(b.length<8||(!le&&ascii(b,0,2)!=='MM')||u16(2)!==42)return;
+ const seen=new Set();
+ function ifd(pos){
+  if(!pos||seen.has(pos)||seen.size>16||pos+2>b.length)return;
+  seen.add(pos);const size=Math.min(u16(pos),1024);
+  for(let j=0;j<size;j++){
+   const p=pos+2+12*j;if(p+12>b.length)return;
+   const tag=u16(p),kind=u16(p+2),count=u32(p+4);
+   if(tag===0x8769||tag===0xa005){ifd(u32(p+8));continue}
+   if(![1,2,7].includes(kind)||count<3||count>LIMIT)continue;
+   const start=count<=4?p+8:u32(p+8);if(start+count>b.length)continue;
+   let bytes=b.subarray(start,start+count),s;
+   if(tag===0x9286){
+     const enc=ascii(bytes,0,8);
+     if(enc.startsWith('UNICODE')){
+      bytes=bytes.subarray(8);
+      let a=new TextDecoder('utf-16be').decode(bytes),z=new TextDecoder('utf-16le').decode(bytes);
+      const score=t=>(t.slice(0,10000).match(/[\x20-\x7e\n]/g)||[]).length;
+      s=score(a)>score(z)?a:z;
+     }else if(enc.startsWith('ASCII')||enc.startsWith('JIS')||enc==='\0'.repeat(8))bytes=bytes.subarray(8);
+   }
+   if(!s)s=decode(bytes);
+   if([0x110,0x10f,0x10e,0x9286,0x9c9c,0x9c9b,0x2bc].includes(tag)||/lora|lyco|workflow|prompt[:=]/i.test(s.slice(0,4096)))add('EXIF',s);
+  }
+ }
+ ifd(u32(4))
+}
+async function metadata(file){
+ const blocks=[],warnings=[];let used=0,reads=0;
+ function add(k,value){
+  const s=cleanText(value);if(!s)return;
+  if((used+=s.length)>32*MiB||blocks.length>=256)throw Error('元数据过大，已停止读取');
+  blocks.push([k,s]);
+ }
+ const size=file.size;
+ async function read(offset,n){
+  if(n>LIMIT||offset<0||n<0||offset+n>size)throw Error('文件不完整或元数据块过大');
+  return new Uint8Array(await file.slice(offset,offset+n).arrayBuffer())
+ }
+ if(!size)throw Error('空文件');
+ const h=await read(0,Math.min(128,size));let format='文本';
+ if(ascii(h,0,8)==='\x89PNG\r\n\x1a\n'){
+  format='PNG';let pos=8;
+  // Skip IDAT without reading a single pixel.
+  while(pos+12<=size&&reads++<30000){
+   const hdr=await read(pos,8),n=view(hdr).getUint32(0),key=ascii(hdr,4,4);
+   if(pos+12+n>size){warnings.push('PNG 数据不完整');break}
+   if(key==='IEND')break;
+   if(['tEXt','iTXt','zTXt','eXIf'].includes(key)){
+    try{
+     const b=await read(pos+8,n);
+     if(key==='eXIf')exif(b,add);
+     else{
+      const split=b.indexOf(0);if(split<1||split>100)throw Error('文本块头无效');
+      const name=ascii(b,0,split);let i=split+1,zip=key==='zTXt';
+      if(key==='iTXt'){
+       zip=b[i]===1;i+=2;
+       for(let k=0;k<2;k++){const end=b.indexOf(0,i);if(end<0)throw Error('国际文本块头无效');i=end+1}
+      }else if(zip)i++;
+      const content=zip?await inflate(b.subarray(i)):b.subarray(i);
+      add(name,decode(content))
+     }
+    }catch(e){warnings.push(key+' 解析失败：'+e.message)}
+   }
+   pos+=12+n
+  }
+ }else if(ascii(h,0,4)==='RIFF'&&ascii(h,8,4)==='WEBP'){
+  format='WebP';let p=12;
+  while(p+8<=size&&reads++<10000){
+   const head=await read(p,8),n=view(head).getUint32(4,true),tag=ascii(head,0,4);
+   if(p+8+n>size){warnings.push('WebP 数据不完整');break}
+   if(tag==='EXIF')exif(await read(p+8,n),add);
+   if(tag==='XMP ')add('XMP',decode(await read(p+8,n)));
+   p+=8+n+(n%2);
+  }
+ }else if(h[0]===255&&h[1]===216){
+  format='JPEG';let p=2;
+  while(p+4<=size&&reads++<2048){
+   const head=await read(p,4);if(head[0]!==255||head[1]===218||head[1]===217)break;
+   if(head[1]===255){p++;continue}
+   const n=view(head).getUint16(2);if(n<2||n+p+2>size)break;
+   if(head[1]===225||head[1]===254){
+    const b=await read(p+4,n-2);
+    if(ascii(b,0,4)==='Exif')exif(b,add);
+    else add(head[1]===254?'Comment':'XMP',decode(b))
+   }
+   p+=2+n;
+  }
+ }else if(/\.safetensors$/i.test(file.name)){
+  return {format:'SafeTensors',blocks,warnings}
+ }else{
+  if(size>LIMIT)throw Error('未识别图片格式，文本文件上限为 16 MB');
+  const txt=cleanText(decode(await read(0,size)));
+  if(/^\s*[\[{]/.test(txt))format='JSON';
+  else if(/[\x00-\x08\x0e-\x1a]/.test(txt.slice(0,256)))throw Error('不支持此格式，请选 PNG、WebP、JPEG 或工作流 JSON');
+  add('file',txt)
+ }
+ if(reads>=30000)warnings.push('图片块数量过多，部分数据可能未读取');
+ return {format,blocks,warnings}
+}
+// Incremental SHA-256 for large LoRA files. No network requests or external modules.
+class SHA256{
+ constructor(){
+  this.s=new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  this.k=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  this.buf=new Uint8Array(64);this.w=new Uint32Array(64);this.len=0
+ }
+ compress(b,p){
+  const w=this.w,k=this.k,s=this.s;
+  for(let i=0;i<16;i++){w[i]=(b[p]<<24)|(b[p+1]<<16)|(b[p+2]<<8)|b[p+3];p+=4}
+  for(let i=16;i<64;i++){const a=w[i-15],z=w[i-2];w[i]=w[i-16]+(((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3))+w[i-7]+(((z>>>17)|(z<<15))^((z>>>19)|(z<<13))^(z>>>10))}
+  let a=s[0],d=s[1],c=s[2],v=s[3],e=s[4],f=s[5],g=s[6],h=s[7];
+  for(let i=0;i<64;i++){
+   const t=(h+(((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7)))+((e&f)^(~e&g))+k[i]+w[i])|0;
+   const u=(((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10)))+((a&d)^(a&c)^(d&c));
+   h=g;g=f;f=e;e=(v+t)|0;v=c;c=d;d=a;a=(t+u)|0
+  }
+  s[0]+=a;s[1]+=d;s[2]+=c;s[3]+=v;s[4]+=e;s[5]+=f;s[6]+=g;s[7]+=h
+ }
+ update(b){
+  let a=this.len%64,p=0;this.len+=b.length;
+  if(a){const r=Math.min(b.length,64-a);this.buf.set(b.subarray(0,r),a);p+=r;if(a+r===64)this.compress(this.buf,0);else return}
+  while(p+64<=b.length){this.compress(b,p);p+=64}
+  this.buf.set(b.subarray(p))
+ }
+ digest(){
+  const r=this.len%64,b=new Uint8Array(r<56?64:128);b.set(this.buf.subarray(0,r));b[r]=128;
+  const v=new DataView(b.buffer);v.setUint32(b.length-8,Math.floor(this.len/536870912));v.setUint32(b.length-4,this.len*8);
+  this.compress(b,0);if(b.length===128)this.compress(b,64);
+  return Array.from(this.s,n=>n.toString(16).padStart(8,'0')).join('')
+ }
+}
+async function fileSHA(file,progress=()=>{}){
+ if(file.size<=96*MiB&&globalThis.crypto?.subtle){
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),n=>n.toString(16).padStart(2,'0')).join('')
+ }
+ const hasher=new SHA256();
+ for(let p=0;p<file.size;p+=4*MiB){hasher.update(new Uint8Array(await file.slice(p,p+4*MiB).arrayBuffer()));progress(Math.min(1,(p+4*MiB)/file.size))}
+ return hasher.digest()
+}
+
+
+const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const list=x=>Array.isArray(x)?x:x==null?[]:[x];
+const string=x=>typeof x==='string'||typeof x==='number'?String(x):'';
+const text=(s,n=320)=>string(s).trim().replace(/[\x00-\x1f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').slice(0,n);
+const key=s=>s.toLowerCase().replace(/[\s_.:\-]/g,'');
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+function get(o,...names){
+ if(!obj(o))return;
+ for(const n of names)if(own(o,n)&&o[n]!=null&&o[n]!=='')return o[n];
+ const set=new Set(names.map(key));for(const [n,x] of Object.entries(o))if(set.has(key(n))&&x!=null&&x!=='')return x
+}
+const num=x=>(typeof x==='number'||typeof x==='string'&&/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(x.trim()))&&Number.isFinite(Number(x))?Number(x):null;
+const id=x=>/^\d{1,18}$/.test(string(x))&&Number(x)>0?string(x):'';
+const uniq=x=>[...new Set(x.filter(Boolean))];
+const parse=s=>{if(typeof s!=='string')return s;try{return JSON.parse(cleanText(s))}catch{return null}};
+const basename=s=>text(s,1024).split(/[\\/]/).pop();
+const ext=/\.(?:safetensors|ckpt|sft|pt|pth|bin|gguf)$/i;
+function pathName(name){
+ const p=text(name,1024).replace(/\\/g,'/').replace(/^['"]|['"]$/g,'').replace(/^(?:\.\/)+/,'');
+ if(!p||/^(?:none|undefined|null|false|true|无|空|select(?: a)? lora|choose lora|disabled?|enabled?|on|off|-+|simple|advanced|bypass|header)$/i.test(p)||/^(?:https?:|data:|blob:|<|[\[{])|<lora:/i.test(p)||p.includes('\n'))return '';
+ const rel=p.match(/(?:^|\/)(?:loras?|lycoris)\/(.+)$/i);
+ return (rel?rel[1]:/^(?:\w:|\/|~|\.\.)/.test(p)?basename(p):p).slice(-480)
+}
+const canonical=s=>pathName(s).replace(ext,'').normalize('NFKC').toLowerCase();
+const shortKey=s=>basename(canonical(s));
+const tagType=/(?:lora|lycoris|locon|lo[hk]a|lokr|dora|lcm[\s_-]*lora)/i;
+const isOff=x=>x===false||x===0||/^(?:false|off|disabled?|bypass|0)$/i.test(string(x).trim());
+function safeLabel(s,n=160){const t=text(s,n);return /(?:[a-z]:[\\/]|\/(?:home|users|private|mnt)\/|https?:\/\/|<[^>]+>)/i.test(t)?'':t}
+function pickName(o){
+ return pathName(typeof o==='string'?o:get(o,'lora_name','loraName','lora','file_name','filename','lora_path','file_path','input_path','path','name','model_name','title'))
+}
+function signature(o={},asVersion=false){
+ const hashes=[],put=(type,value)=>{
+  if(obj(value)){for(const [a,b] of Object.entries(value))pushHash(a,b);return}
+  const v=text(value,180).replace(/^(?:sha-?256|autov[123]|blake3|hash)\s*[:=]\s*/i,'').toLowerCase();
+  if(!/^[a-f0-9]{8,128}$/.test(v))return;
+  const kind=type==='Hash'&&v.length===64?'Hash 64':type;
+  if(!hashes.some(t=>t.value===v&&t.type===kind))hashes.push({type:kind,value:v})
+ };
+ function pushHash(k,v){
+  const code=key(k),alg={sha256:'SHA256',sha256hash:'SHA256',filesha256:'SHA256',lorasha256:'SHA256',autov1:'AutoV1',autov2:'AutoV2',autov3:'AutoV3',crc32:'CRC32',blake3:'BLAKE3',md5:'MD5',hash:'Hash',lorahash:'Hash',modelhash:'Hash',filehash:'Hash',shorthash:'短哈希',sshmodelhash:'内容哈希',sshsmodelhash:'sshs_model_hash',sshslegacyhash:'sshs_legacy_hash'};
+  if(own(alg,code)&&!obj(v))put(alg[code],v)
+ }
+ const civ=get(o,'civitai','civitaiInfo')||{},mv=get(o,'modelVersion','versionInfo')||{};
+ const model=get(o,'model')||civ.model||{}, creator=get(o,'creator')||civ.creator||model?.creator;
+ const nested=[o,civ,mv].filter(obj);
+ for(const src of nested){
+  for(const [k,v] of Object.entries(src))pushHash(k,v);
+  const h=get(src,'hashes','lora_hashes')||(obj(src.hash)?src.hash:undefined);if(obj(h))put('',h);if(Array.isArray(h))for(const item of h)if(obj(item))pushHash(string(item.type||item.algorithm),item.value||item.hash)
+ }
+ let mid=id(get(o,'modelId','civitaiModelId','civitaiId'))||id(civ.modelId)||id(model?.id)||id(mv.modelId);
+ let vid=id(get(o,'modelVersionId','versionId','civitaiVersionId','civitaiModelVersionId'))||id(civ.id)||id(mv.id)||(asVersion||o.modelId&&o.files?id(o.id):'');
+ let air='',page='';
+ for(const val of [o.air,o.urn,o.url,o.civitaiUrl,o.downloadUrl,o.source_url,o.source,civ.air,civ.downloadUrl,mv.air,o.identifier,o.name]){
+  const s=string(val);
+  const t=s.match(/urn:air:[\w.-]+:(?:lora|lycoris|locon|dora):civitai:(\d+)@(\d+)/i);
+  if(t){mid=mid||t[1];vid=vid||t[2];air=t[0]}
+  const link=s.match(/^https?:\/\/(?:www\.)?civitai\.(?:com|red|green)\/(?:api\/download\/models\/(\d+)|models\/(\d+)|api\/v1\/model-versions\/(\d+))/i);
+  if(link){mid=mid||link[2]||'';vid=vid||link[1]||link[3]||s.match(/[?&]modelVersionId=(\d+)/i)?.[1]||''}
+  const hf=s.match(/^https?:\/\/huggingface\.co\/([\w.-]+)\/([\w.-]+)/i);if(hf)page='https://huggingface.co/'+hf[1]+'/'+hf[2];
+ }
+ let files=list(o.files||civ.files||mv.files).filter(a=>obj(a)&&(!a.type||/model|lora/i.test(a.type)));
+ const disk=canonical(o.file_name||o.fileName||o.path);
+ const chosen=files.find(f=>hashes.some(h=>h.type==='SHA256'&&h.value===string(f.hashes?.SHA256).toLowerCase()))||files.find(f=>disk&&canonical(f.name)===disk)||(files.length===1?files[0]:null);
+ if(chosen?.hashes&&!hashes.some(h=>h.type==='SHA256'&&chosen.hashes.SHA256&&h.value!==chosen.hashes.SHA256.toLowerCase()))put('',chosen.hashes);
+ const trig=get(o,'trainedWords','triggerWords','trigger_word','triggerPhrase','trigger')||civ.trainedWords||mv.trainedWords;
+ const triggers=uniq(list(trig).map(t=>safeLabel(t,90)).filter(t=>t.length<=84)).slice(0,10);
+ const title=safeLabel(get(o,'modelName','modelTitle','ss_output_name','modelspec.title','title')||model?.name||civ.model?.name||mv.model?.name);
+ const official=basename(chosen?.name||o.originalName||o.original_filename||o.originalFileName||'');
+ const base=basename(get(o,'baseModel','base_model_name','ss_base_model_version','ss_sd_model_name','modelspec.architecture')||civ.baseModel||mv.baseModel||'');
+ const author=safeLabel(get(o,'author','modelspec.author','creatorName','username')||creator?.username||creator,90);
+ const ver=safeLabel(get(o,'versionName','modelVersionName','version','modelspec.version')||civ.name||mv.name||(asVersion?o.name:'')||string(o.modelVersion),96);
+ const rank=num(get(o,'ss_network_dim','rank','network_dim','lora_rank'));
+ return {hashes,mid,vid,air,page,title,official,author,ver,rank,triggers,base:/^(unknown|none)$/i.test(base)?'':base}
+}
+function row(name,o={},ctx={}){
+ if(!obj(o))o={};
+ const path=pathName(name), sig=signature(o,!!ctx.version);
+ const strength=num(get(o,'strength','weight','strength_model','model_strength','modelWeight','loraStrength','lora_model_strength','lora_weight','value')??ctx.w);
+ const clip=num(get(o,'clipStrength','strength_clip','strengthTwo','clip_weight','clipWeight')??ctx.c);
+ const active=!(ctx.off||isOff(get(o,'active','on','enable','enabled','isEnabled','isActive','switch'))||o.disabled===true||o.bypass===true);
+ const nameOnly=basename(path);
+ if(!path&&!sig.mid&&!sig.vid&&!sig.air&&!sig.hashes.length&&!sig.title&&!o.resourceId&&!(ctx.origin==='resource'&&id(o.id))&&!sig.page)return null;
+ return {...sig,path,name:nameOnly,base:ctx.base||sig.base,declaredBase:ctx.base&&sig.base&&ctx.base!==sig.base?sig.base:'',strength,clip,active,
+  node:string(ctx.node),kind:ctx.kind||'元数据',origin:ctx.origin||'meta',extra:[],aliases:[],fileHashes:[],conflicts:[],matched:false,
+  unlinked:!!ctx.unlinked}
+}
+function compatible(a,b){
+ if(a.mid&&b.mid&&a.mid!==b.mid||a.vid&&b.vid&&a.vid!==b.vid)return false;
+ for(const h of a.hashes)for(const j of b.hashes){
+  if((h.type===j.type||isSHA(h)&&isSHA(j))&&h.value.length===j.value.length&&h.value!==j.value)return false;
+  if((isSHA(h)||isSHA(j))&&hashPrefix(h)&&hashPrefix(j)&&Math.min(h.value.length,j.value.length)>=10&&!h.value.startsWith(j.value)&&!j.value.startsWith(h.value))return false
+ }
+ return true
+}
+const isSHA=h=>h.type==='SHA256'||h.type==='文件 SHA256';
+const hashPrefix=h=>isSHA(h)||['AutoV2','Hash','Hash 64','短哈希'].includes(h.type);
+function hasIdentity(r){return !!(r.mid||r.vid||r.air||r.page||r.hashes.length)}
+function hashMatch(a,b){
+ return a.hashes.some(h=>b.hashes.some(j=>h.value===j.value&&h.value.length>=8&&(h.type===j.type||hashPrefix(h)&&hashPrefix(j))||hashPrefix(h)&&hashPrefix(j)&&Math.min(h.value.length,j.value.length)>=10&&(h.value.startsWith(j.value)||j.value.startsWith(h.value))))
+}
+function matchLevel(a,b){
+ if(!compatible(a,b))return 0;
+ if(hashMatch(a,b)||a.vid&&a.vid===b.vid)return 5;
+ if(!a.name||!b.name)return 0;
+ if(canonical(a.path)===canonical(b.path))return 4;
+ if(shortKey(a.path)===shortKey(b.path)&&(!a.path.includes('/')||!b.path.includes('/')))return 3;
+ if(a.official&&shortKey(a.official)===shortKey(b.name)||b.official&&shortKey(b.official)===shortKey(a.name))return 2;
+ return 0
+}
+function addDetail(a,b,supplement=false){
+ const old=a.hashes.slice();
+ if(supplement){
+  a.extra=uniq([...a.extra,b.name||b.title||b.kind]);a.matched=hashMatch(a,b)||!!a.vid&&a.vid===b.vid;
+  a.fileHashes=uniq([...a.fileHashes,...b.hashes.filter(h=>!old.some(q=>q.value===h.value)).map(h=>h.value)]);
+ }
+ if(!a.name&&b.name){a.name=b.name;a.path=b.path}
+ else if(b.name&&a.name!==b.name&&canonical(a.name)!==canonical(b.name))a.aliases=uniq([...a.aliases,b.name]);
+ if(!supplement&&!a.path.includes('/')&&b.path.includes('/')&&shortKey(a.name)===shortKey(b.name))a.path=b.path;
+ for(const k of ['mid','vid','air','page','title','official','author','ver','rank','base','declaredBase','resourceId'])if(!a[k]&&b[k])a[k]=b[k];
+ if(b.base&&a.base!==b.base&&!a.declaredBase)a.declaredBase=b.base;
+ if(a.strength==null&&!supplement)a.strength=b.strength;
+ if(a.clip==null&&!supplement)a.clip=b.clip;
+ for(const h of b.hashes)if(!a.hashes.some(x=>x.value===h.value))a.hashes.push(h);
+ a.triggers=uniq([...a.triggers,...b.triggers]).slice(0,10);
+ return a
+}
+function closest(source,r){
+ const byKey=source.map((x,i)=>[matchLevel(x,r),i]).filter(([m])=>m>0);
+ const n=byKey.reduce((a,[m])=>Math.max(a,m),0);
+ return byKey.filter(([m])=>m===n).map(([,i])=>source[i])
+}
+function combine(graph,loose){
+ const out=[...graph];
+ for(const r of loose){
+  let targets=closest(out,r);
+  if(targets.length>1&&r.node&&targets.some(t=>t.node===r.node))targets=targets.filter(t=>t.node===r.node);
+  if(targets.length>1&&r.strength!=null&&targets.some(t=>t.strength===r.strength))targets=targets.filter(t=>t.strength===r.strength);
+  if(targets.length>1&&!targets.every(t=>canonical(t.path)===canonical(targets[0].path)&&(!t.base||!targets[0].base||t.base===targets[0].base))){
+    if(hasIdentity(r)){r.conflicts.push('有多个同名项目，未自动关联');out.push(r)}continue
+  }
+  if(targets.length)for(const t of targets)addDetail(t,r);
+  else{if(out.some(t=>r.name&&shortKey(t.name)===shortKey(r.name)&&!compatible(t,r)))r.conflicts.push('同名记录的哈希或 ID 不同，已分开列出');out.push(r)}
+ }
+ return out
+}
+function sanitizeLinkName(name){return name&&!/^urn:air:/i.test(name)?name:''}
+
+
+function tags(s,cb,ctx={}){
+ if(typeof s!=='string'||!/<(?:lora|lyco|locon|lokr|dora|loha|lycoris):/i.test(s))return;
+ const rx=/<(?:lora|lyco|locon|lokr|dora|loha|lycoris):([^<>\r\n]{1,600})>/gi;
+ for(const match of s.matchAll(rx)){
+  const p=match[1].split(':');if(p.length>=2&&/^[a-z]$/i.test(p[0])&&/^[\\/]/.test(p[1]))p.splice(0,2,p[0]+':'+p[1]);
+  const name=p.shift().trim();if(name)cb(row(name,{}, {...ctx,w:num(p[0]),c:num(p[1]),kind:'LoRA 标签',origin:'tag'}))
+ }
+}
+function parseGraph(g,ui,emit,loose,depth=0){
+ if(depth>4)return;
+ const nodes=ui?g.nodes:Object.entries(g).filter(([k,n])=>obj(n)&&n.class_type).map(([k,n])=>({...n,id:k}));
+ if(!Array.isArray(nodes)||nodes.length>20000)throw Error('工作流节点过多或格式错误');
+ const map=new Map(nodes.filter(obj).map(n=>[String(n.id),n]));
+ const links=new Map();for(const b of list(g.links)){
+  if(Array.isArray(b))links.set(String(b[0]),b[1]);else if(obj(b))links.set(String(b.id),b.origin_id??b.originId)
+ }
+ const type=n=>string(n?.class_type||n?.type), wlist=n=>n?.widgets_values??n?.widgetsValues??[];
+ function source(n,k){
+  const inp=n.inputs;
+  if(ui&&Array.isArray(inp)){const l=inp.find(v=>v?.name===k)?.link;return l==null?null:links.get(String(l))}
+  const x=inp?.[k];return Array.isArray(x)&&x.length===2&&map.has(String(x[0]))?x[0]:null
+ }
+ function constant(n,k){
+  let i=source(n,k);if(i==null)return n.inputs?.[k];
+  for(let j=0;j<8&&i!=null;j++){
+   const a=map.get(String(i));if(!a)return;
+   if(/primitive|constant|selector|loraname|loraselect|string|float|intvalue|combonode/i.test(type(a))){
+    return (ui?wlist(a)[0]:a.inputs?.value??a.inputs?.lora_name??a.inputs?.text??a.inputs?.string)
+   }
+   if(/reroute/i.test(type(a)))i=source(a,ui?a.inputs?.[0]?.name:Object.keys(a.inputs||{})[0]);else break
+  }
+ }
+ function getBase(node){
+  let n=node;const seen=new Set();
+  for(let j=0;j<70&&n&&!seen.has(n);j++){
+   seen.add(n);
+   const x=get(n.inputs,'ckpt_name','unet_name','checkpoint_name','diffusion_model_name','base_model_name')||get(wlist(n),'ckpt_name','unet_name','checkpoint_name','diffusion_model_name');
+   if(typeof x==='string')return basename(x);
+   if(/(?:checkpoint|unet|diffusion.?model|gguf|model.?load|load.?model|easy .*loader|efficient loader)/i.test(type(n))&&!tagType.test(type(n))){
+    const nm=(ui?wlist(n)[0]:get(n.inputs,'model_name','model','ckpt','unet','checkpoint','name'));if(typeof nm==='string')return basename(nm)
+   }
+   let parent;
+   for(const k of ['model','model_in','base_model','model1','model_1','unet','pipe','optional_model','MODEL','model_opt','model_override']){
+    const a=source(n,k);if(a!=null){parent=map.get(String(a));break}
+   }
+   if(!parent&&/reroute|passthrough/i.test(type(n)))parent=map.get(String(source(n,ui?n.inputs?.[0]?.name:Object.keys(n.inputs||{})[0])));
+   n=parent
+  }
+  return ''
+ }
+ const basenames=uniq(nodes.filter(n=>obj(n)&&/checkpoint|unetloader|diffusion.?model/i.test(type(n))).map(n=>getBase(n)));
+ for(const n of nodes){
+  if(!obj(n))continue;
+  const kind=type(n),nodeslot=string(n.id),w=wlist(n),inputs=ui?{}:n.inputs||{};
+  const isLoader=tagType.test(kind)&&!/save.?lora|train.?lora|lora.?training|lora.?info|lora.?metadata|lora.?name.?list/i.test(kind);
+  const ctx={base:getBase(n)||(basenames.length===1?basenames[0]:''),node:nodeslot,kind:text(kind,96),off:[2,4].includes(+n.mode)||n.bypass===true||n.enabled===false||isOff(inputs.enabled)||isOff(inputs.on),origin:ui?'workflow':'prompt',
+   unlinked:/model.?only/i.test(kind)||(/loramanager/i.test(kind)&&(ui?!Array.isArray(n.inputs)||!n.inputs.some(i=>i?.name==='clip'&&i.link!=null):!inputs.clip))};
+  const local=[],texts=[],secondary=[];
+  const push=r=>{if(r)local.push(r)};
+  const put=(o,opts={},inferName=true)=>{
+   if(!obj(o)&&typeof o!=='string')return;
+   const name=typeof o==='string'?o:inferName?pickName(o):get(o,'lora_name','lora','lora_path','file_name');
+   if(typeof name==='string'&&/<(?:lora|lyco):/i.test(name)){texts.push(name);return}
+   if(!name&&!get(o,'sha256','hash','hashes','modelVersionId','modelId','air'))return;
+   push(row(name,o,{...ctx,...opts}))
+  };
+  function entries(values,lvl=0){
+   if(lvl>5)return;
+   if(typeof values==='string'){
+    if(/^\s*[\[{]/.test(values)){const o=parse(values);if(o)entries(o,lvl+1)}
+    else if(/<(?:lora|lyco)/i.test(values))texts.push(values);
+    else if(ext.test(values)&&!values.includes('\n'))put(values);
+    return
+   }
+   if(Array.isArray(values)){
+    if(values.length>=2&&typeof values[0]==='string'&&num(values[1])!=null&&values.length<=3){put(values[0],{w:values[1],c:values[2]});return}
+    for(const o of values)entries(o,lvl+1)
+   }else if(obj(values)){
+    const sub=get(values,'loras','lora_stack','loraList','lora_data');
+    if(sub!=null){entries(sub,lvl+1);return}
+    if(obj(values.lora))put({...values,...values.lora});
+    else if(pickName(values)||get(values,'modelVersionId','sha256','air'))put(values);
+    else for(const [k,v] of Object.entries(values))if(/^lora[_ -]?\d+$/i.test(k)||/^\d+$/.test(k))entries(v,lvl+1)
+   }
+  }
+  function parseInputs(x){
+   if(!obj(x))return;
+   for(const [k,value] of Object.entries(x)){
+    if(/^(?:loras|lora_list|lora_stack|loralist|lora_data|loraStack|lora_info|loras_data|loraData|lora[ _-]?\d+|lycoris)$/i.test(k)&&obj(value)){entries(value);continue}
+    if(/^(?:loras|lora_list|lora_stack|loralist|lora_data|loraStack|lora_info|loras_data|loraData|stack)$/i.test(k)){
+     if(!Array.isArray(value)||value.length!==2||!map.has(String(value[0]))||num(value[1])==null)entries(value);continue
+    }
+    const reg=k.match(/^(?:lora|lycoris|lokr|locon)(?:_?(?:name|file|path|model))?[ _-]?(\d*)$|^lora[ _-]?(\d+)[ _-]?name$/i);
+    if(!reg)continue;
+    const i=reg[1]||reg[2]||'';
+    if(obj(value)){entries(value);continue}
+    const name=Array.isArray(value)?constant(n,k):value;
+    if(typeof name!=='string'||name.includes('<'))continue;
+    const pick=(...ks)=>{for(const z of ks){const v=get(x,z);if(v!=null)return Array.isArray(v)?constant(n,z):v}};
+    const o=i?{
+     strength:pick('strength_model_'+i,'model_strength_'+i,'model_weight_'+i,'lora_'+i+'_strength','lora_strength_'+i,'lora_'+i+'_model_strength','strength_'+i,'weight_'+i,'lora_wt_'+i),
+     clipStrength:pick('strength_clip_'+i,'clip_strength_'+i,'clip_weight_'+i,'lora_'+i+'_clip_strength','lora_clip_strength_'+i,'clip_'+i),
+     on:pick('switch_'+i,'enabled_'+i,'lora_'+i+'_on','lora_switch_'+i,'lora_'+i+'_enabled'),
+     hash:pick('lora_hash_'+i,'hash_'+i),sha256:pick('sha256_'+i),modelVersionId:pick('modelVersionId_'+i),modelId:pick('modelId_'+i)
+    }:isLoader?{...x,strength:pick('strength_model','strength','model_strength','lora_strength','weight','model_weight','lora_weight','lora_strength_model'),clipStrength:pick('strength_clip','clip_strength','clipStrength','clip_weight','lora_clip_strength','lora_strength_clip')}:
+    {strength:pick('lora_model_strength','lora_strength','lora_weight'),clipStrength:pick('lora_clip_strength','lora_strength_clip'),hash:pick('lora_hash')};
+    push(row(name,o,ctx))
+   }
+   if(!local.length&&isLoader&&(get(x,'filename','file_path','lora_path')||typeof x.name==='string'&&ext.test(x.name)))put(x)
+  }
+  if(!ui)parseInputs(inputs);
+  else if(obj(w))parseInputs(w);
+  else if(isLoader&&Array.isArray(w)){
+   for(const z of w)if(obj(z)||Array.isArray(z)||typeof z==='string'&&/^\s*[\[{]/.test(z))entries(z);
+   if(!local.length){
+    let count=0;
+    for(let i=0;i<w.length;i++){
+     let z=w[i];
+     if(typeof z!=='string'||z.length>520||/[\n<>]/.test(z)||!pathName(z))continue;
+     if(!ext.test(z)&&!(i===0&&num(w[i+1])!=null&&/loader|load.?lora/i.test(kind)))continue;
+     count++;
+     const prev=w[i-1],off=typeof prev==='boolean'||/^(?:On|Off|enabled|disabled)$/i.test(string(prev))?isOff(prev):false;
+     const total=/stack/i.test(kind)&&num(w[1])!=null&&typeof w[0]==='string'?num(w[1]):null;
+     put(z,{w:num(w[i+1]),c:/model.?only/i.test(kind)?null:num(w[i+2]),off:ctx.off||off||total!=null&&count>total})
+    }
+   }
+  }
+  const strings=ui?(Array.isArray(w)?w:Object.values(w||{})):Object.values(inputs);
+  for(const z of strings)if(typeof z==='string'&&z.includes('<'))texts.push(z);
+  for(const s of uniq(texts))tags(s,v=>{if(v)secondary.push(v)},ctx);
+  if(isLoader&&local.length===1&&obj(n._meta)){
+   const m=n._meta, rec=row(local[0].path,{...m,title:m.modelName||''},ctx);
+   if(rec&&hasIdentity(rec)&&compatible(local[0],rec))addDetail(local[0],rec)
+  }
+  const attached=list(n.properties?.models).filter(o=>obj(o)&&(/lora/i.test(o.directory||o.type)||isLoader&&!o.directory));
+  if(isLoader&&obj(n.properties)){
+    const ps=n.properties;
+    if(local.length===1&&get(ps,'hash','loraHash','sha256','civitai','modelVersionId','modelId','hashes','air')){
+     const extra=row(local[0].path,ps,ctx);if(extra&&compatible(local[0],extra))addDetail(local[0],extra)
+    }
+    for(const a of attached){const record=row(pickName(a),a,ctx);if(record)secondary.push(record)}
+  }
+  if(local.length){
+   for(const r of local)emit(r);
+   for(const r of secondary)if(r.origin!=='tag'||!local.some(l=>matchLevel(l,r)))loose(r)
+  }else for(const r of secondary)loose(r)
+ }
+ if(ui&&Array.isArray(g.definitions?.subgraphs))for(const sub of g.definitions.subgraphs)if(Array.isArray(sub?.nodes)&&nodes.some(n=>n?.type===sub.id))parseGraph(sub,true,emit,loose,depth+1)
+}
+
+
+function extract(blocks,fileName='input.json'){
+ const api=[],ui=[],side=[],tagRows=[],resources=[],extraNotes=[];
+ let recognized=false,depthCount=0;
+ const push=(arr,r)=>{if(r){if(arr.length>=4000)throw Error('单文件中的 LoRA 记录过多');arr.push(r)}};
+ const loose=r=>push(r?.origin==='tag'?tagRows:resources,r);
+ function tagString(s,ctx={}){tags(s,loose,ctx)}
+ function hashMap(raw,direct=false,base=''){
+  if(typeof raw==='string'){
+   const o=parse(raw);if(obj(o)||Array.isArray(o))return hashMap(o,direct,base);
+   let value=raw.trim().replace(/^["']|["']$/g,'').replace(/\\["]/g,'"');
+   for(const m of value.matchAll(/(?:^|[,;\n])\s*["']?([^,;\n]+?)["']?\s*[:=]\s*["']?([\da-f]{8,128})["']?(?=\s*[,;\n]|$)/gi)){
+    hashMap({[m[1]]:m[2]},direct,base)
+   }return
+  }
+  if(Array.isArray(raw)){for(const x of raw)if(obj(x))loose(row(pickName(x),x,{base,kind:'LoRA hashes'}));return}
+  if(!obj(raw))return;
+  for(const [name,value] of Object.entries(raw)){
+   if(/^(?:lora|loras|lyco|lycoris)$/i.test(name)&&obj(value)){hashMap(value,true,base);continue}
+   const clean=name.replace(/^(?:lora|lyco|locon|lycoris)[:/]/i,'');
+   if(!direct&&clean===name||!clean||/^(?:model|checkpoint|vae|clip|embedding|unet|textencoder)$/i.test(clean))continue;
+   const rec=row(clean,obj(value)?{...value,hashes:value.hashes??value}:{hash:value},{base,kind:'LoRA hashes'});
+   if(rec?.hashes.length)loose(rec)
+  }
+ }
+ function resList(v,known=false,base=''){
+  if(typeof v==='string'){const o=parse(v);if(o)resList(o,known,base);else tagString(v,{base});return}
+  if(obj(v)&&!pickName(v)&&!v.type&&!v.modelVersionId&&!v.id&&!v.air&&known){
+   for(const [name,o] of Object.entries(v)){
+    if(num(o)!=null)loose(row(name,{strength:o},{base,kind:'LoRA 列表'}));
+    else if(obj(o))resList({...o,name:o.name||name},true,base)
+   }return
+  }
+  for(const item of list(v)){
+   if(typeof item==='string'){if(known)loose(row(item,{}, {base,kind:'LoRA 列表'}));continue}
+   if(!obj(item))continue;
+   const type=string(item.type||item.modelType||item.model?.type||item.resourceType||item.kind);
+   const air=string(item.air||item.urn||item.identifier);
+   if(!known&&!tagType.test(type)&&!tagType.test(air)&&!item.lora_name&&!item.loraName&&!item.lora)continue;
+   if(/checkpoint|embedding|vae|text.encoder|controlnet/i.test(type))continue;
+   const nm=pathName(item.path)||pickName(item)||pathName(item.model?.name)||pathName(item.modelVersion?.model?.name);
+   const r=row(sanitizeLinkName(nm),item,{kind:known?'LoRA 列表':'Civitai 资源',origin:'resource',base:base||'',version:!!item.files});
+   if(r){if(!r.vid&&item.type&&!item.modelId&&id(item.id))r.resourceId=id(item.id);loose(r)}
+  }
+ }
+ function textBlock(s,ctx={}){
+  if(typeof s!=='string'||!s.trim())return;
+  if(/<x:xmpmeta|<rdf:RDF|&lt;lora:|&quot;class_type&quot;/.test(s)){
+   s=s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(?:10|x[aA]);/g,'\n').replace(/&amp;/g,'&');
+   const m=s.match(/<(?:rdf:li|dc:description|exif:UserComment|photoshop:Instructions)(?:\s[^>]*)?>\s*([\s\S]*?)<\/(?:rdf:li|dc:description|exif:UserComment|photoshop:Instructions)>/i);
+   if(m){const inner=m[1].replace(/<\/?rdf:Alt[^>]*>|<rdf:li[^>]*>/gi,'').trim();const z=parse(inner);if(obj(z)){walk(z);return}}
+  }
+  const bm=s.match(/(?:^|,\s*|\n)Model:\s*([^,\r\n]{1,250})/i);
+  const base=ctx.base||basename(bm?.[1]);
+  tagString(s,{...ctx,base});
+  for(const found of s.matchAll(/(?:^|[,\n]\s*)["']?(Lora[ _-]?hashes|Lyco hashes|Hashes)["']?\s*:\s*("(?:[^"\\]|\\.)*"|\{[^\r\n}]*\}|[^\r\n]*?)(?=,\s*(?:[A-Za-z ]+):\s*(?![a-f0-9]{8,}\b)|\r?$)/gim)){
+   let val=found[2].trim();
+   if(val.startsWith('"'))val=parse(val)??val.slice(1,-1);
+   hashMap(val,key(found[1])!=='hashes',base)
+  }
+  for(const m of s.matchAll(/(?:civitai[ ._-]*)?resources\s*:\s*(\[[^\n]*?\])(?=,|\s*$)/gim)){const v=parse(m[1]);if(v)resList(v,false,base)}
+  for(const match of s.matchAll(/urn:air:[\w.-]+:(?:lora|lycoris|locon|dora):civitai:\d+@\d+/gi))loose(row('',{air:match[0]},{kind:'Civitai AIR',base}));
+  if(/<lora:|lora[ _-]?hashes|steps:\s*\d+|civitai[ ._-]*resources|lyco:/i.test(s))recognized=true
+ }
+ function sideInfo(o){
+  const typ=string(o.model?.type||o.type||o.modelType);
+  if(/checkpoint|embedding|controlnet|text.encoder|vae|unet/i.test(typ))return false;
+  const sideFile=/\.(?:metadata\.json|civitai\.info|cm-info\.json|weilin-info\.json|safetensors\.json|civitai\.json)$/i.test(fileName);
+  const ver=!!o.modelId&&Array.isArray(o.files);
+  if(!((sideFile&&(o.file_name||o.fileName||o.sha256||o.hashes||o.civitai||o.modelId||o.modelVersionId||o.modelName))||
+   ver&&(!typ||tagType.test(typ))||o.civitai&&o.file_name||((o.sha256||o.hashes||o.modelVersionId||o.modelId)&&(o.file_name||o.fileName||o.lora_name||o.loraName||tagType.test(typ)))))return false;
+  const stem=fileName.replace(/\.(?:metadata\.json|civitai\.info|cm-info\.json|weilin-info\.json|safetensors\.json|civitai\.json)$/i,'');
+  const files=list(o.files).filter(f=>f&&(!f.type||/model/i.test(f.type)));
+  if(ver&&files.length>1){
+   for(const f of files)push(side,row(f.name,{...o,files:[f]},{kind:'Civitai 文件',origin:'side',version:true}));
+   return true
+  }
+  const name=o.file_name||o.fileName||o.lora_name||o.loraName||basename(o.file_path)|| (sideFile?stem:'')||files[0]?.name||o.modelName||o.name||'';
+  const item=row(name,o,{kind:'模型元数据',origin:'side',version:ver});
+  if(item&&sideFile&&stem&&canonical(stem)!==canonical(item.name))item.aliases.push(stem);
+  push(side,item);return true
+ }
+ function walk(o,level=0,label=''){
+  if(++depthCount>50000||level>15)return;
+  if(typeof o==='string'){
+   let s=cleanText(o).replace(/^(?:parameters|prompt|workflow|extra_pnginfo|comment|description)\s*[:=]\s*/i,'');
+   const sub=/^[\[{"]/.test(s)?parse(s):null;
+   if(obj(sub)||Array.isArray(sub)||typeof sub==='string'&&sub!==s)return walk(sub,level+1,label);
+   if(/^[\[{]/.test(s)&&label==='file'&&/\.json$/i.test(fileName)&&!/<lora:/i.test(s))throw Error('JSON 不完整或格式有误');
+   textBlock(s);return
+  }
+  if(Array.isArray(o)){
+   if(o.some(n=>obj(n)&&n.class_type)){
+    walk(Object.fromEntries(o.map((n,i)=>[n?.id??i,n])),level+1);return
+   }
+   if(o.some(n=>obj(n)&&n.type&&n.widgets_values)){walk({nodes:o},level+1);return}
+   if(o.some(i=>obj(i)&&(i.lora_name||i.modelVersionId||i.type&&tagType.test(i.type)||i.name&&(i.strength!=null||i.hash)))){resList(o,!o.some(i=>i?.type)&&o.every(i=>i?.name||i?.lora_name||i?.file_name));return}
+   for(const t of o)if(obj(t)||typeof t==='string'&&t.length>2)walk(t,level+1);
+   return
+  }
+  if(!obj(o))return;
+  if(o.class_type&&obj(o.inputs)){walk({'1':o},level+1);return}
+  const uiGraph=Array.isArray(o.nodes),apiGraph=Object.values(o).some(n=>obj(n)&&n.class_type&&n.inputs);
+  if(uiGraph||apiGraph){
+   recognized=true;
+   if(apiGraph)parseGraph(o,false,r=>push(api,r),loose);
+   if(uiGraph)parseGraph(o,true,r=>push(ui,r),loose)
+  }else if(level<3&&sideInfo(o)){recognized=true;return}
+  const globalBase=basename(o.baseModel||o.base_model||o.model_name||o.checkpoint?.name||o.checkpoint?.file_name||o.Model);
+  if(!uiGraph&&!apiGraph&&level===0&&(typeof o.lora_name==='string'||typeof o.loraName==='string'||typeof o.lora==='string'))resList([o],true,globalBase);
+  for(const [k,x] of Object.entries(o)){
+   if(x==null||k==='nodes'||k==='links'||k==='definitions'||apiGraph&&x?.class_type)continue;
+   const a=key(k);
+   if(['lorahashes','lycohashes','lycorishashes','hashes'].includes(a)){hashMap(x,a!=='hashes',globalBase);continue}
+   if(['loras','lorastack','loralist','lycoris','additionalnetworks'].includes(a)){resList(x,true,globalBase);continue}
+   if(['resources','civitairesources','modelresources','models'].includes(a)){resList(x,false,globalBase);continue}
+   if(['prompt','workflow','parameters','exif','comment','description','extra','extrapnginfo','extrametadata','extradata','data','meta','metadata','info','generationdata','positive','negative','positiveprompt','negativeprompt','generationparameters','genparams','system','recipe','graph','api','output','result','image','images','properties','generationinfo','exifdata','postprocessing'].includes(a)){
+    walk(x,level+1,k);continue
+   }
+   if(typeof x==='string'&&/<(?:lora|lyco|locon):/i.test(x))textBlock(x,{base:globalBase});
+   else if(obj(x)&&!uiGraph&&!apiGraph&&level<5&&('loras' in x||'nodes'in x||'class_type'in x||'resources'in x||'prompt'in x||'workflow'in x))walk(x,level+1,k)
+  }
+ }
+ for(const [k,s] of blocks){
+  const a=key(k);
+  if(['lorahashes','lycohashes','hashes','loras','civitairesources','resources','lorastack'].includes(a))walk({[k]:parse(s)??s});
+  else if(['prompt','workflow','file','parameters','description','comment','usercomment','exif','xmp','extra','extrapnginfo','metadata','civitai','generationdata','generationparameters','comfyui','recipe','info','data','sdprompt'].includes(a)||/class_type|widgets_values|<lora:|lora hashes|civitairesources|urn:air:.*:lora/i.test(s))walk(s,0,k)
+ }
+ const primary=[...api];
+ for(const r of ui){
+  const dest=closest(api.filter(t=>t.node===r.node),r);
+  if(dest.length){for(const t of dest)addDetail(t,r);continue}
+  // A saved canvas can contain disconnected nodes. Keep them out of the initial copy.
+  if(api.length&&r.active){r.active=false;r.canvasOnly=true}
+  primary.push(r)
+ }
+ const records=combine(primary,[...tagRows,...resources]);
+ if(!records.length&&!side.length)extraNotes.push(recognized?'读到了生成信息，但没有找到可识别的 LoRA。':'没有找到工作流。请用原始图片或导出的 JSON，截图和转发图可能已丢失元数据。');
+ return {records,side,notes:extraNotes}
+}
+async function analyze(file,progress=()=>{}){
+ const {format,blocks,warnings}=await metadata(file);
+ if(format==='SafeTensors'){
+  if(file.size<10)throw Error('无效的 SafeTensors 文件');
+  const length=Number(new DataView(await file.slice(0,8).arrayBuffer()).getBigUint64(0,true));
+  if(length<2||length>64*MiB||8+length>=file.size)throw Error('模型文件头无效或文件不完整');
+  const obj=parse(await file.slice(8,8+length).text());if(!obj||typeof obj!=='object')throw Error('无法读取 SafeTensors 头');
+  const meta=obj.__metadata__||{},keys=Object.keys(obj).filter(k=>k!=='__metadata__');
+  if(!keys.length||!keys.some(k=>/lora[_.]|lokr[_.]|hada_|dora_|lora_(?:up|down)|lycoris|lora_[ab]\b|oft_blocks|\.lora[AB]\b|\.diff_b/i.test(k))&&!/lora|lyco|locon|lokr|dora/i.test([meta.ss_network_module,meta['modelspec.architecture']].join(' ')))throw Error('未发现 LoRA 张量，已跳过，防止把底模的哈希当成 LoRA。');
+  const item=row(file.name,meta,{kind:'SafeTensors',origin:'model'});
+  if(!item)throw Error('缺少模型名称');
+  if(!item.rank){const t=keys.find(k=>/lora_(?:down|a)[_.]/i.test(k));if(t)item.rank=num(obj[t]?.shape?.[0])}
+  const sha=await fileSHA(file,progress);
+  if(item.hashes.some(h=>isSHA(h)&&h.value!==sha))item.conflicts.push('文件头中的哈希与文件实算值不同，已采用实算值');
+  item.hashes=[{type:'文件 SHA256',value:sha},...item.hashes.filter(h=>!isSHA(h)&&h.value!==sha)];
+  return {format,records:[],side:[item],notes:[]}
+ }
+ const result=extract(blocks,file.name);
+ return {...result,format,notes:uniq([...warnings,...result.notes])}
+}
+
+
+function aggregate(files){
+ const records=[],side=[];
+ files.forEach(f=>{
+  const copy=(r,i)=>({...r,idx:f.uid+'_'+i,sourceName:f.name,sourceId:f.uid,format:f.format,hashes:[...r.hashes],extra:[],aliases:[...r.aliases],fileHashes:[],conflicts:[...r.conflicts],fromImage:['PNG','WebP','JPEG'].includes(f.format)});
+  f.data.records.forEach((r,i)=>records.push(copy(r,i)));
+  f.data.side.forEach((r,i)=>side.push(copy(r,'s'+i)))
+ });
+ const alone=[];
+ side.sort((a,b)=>(a.origin==='model'?0:1)-(b.origin==='model'?0:1));
+ for(const s of side){
+  const t=closest(alone,s);
+  if(t.length===1&&(hashMatch(t[0],s)||(!t[0].hashes.length||!s.hashes.length)&&canonical(t[0].path)===canonical(s.path))){
+    addDetail(t[0],s);t[0].extra=uniq([...t[0].extra,s.sourceName])
+  }else alone.push(s)
+ }
+ const remain=[];
+ for(const s of alone){
+  const strong=records.filter(t=>compatible(t,s)&&(hashMatch(t,s)||t.vid&&t.vid===s.vid&&(!t.name||!s.name||shortKey(t.path)===shortKey(s.path))));
+  const weak=records.filter(t=>t.name&&s.name&&(shortKey(t.path)===shortKey(s.path)||s.aliases.some(a=>shortKey(a)===shortKey(t.name))));
+  const targets=strong.length?strong:weak;
+  const ambiguous=!strong.length&&(new Set(weak.map(t=>canonical(t.path)+'#'+t.base)).size>1||alone.filter(a=>shortKey(a.path)===shortKey(s.path)).length>1);
+  if(targets.length&&!ambiguous&&targets.every(t=>compatible(t,s))){
+   for(const t of targets){
+    const byId=hashMatch(t,s)||!!t.vid&&t.vid===s.vid;
+    const original={hashes:t.hashes.slice(),mid:t.mid,vid:t.vid,base:t.base};
+    addDetail(t,s,true);t.extra=uniq([...t.extra,s.sourceName]);t.evidence=byId?'标识一致':'同名候选';t.supplementFile=s.sourceName;t.original=t.original||original
+   }
+  }else{
+   if(ambiguous)s.conflicts.push('同名条目不唯一，单独列出');
+   else if(weak.length){s.conflicts.push('同名条目的哈希或 ID 不符，单独列出');for(const t of weak)t.conflicts.push('同名补充文件的标识不同，未合并')}
+   remain.push(s)
+  }
+ }
+ return [...records,...remain]
+}
+function hashLabel(h){return h.type==='文件 SHA256'?'SHA256':h.type==='Hash 64'?'Hash':h.type}
+function label(r){return r.name||r.title||r.official||(r.vid?'Civitai 版本 '+r.vid:r.mid?'Civitai 模型 '+r.mid:'未记录名称')}
+function queryLine(r,opts={}){
+ const parts=[],add=(k,v)=>{if(v!=null&&v!=='')parts.push(k+'='+String(v).replace(/[\r\n|]+/g,' ').trim())};
+ const named=r.evidence==='同名候选';
+ add('LoRA',r.name||r.title||r.official||'未记录名称');
+ if(opts.folders!==false&&r.path&&r.path.includes('/'))add('目录',r.path.slice(0,r.path.lastIndexOf('/')));
+ if(r.base&&!(named&&!r.original?.base))add('底模',r.base);
+ add('权重',r.strength);if(!r.unlinked&&r.clip!=null&&r.clip!==r.strength)add('CLIP',r.clip);
+ if(!r.active)add('状态',r.canvasOnly?'仅画布':'未启用');
+ if(r.node)add('节点',r.node);
+ const direct=named&&r.original?r.original:r;
+ if(direct.mid)add('Civitai模型ID',direct.mid);
+ if(direct.vid)add('版本ID',direct.vid);
+ for(const h of direct.hashes)add(hashLabel(h),h.value);
+ if(!direct.hashes.length)add('哈希','未记录');
+ if(named){
+  parts.push('以下为同名文件线索，未经确认');if(!r.original?.base&&r.base)add('候选底模',r.base);
+  if(r.mid!==direct.mid)add('候选模型ID',r.mid);if(r.vid!==direct.vid)add('候选版本ID',r.vid);
+  for(const h of r.hashes)if(!direct.hashes.some(j=>j.value===h.value)) add('候选'+hashLabel(h),h.value)
+ }
+ if(r.air)add('AIR',r.air);
+ if(r.page)add('HF',r.page);
+ if(r.title&&r.title!==r.name)add('标题',r.title);
+ if(r.official&&r.official!==r.name)add('发布文件',r.official);
+ if(r.aliases.length)add('别名',r.aliases.join(' / '));
+ if(r.declaredBase)add('模型标注底模',r.declaredBase);
+ add('版本',r.ver);add('作者',r.author);add('Rank',r.rank);
+ if(opts.triggers!==false&&r.triggers.length)add('触发词',r.triggers.join(', '));
+ if(r.resourceId)add('资源ID',r.resourceId);
+ if(r.conflicts.length)add('注意',r.conflicts.join('，'));
+ return parts.join(' | ')
+}
+function queryText(rows,opts={}){
+ if(!rows.length)return '';
+ const intro='请按以下 LoRA 线索逐条检索，优先核对 Civitai，必要时查 Hugging Face。列出原名、文件名、版本、链接和匹配依据。仅凭名称或同名候选无法确证，请标出不确定项。';
+ return (opts.intro===false?'':intro+'\n\n')+rows.map((r,i)=>'['+String(i+1).padStart(2,'0')+'] '+queryLine(r,opts)).join('\n')
+}
+
+
+// UI. All file-derived strings are assigned through textContent or escaped.
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=name=>'<svg class="icon" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+let files=[],rows=[],visible=[],selected=new Set(),expanded=new Set(),filter='all',sequence=0,generation=0,pending=false,demo=false,mode='',timer;
+const options=()=>({intro:$('intro').checked,folders:$('folders').checked,triggers:$('triggers').checked});
+const picked=()=>rows.filter(r=>selected.has(r.idx));
+const query=arr=>queryText(arr,options());
+function toast(s){clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(()=>{$('toast').textContent=''},2600)}
+function panel(which,txt='',message=''){
+ const d=$('dialog'),edit=which!=='help',paste=which==='paste';
+ mode=which;
+ $('guide').hidden=edit;$('editor').hidden=!edit;
+ $('dialogTitle').textContent=edit?(paste?'粘贴工作流文本':'预览 Query'):'使用说明';
+ $('modalDesc').textContent=paste?'粘贴 ComfyUI JSON、A1111 生成参数或带 LoRA 标签的文本。':'可以编辑下方内容。复制后，直接粘贴到 ChatGPT 对话里。';
+ $('content').value=txt;$('content').placeholder=paste?'粘贴 JSON 或 <lora:模型名称:0.8> …':'';
+ $('confirm').textContent=paste?'提取 LoRA':'复制文本';$('selectText').hidden=paste;
+ $('modalMsg').textContent=message;if(!d.open)d.showModal();
+ if(edit){$('content').focus();if(message)$('content').select()}else $('close').focus()
+}
+async function copyText(txt,message){
+ if(!txt)return;
+ let ok=false;
+ try{await navigator.clipboard.writeText(txt);ok=true}catch{}
+ if(!ok){
+  const open=$('dialog').open;
+  const box=open?$('content'):document.createElement('textarea');
+  if(!open){box.value=txt;box.style.cssText='position:fixed;opacity:0;top:0;left:0;width:2px;height:2px';document.body.append(box)}
+  box.focus();box.select();
+  try{ok=document.execCommand('copy')}catch{}
+  if(!open)box.remove()
+ }
+ if(ok){if($('dialog').open)$('modalMsg').textContent=message;else toast(message)}
+ else panel('preview',txt,'自动复制受限，请按 Ctrl+C 或长按复制')
+}
+function stats(){
+ const total=rows.length,hashed=rows.filter(r=>r.hashes.length).length,ids=rows.filter(r=>r.mid||r.vid).length,off=rows.filter(r=>!r.active).length;
+ $('stats').innerHTML='<span>共 <b>'+total+'</b> 条</span><span>有哈希 <b>'+hashed+'</b></span><span>有 ID <b>'+ids+'</b></span>'+(off?'<span>未启用 <b>'+off+'</b></span>':'');
+}
+function buttons(){
+ const count=selected.size,here=visible.filter(r=>selected.has(r.idx)).length;
+ $('caption').textContent='复制 Query'+(count?' ('+count+')':'');
+ for(const id of ['copy','export','preview'])$(id).disabled=!count||pending;
+ $('all').checked=!!here&&here===visible.length;$('all').indeterminate=!!here&&here<visible.length;$('all').disabled=!visible.length;
+ $('count').textContent='显示 '+visible.length+' / '+rows.length+' 条　已选 '+count+' 条'+(count>here?'（含筛选外 '+(count-here)+' 条）':'');
+ $('selectOnly').disabled=!visible.length;$('deselect').disabled=!count
+}
+function evidence(r){
+ if(r.conflicts.length)return '<span class="badge orange">需核对</span>';
+ if(r.evidence==='同名候选')return '<span class="badge orange">同名候选</span>';
+ if(r.evidence)return '<span class="badge green">标识一致</span>';
+ if(r.origin==='model')return '<span class="badge green">文件实算</span>';
+ return ''
+}
+function field(key,val,raw=false){
+ if(val===''||val==null)return '';
+ return '<dt>'+esc(key)+'</dt><dd>'+(raw?val:esc(val))+'</dd>'
+}
+function hashOrigin(r,h){
+ if(h.type==='文件 SHA256')return r.evidence==='同名候选'?'同名文件实算':'模型文件实算';
+ if(r.fileHashes.includes(h.value))return r.evidence==='同名候选'?'同名元数据':'补充文件';
+ return r.fromImage?'图片元数据':r.kind
+}
+function details(r){
+ const id=r.idx;
+ const hashParts=r.hashes.map((h,k)=>field(hashLabel(h),'<code class="hashline">'+esc(h.value)+'</code><button class="inline" data-a="hash" data-n="'+k+'">'+icon('copy')+'复制</button><span class="meta">'+esc(hashOrigin(r,h))+'</span>',true)).join('');
+ return '<div class="info"><dl>'+
+  field('来源文件',r.sourceName+' · '+r.format)+field('来源位置',r.kind+(r.node?'  #'+r.node:''))+
+  field('路径 / 名称',r.path)+field('底模',r.base)+field('状态',r.canvasOnly?'仅保存于画布，未出现在执行参数中':r.active?'已启用或未标记停用':'已停用或被旁路')+
+  field('权重',r.strength)+field('CLIP 权重',r.clip!=null?String(r.clip)+(r.unlinked?'（节点未连接 CLIP）':''):'')+
+  field('补充依据',r.evidence)+field('补充文件',r.extra.join('、'))+
+  field('提示',r.conflicts.join('；')||(r.evidence==='同名候选'?'仅名称匹配，补充文件的哈希和 ID 不能证明工作流原模型的身份。':''))+
+  (hashParts||field('LoRA 哈希','未记录'))+
+  field('模型 ID',r.mid)+field('版本 ID',r.vid)+field('资源 ID',r.resourceId)+field('AIR',r.air)+field('模型名称',r.title)+field('发布文件名',r.official)+field('别名',r.aliases.join(' / '))+
+  field('标注底模',r.declaredBase)+field('作者',r.author)+field('版本',r.ver)+field('Rank',r.rank)+field('触发词',r.triggers.join('，'))+field('来源仓库',r.page)+
+  '</dl><div class="qpreview" data-line="'+id+'">'+esc(queryLine(r,options()))+'</div></div>'
+}
+function tableRow(r){
+ const name=label(r),h=r.hashes.find(h=>isSHA(h))||r.hashes[0],open=expanded.has(r.idx);
+ const cn=r.active?'':' inactive',ch=selected.has(r.idx)?' checked':'';
+ const model=r.base||'', node=(r.node?'节点 #'+r.node:r.kind);
+ const state=!r.active?'<span class="badge grey">'+(r.canvasOnly?'仅画布':'未启用')+'</span> ':'';
+ const idText=[r.mid?'模型 '+r.mid:'',r.vid?'版本 '+r.vid:''].filter(Boolean).join(' · ');
+ const weight=r.strength==null?'—':r.strength.toFixed(4).replace(/(\.\d{2})0{2}$/,'$1').replace(/(\.\d{3})0$/,'$1');
+ const hash=h?'<span class="hash" title="'+esc(h.value)+'">'+esc(h.value.slice(0,12))+(h.value.length>12?'…':'')+'</span><span class="meta">'+esc(hashLabel(h))+(r.hashes.length>1?' +'+(r.hashes.length-1):'')+'</span>':'<span class="missing">未记录哈希</span>';
+ return '<tr class="row'+cn+(open?' open':'')+'" data-id="'+r.idx+'"><td><input type="checkbox" aria-label="选择 '+esc(name)+'" data-a="select"'+ch+'></td>'+
+  '<td><button class="openrow" data-a="toggle" aria-expanded="'+open+'">'+esc(name)+'</button><span class="meta ellipsis" title="'+esc(r.path||r.sourceName)+'">'+state+esc((r.path.includes('/')?r.path.slice(0,r.path.lastIndexOf('/')):r.sourceName))+'</span></td>'+
+  '<td>'+(model?'<span class="badge '+(/krea/i.test(model)?'blue':'')+'"><span title="'+esc(model)+'" class="ellipsis">'+esc(model.replace(ext,''))+'</span></span>':'<span class="missing">底模未知</span>')+'<span class="meta ellipsis">'+esc(node)+'</span></td>'+
+  '<td><span class="weight '+(r.strength<0?'neg':'')+'">'+weight+'</span>'+(r.clip!=null&&r.clip!==r.strength&&!r.unlinked?'<span class="meta">CLIP '+esc(r.clip)+'</span>':'')+'</td>'+
+  '<td>'+hash+(idText?'<span class="meta">'+esc(idText)+'</span>':'')+evidence(r)+'</td>'+
+  '<td><button data-a="single" title="复制这条 Query" class="smallcopy" aria-label="复制 '+esc(name)+'">'+icon('copy')+'复制</button><button data-a="toggle" class="more" title="查看详情" aria-label="查看详情" aria-expanded="'+open+'">'+icon('down')+'</button></td></tr>'+
+  (open?'<tr class="detail" data-id="'+r.idx+'"><td colspan="6">'+details(r)+'</td></tr>':'')
+}
+function renderTable(){
+ const terms=$('search').value.toLowerCase().split(/\s+/).filter(Boolean);
+ visible=rows.filter(r=>(filter==='all'||filter==='hash'&&r.hashes.length||filter==='missing'&&!r.hashes.length||filter==='id'&&(r.mid||r.vid)||filter==='off'&&!r.active)&&(!terms.length||terms.every(t=>[queryLine(r),r.sourceName,r.kind,...r.extra].join(' ').toLowerCase().includes(t))));
+ document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.filter)));
+ $('rows').innerHTML=visible.map(tableRow).join('');
+ $('noRows').hidden=visible.length>0;buttons()
+}
+function buildView(resetSelect=false){
+ const old=new Set(rows.map(r=>r.idx));rows=aggregate(files);
+ const ids=new Set(rows.map(r=>r.idx));
+ for(const i of selected)if(!ids.has(i))selected.delete(i);
+ for(const r of rows)if(!old.has(r.idx)&&r.active&&(!r.conflicts.length||!['side','model'].includes(r.origin)))selected.add(r.idx);
+ if(resetSelect){filter='all';$('search').value=''}
+ $('home').hidden=!!files.length||pending;$('body').hidden=!files.length&&!pending;$('results').hidden=!rows.length;
+ $('files').innerHTML=files.map(f=>'<div class="file'+(f.error||f.data.notes.length?' warn':'')+'">'+icon('file')+'<span title="'+esc(f.name)+'">'+esc(f.name)+'</span><small>'+esc(f.format)+(f.error?'':' · '+(f.data.records.length+f.data.side.length)+' 条')+'</small><button data-remove="'+f.uid+'" title="移除此文件" aria-label="移除 '+esc(f.name)+'">'+icon('x')+'</button></div>').join('');
+ const alerts=[],notice=(s,w=false)=>alerts.push('<div class="notice'+(w?' warn':'')+'">'+icon(w?'help':'hash')+'<div>'+esc(s)+'</div></div>');
+ if(demo)notice('当前显示虚构的示例数据。导入自己的文件时，示例会自动清除。');
+ for(const f of files)if(f.data.notes.length)notice(f.name+' · '+uniq(f.data.notes).slice(0,3).join('；'),true);
+ if(rows.length&&!rows.some(r=>r.hashes.length)&&!demo)notice('未找到 LoRA 哈希。可以直接复制名称等线索，或添加 .safetensors 和 .metadata.json 文件补充信息。');
+ if(rows.some(r=>r.evidence==='同名候选'))notice('同名候选的哈希来自补充文件。复制时会分开标注，避免当成工作流中已确认的哈希。',true);
+ if(rows.some(r=>r.conflicts.length))notice('有同名文件或标识冲突，已保留独立记录，请展开核对。',true);
+ $('notices').innerHTML=alerts.join('');stats();renderTable()
+}
+function resetAll(){
+ generation++;pending=false;files=[];rows=[];visible=[];expanded.clear();selected.clear();demo=false;$('load').textContent='';buildView(true)
+}
+let serial=Promise.resolve();
+function importFiles(incoming,sample=false){
+ const arr=Array.from(incoming||[]);if(!arr.length)return;
+ if(demo||sample)resetAll();
+ const token=generation;demo=sample;
+ serial=serial.catch(()=>{}).then(async()=>{
+  if(token!==generation)return;
+  pending=true;buildView(true);
+  try{
+   for(const f of arr){
+    if(token!==generation)return;
+    const uid=++sequence,name=text(f.name,255)||'粘贴的内容';
+    $('load').textContent='正在读取 '+name+' …';
+    try{
+     const data=await analyze(f,ratio=>{if(token!==generation)throw Error('已取消');$('load').textContent='正在计算 SHA-256 · '+name+'　'+Math.round(ratio*100)+'%'});
+     if(token!==generation)return;
+     const sig=JSON.stringify([data.records,data.side]);
+     if(files.some(fi=>fi.name===name&&fi.sig===sig&&sig!=='[[],[]]')){toast('已跳过重复文件 '+name);continue}
+     files.push({uid,name,format:data.format,data,sig})
+    }catch(e){
+     if(token!==generation)return;
+     files.push({uid,name,format:'读取失败',data:{records:[],side:[],notes:[text(e.message,190)||'无法解析此文件']},error:true})
+    }
+   }
+  }finally{
+   if(token===generation){pending=false;$('load').textContent='';buildView(true)}
+  }
+ })
+}
+function readText(txt){if(!txt.trim())return;importFiles([new File([txt],'粘贴文本-'+(sequence+1)+'.txt',{type:'text/plain'})])}
+$('picker').onchange=e=>{importFiles(e.target.files);e.target.value=''};
+$('pick').onclick=$('add').onclick=()=>$('picker').click();
+$('zone').onclick=e=>{if(!e.target.closest('button'))$('picker').click()};
+$('help').onclick=()=>panel('help');
+document.querySelectorAll('.paste').forEach(b=>b.onclick=()=>panel('paste'));
+$('close').onclick=()=>$('dialog').close();$('dialog').addEventListener('close',()=>{$('content').value='';mode=''});
+$('confirm').onclick=()=>{
+ const value=$('content').value;
+ if(!value.trim()){$('modalMsg').textContent='请先输入内容';return}
+ if(mode==='paste'){$('dialog').close();readText(value)}else copyText(value,'文本已复制')
+};
+$('selectText').onclick=()=>{$('content').focus();$('content').select()};
+$('clear').onclick=resetAll;
+$('files').onclick=e=>{const b=e.target.closest('button[data-remove]');if(!b)return;files=files.filter(f=>f.uid!==+b.dataset.remove);if(!files.length&&!pending)resetAll();else buildView(true)};
+$('preview').onclick=()=>panel('preview',query(picked()));
+$('copy').onclick=()=>copyText(query(picked()),'已复制 '+selected.size+' 条 Query，可粘贴给 ChatGPT');
+$('export').onclick=async()=>{
+ const data={format:'LoRA Lens',description:'同名候选需核实。文件实算 SHA256 与内部哈希分别列出。',loras:picked().map(r=>({name:r.name||r.title,path:options().folders?r.path:undefined,baseModel:r.base,node:r.node,sourceFile:r.sourceName,nodeType:r.kind,active:r.active,strength:r.strength,clipStrength:r.clip,clipConnected:r.unlinked?false:undefined,hashes:r.hashes.map(h=>({...h,source:hashOrigin(r,h)})),modelId:r.mid,modelVersionId:r.vid,air:r.air,modelName:r.title,originalFileName:r.official,versionName:r.ver,rank:r.rank,author:r.author,trainedWords:options().triggers?r.triggers:undefined,match:r.evidence,supplements:r.extra,conflicts:r.conflicts,query:queryLine(r,options())}))};
+ if(window.flutter_inappwebview?.callHandler){
+   try{
+    const saved=await window.flutter_inappwebview.callHandler('lensExport',JSON.stringify(data,null,2));
+    if(saved!==null)toast(saved?'JSON 已导出':'导出失败，请检查保存位置');
+   }catch{toast('导出失败，请重试')}
+   return;
+ }
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='LoRA-queries-'+data.loras.length+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)
+};
+$('rows').addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const tr=b.closest('tr'),k=tr.dataset.id,r=rows.find(x=>x.idx===k),act=b.dataset.a;
+ if(act==='select'){if(b.checked)selected.add(k);else selected.delete(k);buttons()}
+ if(act==='single')copyText(query([r]),'已复制 1 条 Query');
+ if(act==='hash')copyText(r.hashes[+b.dataset.n].value,'已复制完整哈希');
+ if(act==='toggle'){
+  const alt=b.classList.contains('more')?'.more':'.openrow';
+  if(expanded.has(k)){expanded.delete(k);tr.nextElementSibling?.remove()}else expanded.add(k);
+  const temp=document.createElement('tbody');temp.innerHTML=tableRow(r);
+  const replacement=temp.firstElementChild;tr.replaceWith(...Array.from(temp.children));replacement.querySelector(alt).focus({preventScroll:true})
+ }
+});
+$('search').oninput=renderTable;
+$('reset').onclick=()=>{filter='all';$('search').value='';renderTable()};
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderTable()});
+$('all').onchange=e=>{for(const r of visible)e.target.checked?selected.add(r.idx):selected.delete(r.idx);renderTable()};
+$('selectOnly').onclick=()=>{selected=new Set(visible.map(r=>r.idx));renderTable()};
+$('deselect').onclick=()=>{selected.clear();renderTable()};
+for(const k of ['intro','folders','triggers'])$(k).onchange=renderTable;
+document.addEventListener('paste',e=>{
+ if($('dialog').open||e.target.closest?.('input,textarea,[contenteditable=true]'))return;
+ const d=e.clipboardData;if(!d)return;
+ const txt=d.getData('text/plain');
+ if(d.files?.length){e.preventDefault();importFiles(d.files)}else if(txt.trim()){e.preventDefault();readText(txt)}
+});
+let dragDepth=0;
+function hideDrop(){dragDepth=0;$('drop').hidden=true}
+document.addEventListener('dragenter',e=>{if(e.dataTransfer?.types.includes('Files')){e.preventDefault();dragDepth++;$('drop').hidden=false}});
+document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
+document.addEventListener('dragleave',()=>{if(--dragDepth<=0)hideDrop()});
+window.addEventListener('blur',hideDrop);
+document.addEventListener('drop',e=>{
+ hideDrop();if(!e.dataTransfer?.files?.length)return;e.preventDefault();
+ if($('dialog').open)$('dialog').close();importFiles(e.dataTransfer.files)
+});
+$('demo').onclick=()=>{
+ const fake={prompt:{1:{class_type:'UNETLoader',inputs:{unet_name:'MOSS-Image-SFT.safetensors'}},2:{class_type:'Lora Loader (LoraManager)',inputs:{model:['1',0],loras:[{name:'MOSS/画风/Watercolor-Study-v2',strength:0.65,active:true,sha256:'a29e6c73fe201ab4'.repeat(4),modelId:1000000,modelVersionId:2000000,trainedWords:['watercolor_study']},{name:'MOSS/控制/Light-Slider',strength:-0.45,active:true},{name:'MOSS/风格/Soft-Film',strength:0.5,active:false}]}},3:{class_type:'UNETLoader',inputs:{unet_name:'Krea2-Turbo.safetensors'}},4:{class_type:'LoraLoaderModelOnly',inputs:{model:['3',0],lora_name:'Krea2/Ink-Paper-v1.safetensors',strength_model:0.75,hash:'8f5c126a9d'}}}};
+ importFiles([new File([JSON.stringify(fake)],'示例工作流.json',{type:'application/json'})],true)
+};
+</script>
+</body>
+</html>

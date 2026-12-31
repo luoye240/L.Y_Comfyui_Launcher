@@ -61,6 +61,111 @@ class WorkbenchPromptController extends TextEditingController {
 
   final VoidCallback? onTriggerChanged;
   final _blocks = <int, _PromptInlineEntry>{};
+  final _frozenBlocks = <ComfyUIPromptBlock>[];
+
+  List<ComfyUIPromptBlock> get frozenBlocks => List.unmodifiable(_frozenBlocks);
+
+  // The list always contains the leading blocks followed by the trailing ones.
+  // Placement belongs to this insertion, even when the same block is used twice.
+  int _trailingCount = 0;
+  int get leadingCount => _frozenBlocks.length - _trailingCount;
+
+  void addFrozenBlock(ComfyUIPromptBlock block, {bool trailing = false}) {
+    if (block.effectiveText.trim().isEmpty) return;
+    if (trailing) {
+      _frozenBlocks.add(block);
+      _trailingCount++;
+    } else {
+      _frozenBlocks.insert(leadingCount, block);
+    }
+    notifyListeners();
+  }
+
+  void flipFrozenBlock(int index) {
+    if (index < 0 || index >= _frozenBlocks.length) return;
+    final wasTrailing = index >= leadingCount;
+    final block = _frozenBlocks.removeAt(index);
+    if (wasTrailing) _trailingCount--;
+    addFrozenBlock(block, trailing: !wasTrailing);
+  }
+
+  void swapFrozenBlocks(int from, int to) {
+    if (from == to ||
+        from < 0 ||
+        to < 0 ||
+        from >= _frozenBlocks.length ||
+        to >= _frozenBlocks.length) {
+      return;
+    }
+    final moving = _frozenBlocks[from];
+    _frozenBlocks[from] = _frozenBlocks[to];
+    _frozenBlocks[to] = moving;
+    notifyListeners();
+  }
+
+  void removeFrozenBlockAt(int index) {
+    if (index < 0 || index >= _frozenBlocks.length) return;
+    if (index >= leadingCount) _trailingCount--;
+    _frozenBlocks.removeAt(index);
+    notifyListeners();
+  }
+
+  void replaceFrozenBlocks(
+    Iterable<ComfyUIPromptBlock> blocks, {
+    int? leading,
+  }) {
+    _frozenBlocks
+      ..clear()
+      ..addAll(blocks);
+    _trailingCount =
+        _frozenBlocks.length -
+        (leading ?? _frozenBlocks.length).clamp(0, _frozenBlocks.length);
+    notifyListeners();
+  }
+
+  void clearFrozenBlocks() {
+    if (_frozenBlocks.isEmpty) return;
+    _frozenBlocks.clear();
+    _trailingCount = 0;
+    notifyListeners();
+  }
+
+  String frozenText({required bool trailing}) =>
+      (trailing
+              ? _frozenBlocks.skip(leadingCount)
+              : _frozenBlocks.take(leadingCount))
+          .map((block) => block.effectiveText.trim())
+          .where((text) => text.isNotEmpty)
+          .join(', ');
+
+  String get frozenExpandedPrefix => frozenText(trailing: false);
+  String get frozenExpandedSuffix => frozenText(trailing: true);
+
+  String withFrozenBlocks(String body) {
+    if (_frozenBlocks.isEmpty) return body;
+    final pieces = [frozenExpandedPrefix, body, frozenExpandedSuffix];
+    return pieces
+        .map((s) => s.replaceAll(RegExp(r'^[,，\s]+|[,，\s]+$'), ''))
+        .where((s) => s.isNotEmpty)
+        .join(', ');
+  }
+
+  static String fromSnapshot(
+    String body,
+    Object? document, {
+    String? override,
+  }) {
+    if (document == null) return override ?? body;
+    final controller = WorkbenchPromptController(text: body);
+    try {
+      controller.restoreDraftDocument(document);
+      return override == null
+          ? controller.expandedText
+          : controller.withFrozenBlocks(override);
+    } finally {
+      controller.dispose();
+    }
+  }
 
   int? _allocateCode() {
     const first = 0xe000, last = 0xf8ff;
@@ -266,12 +371,11 @@ class WorkbenchPromptController extends TextEditingController {
     return hasInactiveTrigger ? _cleanSentinelDelimiters(raw, sentinel) : raw;
   }
 
-  String get expandedText => expand(text);
+  String get expandedText => withFrozenBlocks(expand(text));
 
   Map<String, Object?>? saveDraftDocument() {
-    if (_blocks.isEmpty) return null;
     final markers = text.codeUnits.toSet().intersection(_blocks.keys.toSet());
-    if (markers.isEmpty) return null;
+    if (markers.isEmpty && _frozenBlocks.isEmpty) return null;
     return {
       'text': text,
       'blocks': [
@@ -290,56 +394,85 @@ class WorkbenchPromptController extends TextEditingController {
             },
           },
       ],
+      if (_trailingCount > 0) 'frozen_trailing_count': _trailingCount,
+      if (_frozenBlocks.isNotEmpty)
+        'frozen_blocks': [for (final b in _frozenBlocks) b.toJson()],
     };
   }
 
   void restoreDraftDocument(Object? saved) {
-    if (saved is! Map || saved['text'] is! String || saved['blocks'] is! List) {
+    if (saved is! Map || saved['text'] is! String) {
       return;
     }
     final raw = saved['text'] as String;
-    final blocks = <int, _PromptInlineEntry>{};
-    try {
-      for (final item in (saved['blocks'] as List).whereType<Map>()) {
-        final code = item['code'];
-        if (code is! int || code < 0xe000 || code > 0xf8ff) continue;
-        if (item['kind'] == 'trigger' && item['trigger'] is Map) {
-          blocks[code] = _PromptTriggerEntry(
-            WorkbenchTriggerToken.fromJson(
-              (item['trigger'] as Map).cast<String, dynamic>(),
-            ),
+    final frozen = <ComfyUIPromptBlock>[];
+    if (saved['frozen_blocks'] case final List rawFrozen) {
+      for (final item in rawFrozen.whereType<Map>()) {
+        try {
+          frozen.add(
+            ComfyUIPromptBlock.fromJson(item.cast<String, dynamic>()),
           );
-          continue;
-        }
-        if (item case {
-          'color': final int color,
-          'block': final Map data,
-        } when color >= 0) {
-          blocks[code] = _PromptBlockEntry(
-            ComfyUIPromptBlock.fromJson(data.cast<String, dynamic>()),
-            color,
-          );
+        } on TypeError {
+          // Skip malformed frozen entry.
+        } on ArgumentError {
+          // Skip malformed frozen entry.
         }
       }
-    } on TypeError {
-      return;
-    } on ArgumentError {
-      return;
     }
-    if (blocks.isEmpty) return;
-    final hasTriggers = blocks.values.any((e) => e is _PromptTriggerEntry);
-    if (!hasTriggers) {
-      final expanded = raw.codeUnits.map((code) {
-        final entry = blocks[code];
-        return entry is _PromptBlockEntry
-            ? entry.block.text
-            : String.fromCharCode(code);
-      }).join();
-      if (expanded != expandedText) return;
+    final blocks = <int, _PromptInlineEntry>{};
+    if (saved['blocks'] case final List rawBlocks) {
+      try {
+        for (final item in rawBlocks.whereType<Map>()) {
+          final code = item['code'];
+          if (code is! int || code < 0xe000 || code > 0xf8ff) continue;
+          if (item['kind'] == 'trigger' && item['trigger'] is Map) {
+            blocks[code] = _PromptTriggerEntry(
+              WorkbenchTriggerToken.fromJson(
+                (item['trigger'] as Map).cast<String, dynamic>(),
+              ),
+            );
+            continue;
+          }
+          if (item case {
+            'color': final int color,
+            'block': final Map data,
+          } when color >= 0) {
+            blocks[code] = _PromptBlockEntry(
+              ComfyUIPromptBlock.fromJson(data.cast<String, dynamic>()),
+              color,
+            );
+          }
+        }
+      } on TypeError {
+        return;
+      } on ArgumentError {
+        return;
+      }
     }
-    _blocks
-      ..clear()
-      ..addAll(blocks);
+    if (blocks.isEmpty && frozen.isEmpty) return;
+    if (frozen.isNotEmpty) {
+      _frozenBlocks
+        ..clear()
+        ..addAll(frozen);
+      final count = saved['frozen_trailing_count'];
+      _trailingCount = count is int ? count.clamp(0, frozen.length) : 0;
+    }
+    if (blocks.isNotEmpty) {
+      final hasTriggers = blocks.values.any((e) => e is _PromptTriggerEntry);
+      if (!hasTriggers) {
+        final expanded = raw.codeUnits.map((code) {
+          final entry = blocks[code];
+          return entry is _PromptBlockEntry
+              ? entry.block.text
+              : String.fromCharCode(code);
+        }).join();
+        final currentBody = expand(text);
+        if (expanded != currentBody && expanded != expandedText) return;
+      }
+      _blocks
+        ..clear()
+        ..addAll(blocks);
+    }
     value = TextEditingValue(
       text: raw,
       selection: TextSelection.collapsed(offset: raw.length),

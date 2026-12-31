@@ -99,6 +99,11 @@ def stage(root, release, destination, runtime):
         raise RuntimeError('Agent node_modules copy lost files (possibly a long-path issue).')
     for name in ('node.exe', 'NODE-LICENSE', 'PI-LICENSE'):
         shutil.copy2(runtime / name, agent / name)
+    if (destination / 'nai_launcher.exe').is_file():
+        control = destination / 'tools/ly'
+        control.mkdir(parents=True, exist_ok=True)
+        for name in ('ly.mjs', 'ly.cmd', 'Start-Ly.ps1', 'README.md', 'STYLE.md', 'LORA_LAB.md', 'DSH_BRIDGE.md', 'ly-pair.ps1', 'ly-paired.mjs'):
+            shutil.copy2(root / 'tool/ly' / name, control / name)
     for name in ('README.md', 'README.en-US.md', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md', 'LICENSE'):
         shutil.copy2(root / name, destination / ('LICENSE.txt' if name == 'LICENSE' else name))
     print(json.dumps({'trackedAgentFiles': copied, 'nodeModulesFiles': len(source_files)}))

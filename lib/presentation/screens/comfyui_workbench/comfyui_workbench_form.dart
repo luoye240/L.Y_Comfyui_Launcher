@@ -1,6 +1,307 @@
 part of 'comfyui_workbench.dart';
 
 extension _WorkbenchForm on ComfyUIWorkbenchState {
+  /// Apply only LoRA and sampling. No prompt controller is touched here.
+  Future<void> _workflowRecipes(BuildContext anchor) async {
+    final template = _formTemplate;
+    final scope = WorkflowRecipe.scopeFor(template);
+    final l = context.l10n;
+    void note(String text) {
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(text)));
+    }
+
+    try {
+      final recipes = await widget.store.recipes.list(scope);
+      if (!mounted || WorkflowRecipe.scopeFor(_formTemplate) != scope) return;
+      if (!anchor.mounted) return;
+      final box = anchor.findRenderObject() as RenderBox;
+      final overlay =
+          Overlay.of(anchor).context.findRenderObject() as RenderBox;
+      final offset = box.localToGlobal(
+        Offset(0, box.size.height + 4),
+        ancestor: overlay,
+      );
+      final action = await showMenu<({String kind, WorkflowRecipe? value})>(
+        context: anchor,
+        position: RelativeRect.fromRect(
+          offset & Size(box.size.width, 0),
+          Offset.zero & overlay.size,
+        ),
+        constraints: const BoxConstraints(minWidth: 240, maxWidth: 320),
+        items: [
+          PopupMenuItem(
+            enabled: false,
+            child: Text(
+              l.lyWorkflowRecipeHint,
+              style: UiText.sans(12, color: WorkbenchTokens.muted),
+            ),
+          ),
+          for (final r in recipes)
+            PopupMenuItem(
+              value: (kind: 'load', value: r),
+              child: Row(
+                children: [
+                  if (_lastRecipeByScope[scope] == r.name)
+                    const Icon(
+                      Icons.check,
+                      size: 16,
+                      color: WorkbenchTokens.accent,
+                    ),
+                  Expanded(
+                    child: Text(
+                      r.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text(
+                    '${r.loras.length} LoRA',
+                    style: UiText.sans(11, color: WorkbenchTokens.muted),
+                  ),
+                  Builder(
+                    builder: (ctx) => IconButton(
+                      tooltip: l.common_delete,
+                      icon: const Icon(Icons.delete_outline, size: 17),
+                      onPressed: () =>
+                          Navigator.pop(ctx, (kind: 'delete', value: r)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: (kind: 'save', value: null),
+            child: Row(
+              children: [
+                const Icon(Icons.save_as_outlined, size: 18),
+                const SizedBox(width: 10),
+                Expanded(child: Text(l.wbSaveAs)),
+              ],
+            ),
+          ),
+        ],
+      );
+      if (action == null ||
+          !mounted ||
+          WorkflowRecipe.scopeFor(_formTemplate) != scope)
+        return;
+      if (action.kind == 'save') {
+        var name = '';
+        final chosen = await showDialog<String>(
+          context: context,
+          builder: (ctx) => StatefulBuilder(
+            builder: (ctx, change) => AlertDialog(
+              title: Text(l.wbSaveAs),
+              content: TextField(
+                autofocus: true,
+                maxLength: 100,
+                onChanged: (s) => change(() => name = s.trim()),
+                decoration: InputDecoration(
+                  labelText: l.wbPresetName,
+                  errorText:
+                      name.isNotEmpty &&
+                          recipes.any(
+                            (r) => r.name.toLowerCase() == name.toLowerCase(),
+                          )
+                      ? l.lyRecipeDuplicate
+                      : null,
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(l.common_cancel),
+                ),
+                FilledButton(
+                  onPressed:
+                      name.isEmpty ||
+                          recipes.any(
+                            (r) => r.name.toLowerCase() == name.toLowerCase(),
+                          )
+                      ? null
+                      : () => Navigator.pop(ctx, name),
+                  child: Text(l.common_confirm),
+                ),
+              ],
+            ),
+          ),
+        );
+        if (chosen == null ||
+            !mounted ||
+            WorkflowRecipe.scopeFor(_formTemplate) != scope)
+          return;
+        final drafts = _capturedSamplerDrafts();
+        final samples = _currentSamplerFormMap();
+        final loras = <ComfyUILora>[];
+        for (final draft in _loras) {
+          if ((draft.workflowNode == null) != (_imported == null)) continue;
+          final m = double.tryParse(draft.modelWeight.text.trim()),
+              c = double.tryParse(draft.clipWeight.text.trim());
+          if (m == null || c == null || !m.isFinite || !c.isFinite)
+            throw const FormatException('Invalid weights');
+          loras.add(
+            ComfyUILora(
+              name: draft.name,
+              modelStrength: m,
+              clipStrength: c,
+              workflowNode: draft.workflowNode,
+              active: draft.active,
+              linkWeights: draft.linkWeights,
+              group: draft.group,
+              sha256: _loraFingerprints.hashFor(draft.name),
+            ),
+          );
+        }
+        final recipe = WorkflowRecipe(
+          name: chosen,
+          scope: scope,
+          sampling: samples,
+          nodes: drafts,
+          loras: loras,
+          edits: _imported == null ? [] : _workflowLoraEdits.values.toList(),
+        );
+        await widget.store.recipes.add(recipe);
+        _lastRecipeByScope[scope] = recipe.name;
+        note('${l.lyWorkflowRecipes}: $chosen');
+        return;
+      }
+      final r = action.value!;
+      if (action.kind == 'delete') {
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l.common_confirmDelete),
+            content: Text(r.name),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l.common_cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l.common_confirm),
+              ),
+            ],
+          ),
+        );
+        if (yes == true) {
+          await widget.store.recipes.remove(scope, r.name);
+          if (_lastRecipeByScope[scope] == r.name) {
+            _lastRecipeByScope.remove(scope);
+          }
+        }
+        return;
+      }
+      final samplers = _orderedWorkflowSamplers();
+      final ids = samplers.map((n) => n.nodeId).toSet();
+      final targets = _loraTargets.map((t) => t.node).toSet();
+      final existing = {
+        for (final g in _loraGraphGroups)
+          for (final e in g.entries) e.key,
+      };
+      final missing = <String>{};
+      if (r.nodes.keys.any((k) => !ids.contains(k)) ||
+          r.edits.any(
+            (e) =>
+                e.templateId != template.id ||
+                e.version != template.version ||
+                !existing.contains(e.key),
+          )) {
+        note(l.lyRecipeUnavailable);
+        return;
+      }
+      final catalog = _catalog?.loras;
+      final resolved = <ComfyUILora>[];
+      for (final item in r.loras) {
+        final resolvedName = _resolveCatalogLoraName(
+          item.name,
+          sha256: item.sha256,
+        );
+        if (item.workflowNode != null && !targets.contains(item.workflowNode) ||
+            catalog == null ||
+            !catalog.any(
+              (c) =>
+                  comfyUIWorkflowLoraIdentity(c) ==
+                  comfyUIWorkflowLoraIdentity(resolvedName),
+            )) {
+          missing.add(item.name);
+          continue;
+        }
+        resolved.add(
+          ComfyUILora(
+            name: resolvedName,
+            modelStrength: item.modelStrength,
+            clipStrength: item.clipStrength,
+            active: item.active,
+            linkWeights: item.linkWeights,
+            sha256: item.sha256,
+            workflowNode: item.workflowNode,
+          ),
+        );
+      }
+      if (missing.isNotEmpty) {
+        note('${l.lyRecipeUnavailable}: ${missing.join(', ')}');
+        return;
+      }
+      // Preserve unsaved edits unless the user expressly selects Apply.
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(r.name),
+          content: Text(l.lyConfirmRecipe),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l.common_cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l.common_confirm),
+            ),
+          ],
+        ),
+      );
+      if (yes != true ||
+          !mounted ||
+          WorkflowRecipe.scopeFor(_formTemplate) != scope)
+        return;
+      _edit(() {
+        _replaceLoras(resolved);
+        _workflowLoraEdits
+          ..clear()
+          ..addEntries(r.edits.map((e) => MapEntry(e.key, e)));
+        _samplerDrafts
+          ..clear()
+          ..addEntries(
+            r.nodes.entries.map(
+              (e) => MapEntry(e.key, Map<String, Object?>.of(e.value)),
+            ),
+          );
+        final vals = r.sampling;
+        if (vals['steps'] case final num v) _steps.text = v.toInt().toString();
+        if (vals['cfg'] case final num v) _cfg.text = v.toString();
+        if (vals['sampler'] case final String v) _sampler = v;
+        if (vals['scheduler'] case final String v) _scheduler = v;
+        if (vals['seed'] case final int v) _seed.text = v.toString();
+        if (vals['random_seed'] case final bool v) _randomSeed = v;
+        if (samplers.length >= 2) {
+          _activeSamplerIndex = 0;
+          _applySamplerToForm(samplers.first);
+        }
+        _formDraftVersion++;
+      });
+      unawaited(_refreshLoraTriggerWords());
+      _lastRecipeByScope[scope] = r.name;
+      note('${l.lyWorkflowRecipes}: ${r.name}');
+    } catch (_) {
+      note(l.wbSettingsError);
+    }
+  }
+
   WorkflowTemplate get _formTemplate =>
       _imported ??
       (_usesDiffusionModels
@@ -207,13 +508,22 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                       style: UiText.sans(10.5, color: WorkbenchTokens.muted),
                     ),
                   ),
-                ..._blockActions(
-                  showNegative ? l10n.wbNegative : l10n.wbPositive,
-                  showNegative ? _negative : _positive,
-                ),
+                if (!promptLockedBySame)
+                  ..._blockActions(
+                    showNegative ? l10n.wbNegative : l10n.wbPositive,
+                    showNegative ? _negative : _positive,
+                  ),
               ],
             ),
           ),
+          _FrozenPromptBlocksRow(
+            key: const ValueKey('workbench-frozen-blocks-row'),
+            controller: showNegative ? _negative : _positive,
+            readOnly: promptLockedBySame,
+            onChange: (change) =>
+                _changeFrozen(showNegative ? _negative : _positive, change),
+          ),
+          _FrozenText(showNegative ? _negative : _positive, trailing: false),
           SizedBox(
             height: height,
             child: IndexedStack(
@@ -231,6 +541,7 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
               ],
             ),
           ),
+          _FrozenText(showNegative ? _negative : _positive, trailing: true),
           SizedBox(
             height: 12,
             child: WorkbenchResizeSeam(
@@ -261,6 +572,7 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
   }
 
   Widget _triggerWordsEditor() {
+    final visibleTokens = _currentTriggerTokens;
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
     const triggerBlue = WorkbenchTokens.accent;
@@ -277,25 +589,31 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
             child: Row(
               children: [
-                Text(
-                  l10n.wbLoraTriggerWords,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: colors.onSurfaceVariant,
+                Expanded(
+                  child: Tooltip(
+                    message: l10n.wbLoraTriggerWords,
+                    child: Text(
+                      l10n.wbLoraTriggerWords,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 ),
-                if (_triggerTokens.isNotEmpty) ...[
+                if (visibleTokens.isNotEmpty) ...[
                   const SizedBox(width: 6),
                   Text(
-                    '${_triggerTokens.where((t) => t.active).length}/${_triggerTokens.length}',
+                    '${visibleTokens.where((t) => t.active).length}/${visibleTokens.length}',
                     style: TextStyle(
                       fontSize: 11,
                       color: colors.onSurfaceVariant,
                     ),
                   ),
                 ],
-                const Spacer(),
                 Tooltip(
                   message: '重新检测已启用 LoRA 触发词',
                   child: InkWell(
@@ -333,7 +651,7 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
             ),
           ),
           const Divider(height: 1),
-          if (_triggerTokens.isEmpty)
+          if (visibleTokens.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
               child: Text(
@@ -353,11 +671,10 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (var i = 0; i < _triggerTokens.length; i++)
+                    for (final token in visibleTokens)
                       _buildTriggerWordChip(
                         context,
-                        _triggerTokens[i],
-                        index: i,
+                        token,
                         accentBlue: triggerBlue,
                       ),
                   ],
@@ -372,7 +689,6 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
   Widget _buildTriggerWordChip(
     BuildContext context,
     WorkbenchTriggerToken token, {
-    required int index,
     required Color accentBlue,
   }) {
     final colors = Theme.of(context).colorScheme;
@@ -382,7 +698,7 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
       message: '${token.word} · ${l10n.wbTriggerWordToggleHint}',
       child: InkWell(
         key: ValueKey('workbench-trigger-pill-${token.loraKey}-${token.word}'),
-        onTap: () => _toggleTriggerToken(index),
+        onTap: () => _toggleTriggerToken(token),
         borderRadius: BorderRadius.circular(5),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -764,79 +1080,148 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
             style: const TextStyle(fontSize: 12),
           )
         else
-          Row(
-            children: [
-              if (sizes.isNotEmpty) ...[
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: const Color(0xfff1f2f4),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final (w, h, icon, label) in sizes)
-                          Tooltip(
-                            message: '$label · $w × $h',
-                            child: IconButton(
-                              key: ValueKey('workbench-size-$w-$h'),
-                              isSelected:
-                                  int.tryParse(_width.text) == w &&
-                                  int.tryParse(_height.text) == h,
-                              onPressed: () => _edit(() {
-                                _width.text = '$w';
-                                _height.text = '$h';
-                              }),
-                              icon: Icon(icon, size: 15),
-                              style:
-                                  IconButton.styleFrom(
-                                    foregroundColor: colors.onSurfaceVariant,
-                                    fixedSize: const Size.square(24),
-                                    minimumSize: const Size.square(24),
-                                    padding: EdgeInsets.zero,
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(4),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final presets = <Widget>[
+                if (sizes.isNotEmpty) ...[
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xfff1f2f4),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final (w, h, icon, label) in sizes)
+                            Tooltip(
+                              message: '$label · $w × $h',
+                              child: IconButton(
+                                key: ValueKey('workbench-size-$w-$h'),
+                                isSelected:
+                                    int.tryParse(_width.text) == w &&
+                                    int.tryParse(_height.text) == h,
+                                onPressed: () => _edit(() {
+                                  _width.text = '$w';
+                                  _height.text = '$h';
+                                }),
+                                icon: Icon(icon, size: 15),
+                                style:
+                                    IconButton.styleFrom(
+                                      foregroundColor: colors.onSurfaceVariant,
+                                      fixedSize: const Size.square(24),
+                                      minimumSize: const Size.square(24),
+                                      padding: EdgeInsets.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ).copyWith(
+                                      backgroundColor:
+                                          WidgetStateProperty.resolveWith(
+                                            (states) =>
+                                                states.contains(
+                                                  WidgetState.selected,
+                                                )
+                                                ? colors.surface
+                                                : Colors.transparent,
+                                          ),
                                     ),
-                                  ).copyWith(
-                                    backgroundColor:
-                                        WidgetStateProperty.resolveWith(
-                                          (states) =>
-                                              states.contains(
-                                                WidgetState.selected,
-                                              )
-                                              ? colors.surface
-                                              : Colors.transparent,
-                                        ),
-                                  ),
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 6),
+                ],
+                if (width != null && height != null)
+                  LayoutSizePicker.generation(
+                    key: const ValueKey('workbench-size-presets'),
+                    board: _penna.layoutBoard,
+                    sizeChanges: Listenable.merge([_width, _height]),
+                    snap: () => _penna.config?.config.layoutSnap ?? 16,
+                    readSize: () => (
+                      width: (int.tryParse(_width.text) ?? 1024).clamp(
+                        minLayoutSide,
+                        maxLayoutSide,
+                      ),
+                      height: (int.tryParse(_height.text) ?? 1024).clamp(
+                        minLayoutSide,
+                        maxLayoutSide,
+                      ),
+                    ),
+                    canSave: (s) =>
+                        s.width == int.tryParse(_width.text) &&
+                        s.height == int.tryParse(_height.text) &&
+                        ComfyUITextToImage.validDimension(s.width, width) &&
+                        ComfyUITextToImage.validDimension(s.height, height),
+                    onSize: (s) {
+                      int? fit(int v, WorkflowSlot slot) =>
+                          ComfyUITextToImage.validDimension(v, slot)
+                          ? v
+                          : _nearestDimension(v, slot);
+                      final w = fit(s.width, width);
+                      final h = fit(s.height, height);
+                      if (w == null ||
+                          h == null ||
+                          !ComfyUITextToImage.validDimension(w, width) ||
+                          !ComfyUITextToImage.validDimension(h, height)) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.wbDimensionInvalid)),
+                        );
+                        return;
+                      }
+                      _edit(() {
+                        _width.text = w.toString();
+                        _height.text = h.toString();
+                      });
+                      if (w != s.width || h != s.height) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${l10n.wbUseNearestSize} · $w × $h'),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+              ];
+              final dimensions = <Widget>[
+                Expanded(child: widthField),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4),
+                  child: Text('×', style: TextStyle(fontSize: 12)),
                 ),
-                const SizedBox(width: 6),
-              ],
-              Expanded(child: widthField),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4),
-                child: Text('×', style: TextStyle(fontSize: 12)),
-              ),
-              Expanded(child: heightField),
-              if (width != null && height != null)
-                _compactIconButton(
-                  tooltip: l10n.wbSwapSize,
-                  icon: const Icon(Icons.swap_horiz, size: 16),
-                  onPressed: () => _edit(() {
-                    final previous = _width.text;
-                    _width.text = _height.text;
-                    _height.text = previous;
-                  }),
-                ),
-            ],
+                Expanded(child: heightField),
+                if (width != null && height != null)
+                  _compactIconButton(
+                    tooltip: l10n.wbSwapSize,
+                    icon: const Icon(Icons.swap_horiz, size: 16),
+                    onPressed: () => _edit(() {
+                      final previous = _width.text;
+                      _width.text = _height.text;
+                      _height.text = previous;
+                    }),
+                  ),
+              ];
+              if (constraints.maxWidth < 370 && presets.isNotEmpty) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      runSpacing: 4,
+                      children: presets,
+                    ),
+                    const SizedBox(height: 5),
+                    Row(children: dimensions),
+                  ],
+                );
+              }
+              return Row(children: [...presets, ...dimensions]);
+            },
           ),
         if (hasInvalidSize)
           Text(
@@ -863,26 +1248,10 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
   }
 
   static const List<({Color bg, Color border, Color fg})> _samplerColors = [
-    (
-      bg: Color(0xFFEFF6FF),
-      border: Color(0xFF93C5FD),
-      fg: Color(0xFF1D4ED8),
-    ),
-    (
-      bg: Color(0xFFFFFBEB),
-      border: Color(0xFFFCD34D),
-      fg: Color(0xFFB45309),
-    ),
-    (
-      bg: Color(0xFFF5F3FF),
-      border: Color(0xFFC4B5FD),
-      fg: Color(0xFF6D28D9),
-    ),
-    (
-      bg: Color(0xFFECFDF5),
-      border: Color(0xFF6EE7B7),
-      fg: Color(0xFF047857),
-    ),
+    (bg: Color(0xFFEFF6FF), border: Color(0xFF93C5FD), fg: Color(0xFF1D4ED8)),
+    (bg: Color(0xFFFFFBEB), border: Color(0xFFFCD34D), fg: Color(0xFFB45309)),
+    (bg: Color(0xFFF5F3FF), border: Color(0xFFC4B5FD), fg: Color(0xFF6D28D9)),
+    (bg: Color(0xFFECFDF5), border: Color(0xFF6EE7B7), fg: Color(0xFF047857)),
   ];
 
   List<ComfyUISamplerNodeInfo> _orderedWorkflowSamplers() {
@@ -1241,16 +1610,17 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                                               'workbench-seed-mode',
                                             ),
                                             label: l10n.generation_seed,
-                                            value:
-                                                _randomSeed ? 'random' : 'fixed',
+                                            value: _randomSeed
+                                                ? 'random'
+                                                : 'fixed',
                                             direction: _DropdownDirection.up,
                                             entries: {
                                               'random': l10n.wbRandomSeed,
                                               'fixed': l10n.wbFixedSeed,
                                             },
                                             onChanged: (value) => _edit(
-                                              () =>
-                                                  _randomSeed = value == 'random',
+                                              () => _randomSeed =
+                                                  value == 'random',
                                             ),
                                           ),
                                           if (!_randomSeed)
@@ -1271,7 +1641,8 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                                         value: _sampler,
                                         direction: _DropdownDirection.up,
                                         choices:
-                                            sampler.choices ?? _catalog?.samplers,
+                                            sampler.choices ??
+                                            _catalog?.samplers,
                                         onChanged: (value) =>
                                             _edit(() => _sampler = value),
                                       ),
@@ -1324,9 +1695,8 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                               ),
                               child: InkWell(
                                 key: const ValueKey('workbench-sampler-switch'),
-                                onTap: () => _switchActiveSampler(
-                                  activeSamplerIdx + 1,
-                                ),
+                                onTap: () =>
+                                    _switchActiveSampler(activeSamplerIdx + 1),
                                 customBorder: const StadiumBorder(),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -1393,7 +1763,9 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
                                 ? summary(l10n.generation_sampler, _sampler)
                                 : summary(l10n.wbScheduler, _scheduler),
                           ),
-                        if (seed == null && sampler == null && scheduler == null)
+                        if (seed == null &&
+                            sampler == null &&
+                            scheduler == null)
                           const Spacer(),
                         Icon(
                           _samplerExpanded
@@ -1426,11 +1798,14 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
     final maximum = isSteps ? 100.0 : (isCfg ? 10.0 : slot.max);
     final step = isSteps
         ? 1.0
-        : (isCfg ? 0.01 : ((slot.step ?? 0) > 0 ? slot.step! : (decimal ? 0.1 : 1.0)));
+        : (isCfg
+              ? 0.01
+              : ((slot.step ?? 0) > 0 ? slot.step! : (decimal ? 0.1 : 1.0)));
     final divisions = isSteps ? 100 : (isCfg ? 1000 : null);
     final value = double.tryParse(controller.text);
     final bounded = minimum != null && maximum != null && minimum < maximum;
-    final valid = value != null &&
+    final valid =
+        value != null &&
         (isSteps || isCfg
             ? value >= minimum! && value <= maximum!
             : ComfyUITextToImage.fitsNumericSlot(value, slot));
@@ -1477,5 +1852,246 @@ extension _WorkbenchForm on ComfyUIWorkbenchState {
       if (double.parse(step.toStringAsFixed(digits)) == step) return digits;
     }
     return 10;
+  }
+}
+
+/// Fixed single-line Excel-style frozen header bar above the prompt body for
+/// attached prompt block pills.
+Color _blockInk(bool tail) =>
+    tail ? const Color(0xFF7735BC) : const Color(0xFF215ADA);
+Color _blockTint(bool tail) =>
+    tail ? const Color(0xFFF4EDFF) : const Color(0xFFEDF4FF);
+
+class _FrozenText extends StatelessWidget {
+  const _FrozenText(this.controller, {required this.trailing});
+  final WorkbenchPromptController controller;
+  final bool trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final content = controller.frozenText(trailing: trailing);
+        if (content.isEmpty) return const SizedBox.shrink();
+        final ink = _blockInk(trailing);
+        return Container(
+          key: ValueKey(
+            trailing ? 'workbench-tail-text' : 'workbench-head-text',
+          ),
+          margin: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: _blockTint(trailing),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Tooltip(
+                message: trailing ? '后置积木 · 只读' : '前置积木 · 只读',
+                child: Icon(
+                  trailing ? Icons.arrow_downward : Icons.arrow_upward,
+                  color: ink,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 72),
+                  child: SingleChildScrollView(
+                    primary: false,
+                    child: SelectionArea(
+                      child: Text(
+                        content,
+                        style: UiText.sans(
+                          13,
+                          color: ink,
+                        ).copyWith(height: 1.45),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Icon(
+                Icons.lock_outline,
+                size: 14,
+                color: ink.withValues(alpha: .65),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+typedef _FrozenDrag = ({WorkbenchPromptController controller, int index});
+
+class _FrozenPromptBlocksRow extends StatelessWidget {
+  const _FrozenPromptBlocksRow({
+    super.key,
+    required this.controller,
+    required this.readOnly,
+    required this.onChange,
+  });
+
+  final WorkbenchPromptController controller;
+  final bool readOnly;
+  final ValueChanged<VoidCallback> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final blocks = controller.frozenBlocks;
+        return Container(
+          height: blocks.isEmpty ? 28 : 36,
+          decoration: const BoxDecoration(
+            color: Color(0xFFF8FAFC),
+            border: Border(bottom: BorderSide(color: WorkbenchTokens.border)),
+          ),
+          child: blocks.isEmpty
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      '点击右上角积木图标添加前置或后置提示词',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: UiText.sans(11, color: WorkbenchTokens.muted),
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: blocks.length,
+                  separatorBuilder: (_, i) => i + 1 == controller.leadingCount
+                      ? const VerticalDivider(
+                          width: 14,
+                          indent: 8,
+                          endIndent: 8,
+                        )
+                      : const SizedBox(width: 6),
+                  itemBuilder: (context, index) =>
+                      Center(child: _item(blocks[index], index)),
+                ),
+        );
+      },
+    );
+  }
+
+  Widget _item(ComfyUIPromptBlock block, int index) {
+    final tail = index >= controller.leadingCount;
+    final ink = _blockInk(tail);
+    final path = block.previewPath?.trim();
+    final thumb = path != null && path.isNotEmpty && File(path).existsSync();
+    Widget pill({bool hover = false, bool feedback = false}) {
+      return Container(
+        key: feedback ? null : ValueKey('workbench-frozen-pill-$index'),
+        height: 26,
+        decoration: BoxDecoration(
+          color: _blockTint(tail),
+          border: Border.all(color: ink.withValues(alpha: hover ? 1 : .25)),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Tooltip(
+              message: readOnly
+                  ? (tail ? '后置' : '前置')
+                  : (tail ? '移到正文前' : '移到正文后'),
+              child: InkWell(
+                key: feedback ? null : ValueKey('workbench-frozen-flip-$index'),
+                onTap: readOnly
+                    ? null
+                    : () => onChange(() => controller.flipFrozenBlock(index)),
+                child: SizedBox(
+                  width: 26,
+                  height: 24,
+                  child: Icon(
+                    tail ? Icons.arrow_downward : Icons.arrow_upward,
+                    color: ink,
+                    size: 16,
+                  ),
+                ),
+              ),
+            ),
+            if (thumb)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: Image.file(
+                    File(path),
+                    width: 14,
+                    height: 14,
+                    fit: BoxFit.cover,
+                    cacheWidth: 40,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            Tooltip(
+              message: block.effectiveText,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 170),
+                child: Text(
+                  block.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: UiText.sans(12, weight: FontWeight.w500, color: ink),
+                ),
+              ),
+            ),
+            if (!readOnly)
+              Tooltip(
+                message: '移除积木',
+                child: InkWell(
+                  key: feedback
+                      ? null
+                      : ValueKey('workbench-frozen-remove-$index'),
+                  onTap: () =>
+                      onChange(() => controller.removeFrozenBlockAt(index)),
+                  child: SizedBox(
+                    width: 23,
+                    height: 24,
+                    child: Icon(Icons.close, size: 13, color: ink),
+                  ),
+                ),
+              )
+            else
+              const SizedBox(width: 7),
+          ],
+        ),
+      );
+    }
+
+    if (readOnly) return pill();
+    return DragTarget<_FrozenDrag>(
+      onWillAcceptWithDetails: (d) =>
+          identical(d.data.controller, controller) && d.data.index != index,
+      onAcceptWithDetails: (d) =>
+          onChange(() => controller.swapFrozenBlocks(d.data.index, index)),
+      builder: (context, candidates, _) => MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: Draggable<_FrozenDrag>(
+          data: (controller: controller, index: index),
+          maxSimultaneousDrags: 1,
+          feedback: Material(
+            color: Colors.transparent,
+            child: pill(feedback: true),
+          ),
+          childWhenDragging: Opacity(opacity: .35, child: pill()),
+          child: pill(hover: candidates.isNotEmpty),
+        ),
+      ),
+    );
   }
 }
